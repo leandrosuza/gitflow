@@ -1,4 +1,5 @@
 export interface DeveloperExperience {
+  id: string;
   company: string;
   role: string;
   period: string;
@@ -83,12 +84,14 @@ export const OWN_PROFILE: ProfileData = {
   skills: ["TypeScript", "React", "Next.js", "Node.js", "PostgreSQL", "Tailwind CSS", "Docker", "GraphQL"],
   experience: [
     {
+      id: "exp-1",
       company: "GitFlow Labs",
       role: "Senior Full-Stack Engineer",
       period: "2022 - Present",
       description: "Leading frontend architecture and high-availability Node.js services for developer collaboration tools.",
     },
     {
+      id: "exp-2",
       company: "CloudScale Tech",
       role: "Full-Stack Developer",
       period: "2019 - 2022",
@@ -531,12 +534,14 @@ export const DEVELOPER_PROFILES: ProfileData[] = DEVELOPER_SEEDS.map((dev) => ({
   skills: dev.skills,
   experience: [
     {
+      id: `${dev.id}-exp-1`,
       company: dev.company,
       role: dev.role,
       period: "2022 - Present",
       description: `Leading engineering initiatives and core architecture for ${dev.skills.slice(0, 3).join(", ")} platforms.`,
     },
     {
+      id: `${dev.id}-exp-2`,
       company: "Open Source Collective",
       role: "Core Contributor",
       period: "2019 - 2022",

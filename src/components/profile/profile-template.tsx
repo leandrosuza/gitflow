@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
-interface UserProfile {
+export interface UserProfile {
   id: string;
   name: string;
   username: string;

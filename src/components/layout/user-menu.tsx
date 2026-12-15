@@ -3,16 +3,26 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MOCK_USER } from "@/lib/mock/data";
+import { OWN_PROFILE } from "@/lib/developers";
+import { getLevelProgress, type DeveloperLevel } from "@/lib/levels";
 import { signOut } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
 
 const menuItemClass =
   "flex w-full items-center gap-2.5 rounded-sm px-3 py-2 text-left text-sm text-fg-muted transition-colors duration-150 hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:bg-panel-hover focus-visible:text-fg cursor-pointer";
 
+const LEVEL_BADGE_CLASSES: Record<DeveloperLevel, string> = {
+  Aprendiz: "bg-panel-hover text-fg-muted border-border-muted",
+  Junior: "bg-attention-muted text-attention border-attention/30",
+  Pleno: "bg-accent-subtle text-accent border-accent-border",
+  Senior: "bg-success-muted text-success-fg border-success-fg/30",
+};
+
 export function UserMenu() {
   const [open, setOpen] = useState(false);
   const [displayName] = useState(MOCK_USER.name);
   const [username] = useState(MOCK_USER.username);
+  const levelInfo = getLevelProgress(OWN_PROFILE.xp);
 
   const ref = useRef<HTMLDivElement>(null);
 
@@ -80,13 +90,42 @@ export function UserMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-lg border border-border-muted bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
+          className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-lg border border-border-muted bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
         >
-          <div className="px-3.5 py-3">
-            <p className="truncate text-sm font-semibold text-fg">
-              {displayName}
-            </p>
+          <div className="px-3.5 py-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="truncate text-sm font-semibold text-fg">
+                {displayName}
+              </p>
+              <span
+                className={cn(
+                  "rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                  LEVEL_BADGE_CLASSES[levelInfo.level]
+                )}
+              >
+                {levelInfo.level}
+              </span>
+            </div>
             <p className="truncate text-xs text-fg-muted">{MOCK_USER.email}</p>
+
+            <div className="pt-1 space-y-1">
+              <div className="flex items-center justify-between text-[11px] text-fg-muted">
+                <span className="font-mono tabular-nums font-medium text-fg">
+                  {OWN_PROFILE.xp.toLocaleString("en-US")} XP
+                </span>
+                <span className="tabular-nums text-fg-subtle">
+                  {levelInfo.nextLevel
+                    ? `${levelInfo.xpToNext.toLocaleString("en-US")} XP to ${levelInfo.nextLevel}`
+                    : "Top rank"}
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-border-muted">
+                <div
+                  className="h-full rounded-full bg-success-fg transition-all duration-300"
+                  style={{ width: `${levelInfo.percentage}%` }}
+                />
+              </div>
+            </div>
           </div>
 
           <div className="p-1.5 space-y-0.5">

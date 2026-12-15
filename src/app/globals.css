@@ -104,6 +104,29 @@ body {
   display: none;
 }
 
+.primer-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.primer-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.primer-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.primer-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--color-border-muted);
+  border-radius: 9999px;
+}
+
+.primer-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-border-emphasis);
+}
+
 /* Hero Background Animations */
 @keyframes gradient-x {
   0%, 100% {

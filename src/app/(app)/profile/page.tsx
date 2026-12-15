@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
@@ -11,10 +11,386 @@ import {
   findDeveloperProfile,
   OWN_PROFILE,
   type ProfileData,
+  type DeveloperExperience,
 } from "@/lib/developers";
+import {
+  getLevelProgress,
+  LEVEL_ORDER,
+  LEVEL_THRESHOLDS,
+  type DeveloperLevel,
+} from "@/lib/levels";
 import Link from "next/link";
 
-type ProfileTab = "about" | "posts" | "experience" | "projects" | "activity";
+type ProfileTab = "about" | "posts" | "experience" | "projects" | "activity" | "classification";
+
+const LEVEL_TONES: Record<DeveloperLevel, "default" | "attention" | "accent" | "success"> = {
+  Aprendiz: "default",
+  Junior: "attention",
+  Pleno: "accent",
+  Senior: "success",
+};
+
+type EditorMode = "list" | "create" | "edit";
+
+function ProfileExperienceTab({
+  initialExperiences,
+  isOwnProfile,
+}: {
+  initialExperiences: DeveloperExperience[];
+  isOwnProfile: boolean;
+}) {
+  const [experiences, setExperiences] = useState<DeveloperExperience[]>(initialExperiences);
+  const [editorMode, setEditorMode] = useState<EditorMode>("list");
+  const [editingExpId, setEditingExpId] = useState<string | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const tabTopRef = useRef<HTMLDivElement>(null);
+
+  const [formState, setFormState] = useState({
+    company: "",
+    role: "",
+    period: "",
+    description: "",
+  });
+
+  const handleOpenNew = () => {
+    setFormState({
+      company: "",
+      role: "",
+      period: "",
+      description: "",
+    });
+    setEditingExpId(null);
+    setEditorMode("create");
+    setTimeout(() => {
+      tabTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  };
+
+  const handleOpenEdit = (exp: DeveloperExperience) => {
+    setFormState({
+      company: exp.company,
+      role: exp.role,
+      period: exp.period,
+      description: exp.description,
+    });
+    setEditingExpId(exp.id);
+    setEditorMode("edit");
+    setTimeout(() => {
+      tabTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formState.company.trim() || !formState.role.trim()) return;
+
+    if (editorMode === "create") {
+      const newExp: DeveloperExperience = {
+        id: `exp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        company: formState.company.trim(),
+        role: formState.role.trim(),
+        period: formState.period.trim() || "Present",
+        description: formState.description.trim(),
+      };
+      setExperiences((prev) => [newExp, ...prev]);
+    } else if (editorMode === "edit" && editingExpId) {
+      setExperiences((prev) =>
+        prev.map((exp) =>
+          exp.id === editingExpId
+            ? {
+                ...exp,
+                company: formState.company.trim(),
+                role: formState.role.trim(),
+                period: formState.period.trim(),
+                description: formState.description.trim(),
+              }
+            : exp
+        )
+      );
+    }
+    setEditorMode("list");
+    setEditingExpId(null);
+    setFormState({ company: "", role: "", period: "", description: "" });
+  };
+
+  const handleDelete = (id: string) => {
+    setExperiences((prev) => prev.filter((exp) => exp.id !== id));
+    setDeleteConfirmId(null);
+  };
+
+  const isCreating = editorMode === "create";
+
+  if (editorMode !== "list") {
+    return (
+      <div ref={tabTopRef} className="space-y-4">
+        {/* Flat Minimalist Header */}
+        <div className="bg-panel rounded-lg border border-border-muted p-4 sm:p-5 flex items-start justify-between">
+          <div>
+            <button
+              type="button"
+              onClick={() => setEditorMode("list")}
+              className="inline-flex items-center gap-1.5 text-xs text-fg-muted hover:text-accent font-medium mb-1.5 cursor-pointer transition-colors"
+            >
+              <Octicon name="arrowLeft" className="h-3.5 w-3.5" />
+              Back to experiences
+            </button>
+            <h2 className="text-base font-bold text-fg">
+              {isCreating ? "Add work experience" : "Edit work experience"}
+            </h2>
+            <p className="text-xs text-fg-muted mt-0.5">
+              {isCreating
+                ? "Share your engineering roles, organizations, and project highlights on your profile."
+                : "Update your employment timeline, job title, and key accomplishments."}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditorMode("list")}
+            className="p-1.5 text-fg-muted hover:text-fg hover:bg-panel-hover rounded-md transition-colors cursor-pointer"
+            title="Cancel and close"
+            aria-label="Cancel and close"
+          >
+            <Octicon name="x" className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Flat Minimalist Form */}
+        <form
+          id="experience-form"
+          onSubmit={handleSave}
+          className="bg-panel rounded-lg border border-border-muted divide-y divide-border-muted"
+        >
+          {/* Section 1: Role & Company */}
+          <div className="p-5 sm:p-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-fg mb-1.5">
+                  Role / Job title <span className="text-accent">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Senior Full-Stack Engineer"
+                  value={formState.role}
+                  onChange={(e) => setFormState({ ...formState, role: e.target.value })}
+                  className="w-full h-9 px-3 rounded-md border border-border-muted bg-canvas-inset text-sm text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors placeholder:text-fg-subtle"
+                />
+                <p className="text-[11px] text-fg-subtle mt-1.5">
+                  Your primary title or engineering specialization.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-fg mb-1.5">
+                  Company / Organization <span className="text-accent">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. GitFlow Labs or Acme Corp"
+                  value={formState.company}
+                  onChange={(e) => setFormState({ ...formState, company: e.target.value })}
+                  className="w-full h-9 px-3 rounded-md border border-border-muted bg-canvas-inset text-sm text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors placeholder:text-fg-subtle"
+                />
+                <p className="text-[11px] text-fg-subtle mt-1.5">
+                  The organization, startup, or open-source community.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 2: Timeline */}
+          <div className="p-5 sm:p-6">
+            <label className="block text-xs font-semibold text-fg mb-1.5">
+              Employment period
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. 2022 - Present or Jan 2021 - Mar 2023"
+              value={formState.period}
+              onChange={(e) => setFormState({ ...formState, period: e.target.value })}
+              className="w-full h-9 px-3 rounded-md border border-border-muted bg-canvas-inset text-sm text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors placeholder:text-fg-subtle"
+            />
+            <p className="text-[11px] text-fg-subtle mt-1.5">
+              Specify your dates of employment, or indicate if currently active.
+            </p>
+          </div>
+
+          {/* Section 3: Description */}
+          <div className="p-5 sm:p-6">
+            <label className="block text-xs font-semibold text-fg mb-1.5">
+              Description &amp; key accomplishments
+            </label>
+            <textarea
+              rows={5}
+              placeholder="Describe your core responsibilities, key features delivered, architecture decisions, and tech stack..."
+              value={formState.description}
+              onChange={(e) => setFormState({ ...formState, description: e.target.value })}
+              className="w-full p-3 rounded-md border border-border-muted bg-canvas-inset text-sm text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-none leading-relaxed placeholder:text-fg-subtle"
+            />
+            <p className="text-[11px] text-fg-subtle mt-1.5">
+              Highlight the impact and technologies used in this position.
+            </p>
+          </div>
+
+          {/* Section 4: Single Action Footer */}
+          <div className="p-4 bg-canvas-inset/40 rounded-b-lg flex items-center justify-between gap-3">
+            <span className="text-xs text-fg-muted">
+              Changes reflect on your profile immediately.
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditorMode("list")}
+                className="h-8 px-3 text-xs"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                className="h-8 px-3.5 text-xs font-medium"
+              >
+                <Octicon name="check" className="h-3.5 w-3.5 mr-1.5" />
+                {isCreating ? "Add experience" : "Save changes"}
+              </Button>
+            </div>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={tabTopRef} className="space-y-4">
+        {isOwnProfile && (
+          <div className="flex items-center justify-between bg-panel rounded-lg border border-border-muted p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-md bg-canvas-inset border border-border-muted flex items-center justify-center text-accent">
+                <Octicon name="briefcase" className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-fg">Work Experience</h3>
+                <p className="text-xs text-fg-muted">Showcase your career path, leadership roles, and company history.</p>
+              </div>
+            </div>
+            <Button onClick={handleOpenNew} size="sm" variant="primary" className="h-9 px-3.5">
+              <Octicon name="plus" className="h-4 w-4 mr-1.5" />
+              New Experience
+            </Button>
+          </div>
+        )}
+
+        {experiences.length === 0 ? (
+          <div className="rounded-lg border border-border-muted bg-panel p-12 text-center">
+            <div className="w-12 h-12 rounded-full bg-canvas-inset border border-border-muted flex items-center justify-center mx-auto mb-3 text-fg-muted">
+              <Octicon name="briefcase" className="h-6 w-6" />
+            </div>
+            <p className="text-sm font-medium text-fg">No work experience listed yet.</p>
+            <p className="text-xs text-fg-muted mt-1">
+              {isOwnProfile ? "Click 'New Experience' to highlight your career background." : "This developer has not added experience details yet."}
+            </p>
+            {isOwnProfile && (
+              <Button onClick={handleOpenNew} size="sm" variant="secondary" className="mt-4">
+                <Octicon name="plus" className="h-4 w-4 mr-1.5" />
+                Add Experience
+              </Button>
+            )}
+          </div>
+        ) : (
+          experiences.map((exp) => (
+            <div
+              key={exp.id}
+              className="bg-panel rounded-lg border border-border-muted p-5 relative group transition-colors hover:border-border"
+            >
+              <div className="flex items-start gap-4">
+                <div className="shrink-0 w-11 h-11 rounded-lg bg-accent-emphasis/15 border border-accent/20 flex items-center justify-center text-accent">
+                  <Octicon name="briefcase" className="h-5 w-5" />
+                </div>
+                <div className="flex-1 min-w-0 pr-16">
+                  <h3 className="text-base font-semibold text-fg">{exp.role}</h3>
+                  <div className="flex flex-wrap items-center gap-3 mt-1 text-xs">
+                    <span className="text-sm text-accent font-medium flex items-center gap-1">
+                      <Octicon name="organization" className="h-3.5 w-3.5" />
+                      {exp.company}
+                    </span>
+                    {exp.period && (
+                      <span className="text-fg-muted flex items-center gap-1">
+                        <Octicon name="calendar" className="h-3.5 w-3.5" />
+                        {exp.period}
+                      </span>
+                    )}
+                  </div>
+                  {exp.description && (
+                    <p className="text-sm text-fg-muted mt-3 leading-relaxed whitespace-pre-line">
+                      {exp.description}
+                    </p>
+                  )}
+                </div>
+
+                {isOwnProfile && (
+                  <div className="absolute top-4 right-4 flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEdit(exp)}
+                      className="p-1.5 rounded-md hover:bg-panel-hover text-fg-muted hover:text-accent transition-colors cursor-pointer"
+                      title="Edit experience"
+                      aria-label="Edit experience"
+                    >
+                      <Octicon name="pencil" className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmId(exp.id)}
+                      className="p-1.5 rounded-md hover:bg-danger-muted text-fg-muted hover:text-danger-fg transition-colors cursor-pointer"
+                      title="Delete experience"
+                      aria-label="Delete experience"
+                    >
+                      <Octicon name="trash" className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {deleteConfirmId === exp.id && (
+                <div className="mt-4 pt-4 border-t border-border-muted flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-canvas-inset/80 p-3.5 rounded-lg border border-danger/30">
+                  <div className="flex items-center gap-2">
+                    <Octicon name="trash" className="h-4 w-4 text-danger-fg shrink-0" />
+                    <p className="text-xs font-medium text-fg">
+                      Are you sure you want to delete <span className="font-bold text-fg">{exp.role}</span> at {exp.company}?
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setDeleteConfirmId(null)}
+                      className="h-8 px-3 text-xs"
+                    >
+                      <Octicon name="x" className="h-3.5 w-3.5 mr-1" />
+                      Cancel
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      className="h-8 px-3 text-xs bg-danger text-white hover:bg-danger/90"
+                      onClick={() => handleDelete(exp.id)}
+                    >
+                      <Octicon name="trash" className="h-3.5 w-3.5 mr-1" />
+                      Confirm Delete
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+  );
+}
 
 function ProfileView({
   profile,
@@ -29,12 +405,15 @@ function ProfileView({
   const [activeFilter, setActiveFilter] = useState<"all" | "media">("all");
   const [likedPostIds, setLikedPostIds] = useState<string[]>([]);
   const [isFollowing, setIsFollowing] = useState(Boolean(profile.isFollowing));
+  const levelInfo = getLevelProgress(profile.xp);
 
   const backLink =
     fromParam === "profile"
       ? { href: "/profile", label: "Back to My Profile" }
       : fromParam && fromParam.startsWith("/teams/")
       ? { href: fromParam, label: "Back to Team" }
+      : fromParam && fromParam.startsWith("/tasks/")
+      ? { href: fromParam, label: "Back to Task" }
       : { href: "/developers", label: "Back to Developers" };
 
   const nextFromQuery = isOwnProfile
@@ -128,9 +507,12 @@ function ProfileView({
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <h1 className="text-xl sm:text-2xl font-bold text-fg">{profile.name}</h1>
                           <Badge tone="accent" className="text-xs">VERIFIED</Badge>
+                          <Badge tone={LEVEL_TONES[levelInfo.level]} className="text-xs">
+                            {levelInfo.level}
+                          </Badge>
                         </div>
                         <p className="text-sm text-fg-muted mt-1">{profile.headline}</p>
                         <p className="text-xs text-fg-muted mt-1">
@@ -155,6 +537,8 @@ function ProfileView({
                     </div>
                   </div>
                 </div>
+
+
 
                 {/* CTAs */}
                 <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border-muted">
@@ -262,6 +646,7 @@ function ProfileView({
                   { id: "experience" as const, label: "Experience" },
                   { id: "projects" as const, label: "Projects" },
                   { id: "activity" as const, label: "Activity" },
+                  { id: "classification" as const, label: "Classification" },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -280,6 +665,100 @@ function ProfileView({
               </div>
 
               <div className="pt-5">
+                {activeTab === "classification" && (
+                  <div className="space-y-4">
+                    <div className="bg-panel rounded-lg border border-border-muted p-6 space-y-5">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border-muted pb-4">
+                        <div>
+                          <h2 className="text-base font-semibold text-fg">
+                            Developer Classification &amp; XP Progression
+                          </h2>
+                          <p className="text-xs text-fg-muted mt-0.5">
+                            Track rank tiers, total earned XP, and progress milestones across the platform.
+                          </p>
+                        </div>
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-canvas-inset border border-border-muted">
+                          <span className="text-xs text-fg-muted">Current Rank:</span>
+                          <Badge tone={LEVEL_TONES[levelInfo.level]} className="text-xs font-bold">
+                            {levelInfo.level}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg border border-border-muted bg-canvas-inset/60 p-4 space-y-3">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-fg">
+                            Progress to {levelInfo.nextLevel ?? "Max Rank"}
+                          </span>
+                          <span className="font-mono font-semibold text-accent tabular-nums">
+                            {profile.xp.toLocaleString("en-US")} / {levelInfo.nextLevel ? (LEVEL_THRESHOLDS[levelInfo.nextLevel] ?? profile.xp).toLocaleString("en-US") : profile.xp.toLocaleString("en-US")} XP
+                          </span>
+                        </div>
+                        <div className="h-3 w-full overflow-hidden rounded-full border border-border-muted bg-panel p-0.5">
+                          <div
+                            className="h-full rounded-full bg-success-fg transition-all duration-500 shadow-sm"
+                            style={{ width: `${levelInfo.percentage}%` }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-fg-muted">
+                          <span className="tabular-nums">
+                            {levelInfo.currentInTier.toLocaleString("en-US")} XP in current tier
+                          </span>
+                          <span className="tabular-nums">
+                            {levelInfo.nextLevel ? `${levelInfo.xpToNext.toLocaleString("en-US")} XP remaining` : "Maximum tier reached"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                          Rank Tier Requirements
+                        </h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {LEVEL_ORDER.map((tier) => {
+                            const threshold = LEVEL_THRESHOLDS[tier];
+                            const isCurrent = tier === levelInfo.level;
+                            const isUnlocked = profile.xp >= threshold;
+
+                            return (
+                              <div
+                                key={tier}
+                                className={cn(
+                                  "rounded-lg border p-4 flex flex-col gap-2 transition-colors",
+                                  isCurrent
+                                    ? "border-accent bg-accent-subtle/30"
+                                    : isUnlocked
+                                    ? "border-border-muted bg-panel-hover/40"
+                                    : "border-border-muted/50 bg-panel opacity-70"
+                                )}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="text-sm font-semibold text-fg flex items-center gap-2">
+                                    {tier}
+                                    {isCurrent && (
+                                      <span className="rounded bg-accent text-white text-[10px] font-bold px-1.5 py-0.2 uppercase">
+                                        Current
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="font-mono text-xs font-semibold text-accent tabular-nums">
+                                    {threshold.toLocaleString("en-US")} XP+
+                                  </span>
+                                </div>
+                                <p className="text-xs text-fg-muted leading-relaxed">
+                                  {tier === "Aprendiz" && "Starting tier for new developers joining the GitFlow community."}
+                                  {tier === "Junior" && "Unlocked at 1,000 XP. Active contributors participating in tasks and pull requests."}
+                                  {tier === "Pleno" && "Unlocked at 5,000 XP. Experienced engineers reviewing code and collaborating across teams."}
+                                  {tier === "Senior" && "Unlocked at 15,000+ XP. Core maintainers, architecture leads, and top contributors."}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 {activeTab === "about" && (
                   <div className="space-y-4">
                     <div className="bg-panel rounded-lg border border-border-muted p-5">
@@ -509,28 +988,11 @@ function ProfileView({
                 )}
 
                 {activeTab === "experience" && (
-                  <div className="space-y-4">
-                    {profile.experience.map((exp, index) => (
-                      <div
-                        key={index}
-                        className="bg-panel rounded-lg border border-border-muted p-5"
-                      >
-                        <div className="flex items-start gap-4">
-                          <div className="shrink-0 w-11 h-11 rounded-lg bg-accent-emphasis flex items-center justify-center">
-                            <Octicon name="briefcase" className="h-5 w-5 text-white" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h3 className="text-base font-semibold text-fg">{exp.role}</h3>
-                            <p className="text-sm text-accent font-medium">{exp.company}</p>
-                            <p className="text-xs text-fg-muted mt-0.5">{exp.period}</p>
-                            <p className="text-sm text-fg-muted mt-3 leading-relaxed">
-                              {exp.description}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <ProfileExperienceTab
+                    key={profile.username}
+                    initialExperiences={profile.experience}
+                    isOwnProfile={isOwnProfile}
+                  />
                 )}
 
                 {activeTab === "projects" && (
