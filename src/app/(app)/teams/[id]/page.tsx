@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useParams } from "next/navigation";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -173,7 +174,9 @@ const TEAM_ACTIVITIES: TeamActivity[] = [
   },
 ];
 
-export default function TeamProfilePage({ params }: { params: { id: string } }) {
+export default function TeamProfilePage() {
+  const params = useParams<{ id: string }>();
+  const teamBackPath = params?.id ? `/teams/${params.id}` : "/teams";
   const [activeTab, setActiveTab] = useState<"projects" | "members" | "activity">("projects");
   const [isMember, setIsMember] = useState(TEAM_DATA.isMember);
 
@@ -391,7 +394,7 @@ export default function TeamProfilePage({ params }: { params: { id: string } }) 
                     @{member.username} · Joined {member.joinedAt}
                   </Text>
                 </div>
-                <Link href={`/developers/${member.username}`}>
+                <Link href={`/profile?developer=${member.username}&from=${encodeURIComponent(teamBackPath)}`}>
                   <Button variant="secondary" size="sm">
                     View Profile
                   </Button>

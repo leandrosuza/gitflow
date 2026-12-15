@@ -291,7 +291,7 @@ export default function DevelopersPage() {
         {filteredDevelopers.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredDevelopers.map((developer) => (
-              <Link key={developer.id} href={`/developers/${developer.id}`}>
+              <Link key={developer.id} href={`/profile?developer=${developer.id}&from=developers`}>
                 <div className="h-full">
                   <DeveloperCard {...developer} />
                 </div>
