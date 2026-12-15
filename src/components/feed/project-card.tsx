@@ -13,6 +13,8 @@ export interface ProjectCardProps {
   issues?: number;
   pullRequests?: number;
   image?: string;
+  visibility?: "public" | "private";
+  price?: number;
   className?: string;
 }
 
@@ -25,6 +27,8 @@ export function ProjectCard({
   issues,
   pullRequests,
   image,
+  visibility,
+  price,
   className,
 }: ProjectCardProps) {
   return (
@@ -46,16 +50,30 @@ export function ProjectCard({
       <div className="relative flex flex-1 flex-col p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-fg group-hover:text-accent transition-colors truncate">
-            {title}
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-fg group-hover:text-accent transition-colors truncate">
+              {title}
+            </h3>
+            {visibility === "private" && (
+              <Badge tone="attention" className="shrink-0 text-[10px]">
+                Private
+              </Badge>
+            )}
+          </div>
           <Text variant="caption" className="mt-2 line-clamp-2 leading-relaxed">
             {description}
           </Text>
         </div>
-        <Badge tone="accent" className="shrink-0 text-xs">
-          {language}
-        </Badge>
+        <div className="flex flex-col items-end gap-1.5 shrink-0">
+          <Badge tone="accent" className="text-xs">
+            {language}
+          </Badge>
+          {visibility === "private" && price && (
+            <span className="text-sm font-semibold text-success-fg">
+              ${price.toFixed(2)}
+            </span>
+          )}
+        </div>
       </div>
       <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-5 text-xs text-fg-muted">
         <span className="flex items-center gap-2">
