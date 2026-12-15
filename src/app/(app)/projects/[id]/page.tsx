@@ -181,7 +181,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     <div className="min-h-screen" style={{ backgroundColor: "#0D1117" }}>
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* 3-Column Grid */}
-        <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)_280px]">
+        <div className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)_280px]">
           
           {/* Left Column - Floating Author Sidebar */}
           <aside className="hidden lg:block">
