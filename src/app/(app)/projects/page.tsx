@@ -5,6 +5,7 @@ import { PageBanner } from "@/components/layout/page-banner";
 import { Octicon } from "@/components/ui/octicon";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { ProjectCard } from "@/components/feed/project-card";
 
 type ProjectCategory = "published" | "github";
 type VisibilityFilter = "all" | "public" | "private";
@@ -23,6 +24,7 @@ interface PublishedProject {
   branch: string;
   publishedAt: string;
   deploymentUrl: string;
+  coverImage?: string;
 }
 
 interface GitHubRepo {
@@ -59,6 +61,7 @@ const INITIAL_PUBLISHED: PublishedProject[] = [
     branch: "main",
     publishedAt: "Published 2d ago",
     deploymentUrl: "gitflow.dev/dev/react-architecture",
+    coverImage: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800&q=80",
   },
   {
     id: "pub-2",
@@ -75,6 +78,7 @@ const INITIAL_PUBLISHED: PublishedProject[] = [
     branch: "main",
     publishedAt: "Published 5d ago",
     deploymentUrl: "gitflow.dev/dev/ai-toolkit",
+    coverImage: "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&q=80",
   },
   {
     id: "pub-3",
@@ -91,6 +95,7 @@ const INITIAL_PUBLISHED: PublishedProject[] = [
     branch: "release",
     publishedAt: "Published 1w ago",
     deploymentUrl: "gitflow.dev/dev/design-system",
+    coverImage: "https://images.unsplash.com/photo-1507721999472-8ed4421c4af2?w=800&q=80",
   },
   {
     id: "pub-4",
@@ -107,6 +112,7 @@ const INITIAL_PUBLISHED: PublishedProject[] = [
     branch: "main",
     publishedAt: "Published 2w ago",
     deploymentUrl: "gitflow.dev/dev/microservices-patterns",
+    coverImage: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&q=80",
   },
 ];
 
@@ -283,6 +289,7 @@ export default function ProjectsPage() {
         branch: repo.defaultBranch,
         publishedAt: "Published just now",
         deploymentUrl: `gitflow.dev/${repo.owner}/${repo.name}`,
+        coverImage: undefined,
       },
       ...prev,
     ]);
@@ -485,79 +492,32 @@ export default function ProjectsPage() {
             ) : (
               <div className="grid gap-5 md:grid-cols-2">
                 {filteredPublished.map((project) => (
-                  <article
-                    key={project.id}
-                    className="flex flex-col justify-between rounded-md border border-border-muted bg-panel p-5 transition-colors duration-150 hover:border-border-emphasis"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <Octicon
-                            name="repo"
-                            className="h-4 w-4 shrink-0 text-accent"
-                          />
-                          <h3 className="truncate text-sm font-semibold text-fg">
-                            {project.owner}/{project.name}
-                          </h3>
-                        </div>
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-success-fg shrink-0">
-                          <Octicon name="check" className="h-3.5 w-3.5" />
-                          Published
-                        </span>
-                      </div>
-
-                      <p className="mt-2.5 text-xs leading-relaxed text-fg-muted line-clamp-2">
-                        {project.description}
-                      </p>
-
-                      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
-                        <span className="inline-flex items-center gap-1.5 text-fg-muted">
-                          <span
-                            className="h-2.5 w-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: project.languageColor }}
-                            aria-hidden
-                          />
-                          {project.language}
-                        </span>
-                        <span aria-hidden>·</span>
-                        <span className="font-mono">{project.branch}</span>
-                        <span aria-hidden>·</span>
-                        <span>{project.publishedAt}</span>
-                      </div>
-                    </div>
-
-                    <div className="mt-5 flex items-center justify-between gap-4 border-t border-border-muted/60 pt-3.5">
-                      <div className="flex items-center gap-4 font-mono text-xs text-fg-muted tabular-nums">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Octicon name="star" className="h-3.5 w-3.5" />
-                          {project.stars.toLocaleString("en-US")}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <Octicon name="repoForked" className="h-3.5 w-3.5" />
-                          {project.forks.toLocaleString("en-US")}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <Octicon name="issueOpened" className="h-3.5 w-3.5" />
-                          {project.issues}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <Octicon
-                            name="gitPullRequest"
-                            className="h-3.5 w-3.5"
-                          />
-                          {project.pullRequests}
-                        </span>
-                      </div>
-
+                  <div key={project.id} className="relative group">
+                    <ProjectCard
+                      title={`${project.owner}/${project.name}`}
+                      description={project.description}
+                      language={project.language}
+                      stars={project.stars}
+                      forks={project.forks}
+                      issues={project.issues}
+                      pullRequests={project.pullRequests}
+                      image={project.coverImage}
+                    />
+                    <div className="absolute top-3 right-3 flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-success/10 text-success-fg text-xs font-medium backdrop-blur-sm">
+                        <Octicon name="check" className="h-3 w-3" />
+                        Published
+                      </span>
                       <button
                         type="button"
                         onClick={() => handleUnpublish(project)}
-                        className="text-xs font-medium text-fg-muted transition-colors hover:text-danger-fg cursor-pointer whitespace-nowrap"
+                        className="p-1.5 rounded-md bg-panel/80 text-fg-muted hover:text-danger-fg hover:bg-panel backdrop-blur-sm transition-colors cursor-pointer"
+                        title="Unpublish"
                       >
-                        Unpublish
+                        <Octicon name="trash" className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                  </article>
+                  </div>
                 ))}
               </div>
             )}

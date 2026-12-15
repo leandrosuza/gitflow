@@ -10,6 +10,8 @@ interface ChatMessage {
   time: string;
 }
 
+type ConversationType = "person" | "group" | "task";
+
 interface Conversation {
   id: string;
   name: string;
@@ -17,6 +19,7 @@ interface Conversation {
   initials: string;
   unread: number;
   messages: ChatMessage[];
+  type: ConversationType;
 }
 
 const INITIAL_CONVERSATIONS: Conversation[] = [
@@ -26,6 +29,7 @@ const INITIAL_CONVERSATIONS: Conversation[] = [
     handle: "@sarahchen",
     initials: "SC",
     unread: 2,
+    type: "person",
     messages: [
       {
         id: "m1",
@@ -47,6 +51,7 @@ const INITIAL_CONVERSATIONS: Conversation[] = [
     handle: "@marcusj",
     initials: "MJ",
     unread: 0,
+    type: "person",
     messages: [
       {
         id: "m3",
@@ -68,11 +73,88 @@ const INITIAL_CONVERSATIONS: Conversation[] = [
     handle: "@elenarod",
     initials: "ER",
     unread: 0,
+    type: "person",
     messages: [
       {
         id: "m5",
         sender: "them",
         text: "Kubernetes rollout finished with zero downtime.",
+        time: "Yesterday",
+      },
+    ],
+  },
+  {
+    id: "dev-team",
+    name: "Dev Team",
+    handle: "#dev-team",
+    initials: "DT",
+    unread: 5,
+    type: "group",
+    messages: [
+      {
+        id: "m6",
+        sender: "them",
+        text: "Sprint planning starts at 2pm today",
+        time: "11:00",
+      },
+      {
+        id: "m7",
+        sender: "them",
+        text: "Don't forget to update your Jira tickets",
+        time: "11:05",
+      },
+    ],
+  },
+  {
+    id: "design-team",
+    name: "Design Team",
+    handle: "#design",
+    initials: "DS",
+    unread: 1,
+    type: "group",
+    messages: [
+      {
+        id: "m8",
+        sender: "them",
+        text: "New mockups are ready for review",
+        time: "09:30",
+      },
+    ],
+  },
+  {
+    id: "task-auth",
+    name: "Auth Implementation",
+    handle: "task/123",
+    initials: "AI",
+    unread: 3,
+    type: "task",
+    messages: [
+      {
+        id: "m9",
+        sender: "them",
+        text: "OAuth2 flow needs review",
+        time: "14:20",
+      },
+      {
+        id: "m10",
+        sender: "them",
+        text: "Token refresh logic is ready",
+        time: "14:25",
+      },
+    ],
+  },
+  {
+    id: "task-dashboard",
+    name: "Dashboard Widget",
+    handle: "task/456",
+    initials: "DW",
+    unread: 0,
+    type: "task",
+    messages: [
+      {
+        id: "m11",
+        sender: "me",
+        text: "Added charts component",
         time: "Yesterday",
       },
     ],
@@ -84,6 +166,7 @@ export function MessagesDock() {
   const [conversations, setConversations] =
     useState<Conversation[]>(INITIAL_CONVERSATIONS);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<ConversationType>("person");
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -93,6 +176,7 @@ export function MessagesDock() {
     conversations.find((c) => c.id === activeId) ?? null;
 
   const filteredConversations = conversations.filter((c) => {
+    if (c.type !== activeTab) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -150,7 +234,7 @@ export function MessagesDock() {
       aria-label="Messages"
       className={cn(
         "fixed bottom-0 right-4 sm:right-6 z-40 flex flex-col overflow-hidden rounded-t-md bg-panel shadow-[0_-6px_30px_rgba(1,4,9,0.85)] transition-all duration-200",
-        expanded ? "w-[calc(100vw-2rem)] sm:w-[340px]" : "w-auto sm:w-[240px]"
+        "w-[calc(100vw-2rem)] sm:w-[340px]"
       )}
     >
       {/* Dock Header Bar (always docked flush to bottom) */}
@@ -192,14 +276,17 @@ export function MessagesDock() {
 
       {/* Expandable Messaging Panel */}
       {expanded && (
-        <div className="flex h-[380px] flex-col border-t border-border-muted/60 bg-panel">
+        <div className="flex h-[400px] flex-col border-t border-border-muted/60 bg-panel">
           {activeConversation ? (
             <>
               {/* Active Thread Subheader */}
               <div className="flex items-center gap-2.5 border-b border-border-muted/50 px-3 py-2.5">
                 <button
                   type="button"
-                  onClick={() => setActiveId(null)}
+                  onClick={() => {
+                    setActiveId(null);
+                    setActiveTab(activeConversation.type);
+                  }}
                   aria-label="Back to conversations"
                   className="flex h-7 w-7 items-center justify-center rounded-sm text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
                 >
@@ -283,9 +370,55 @@ export function MessagesDock() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search messages..."
+                  placeholder={
+                    activeTab === "person"
+                      ? "Search people..."
+                      : activeTab === "group"
+                      ? "Search groups..."
+                      : "Search tasks..."
+                  }
                   className="h-8 w-full rounded-sm bg-canvas-inset px-2.5 text-xs text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-accent"
                 />
+              </div>
+
+              {/* Tab Selector */}
+              <div className="flex border-b border-border-muted/50">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("person")}
+                  className={cn(
+                    "flex-1 px-3 py-2 text-xs font-medium transition-colors cursor-pointer",
+                    activeTab === "person"
+                      ? "text-accent border-b-2 border-accent"
+                      : "text-fg-muted hover:text-fg"
+                  )}
+                >
+                  Pessoas
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("group")}
+                  className={cn(
+                    "flex-1 px-3 py-2 text-xs font-medium transition-colors cursor-pointer",
+                    activeTab === "group"
+                      ? "text-accent border-b-2 border-accent"
+                      : "text-fg-muted hover:text-fg"
+                  )}
+                >
+                  Grupos
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("task")}
+                  className={cn(
+                    "flex-1 px-3 py-2 text-xs font-medium transition-colors cursor-pointer",
+                    activeTab === "task"
+                      ? "text-accent border-b-2 border-accent"
+                      : "text-fg-muted hover:text-fg"
+                  )}
+                >
+                  Tarefas
+                </button>
               </div>
 
               {/* Conversation List */}
@@ -328,7 +461,11 @@ export function MessagesDock() {
                 })}
                 {filteredConversations.length === 0 && (
                   <p className="px-4 py-8 text-center text-xs text-fg-muted">
-                    No conversations found.
+                    {activeTab === "person"
+                      ? "No people found."
+                      : activeTab === "group"
+                      ? "No groups found."
+                      : "No tasks found."}
                   </p>
                 )}
               </div>
