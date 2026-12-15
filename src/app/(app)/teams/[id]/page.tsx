@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
+import { FilterPills, SearchInput } from "@/components/ui/filter-bar";
 import { cn } from "@/lib/utils";
 import { findTeamById, TEAMS_DATA, type TeamDetail } from "@/lib/teams";
 
@@ -327,43 +328,18 @@ function TeamProfileContent({
                   <div className="space-y-4">
                     {/* Projects Toolbar */}
                     <div className="bg-panel rounded-lg border border-border-muted p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="relative flex-1 min-w-0">
-                        <svg
-                          viewBox="0 0 16 16"
-                          width="15"
-                          height="15"
-                          fill="currentColor"
-                          aria-hidden="true"
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle pointer-events-none"
-                        >
-                          <path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z" />
-                        </svg>
-                        <input
-                          type="search"
-                          value={projectQuery}
-                          onChange={(e) => setProjectQuery(e.target.value)}
-                          placeholder="Filter repositories..."
-                          className="w-full rounded-md border border-border-muted bg-canvas-inset pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
-                        />
-                      </div>
+                      <SearchInput
+                        placeholder="Filter repositories..."
+                        value={projectQuery}
+                        onChange={setProjectQuery}
+                        className="sm:max-w-xs"
+                      />
 
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {availableLanguages.map((lang) => (
-                          <button
-                            key={lang}
-                            type="button"
-                            onClick={() => setSelectedLanguage(lang)}
-                            className={cn(
-                              "px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0",
-                              selectedLanguage === lang
-                                ? "bg-accent-emphasis text-white"
-                                : "text-fg-muted bg-canvas-inset border border-border-muted hover:text-fg hover:bg-panel-hover"
-                            )}
-                          >
-                            {lang}
-                          </button>
-                        ))}
-                      </div>
+                      <FilterPills
+                        options={availableLanguages}
+                        value={selectedLanguage}
+                        onChange={setSelectedLanguage}
+                      />
                     </div>
 
                     {filteredProjects.length === 0 ? (
@@ -464,45 +440,18 @@ function TeamProfileContent({
                   <div className="space-y-4">
                     {/* Members Toolbar */}
                     <div className="bg-panel rounded-lg border border-border-muted p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="relative flex-1 min-w-0">
-                        <svg
-                          viewBox="0 0 16 16"
-                          width="15"
-                          height="15"
-                          fill="currentColor"
-                          aria-hidden="true"
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle pointer-events-none"
-                        >
-                          <path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z" />
-                        </svg>
-                        <input
-                          type="search"
-                          value={memberQuery}
-                          onChange={(e) => setMemberQuery(e.target.value)}
-                          placeholder="Search team members..."
-                          className="w-full rounded-md border border-border-muted bg-canvas-inset pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
-                        />
-                      </div>
+                      <SearchInput
+                        placeholder="Search team members..."
+                        value={memberQuery}
+                        onChange={setMemberQuery}
+                        className="sm:max-w-xs"
+                      />
 
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {(["All", "Lead", "Core Member", "Member"] as const).map(
-                          (role) => (
-                            <button
-                              key={role}
-                              type="button"
-                              onClick={() => setRoleFilter(role)}
-                              className={cn(
-                                "px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0",
-                                roleFilter === role
-                                  ? "bg-accent-emphasis text-white"
-                                  : "text-fg-muted bg-canvas-inset border border-border-muted hover:text-fg hover:bg-panel-hover"
-                              )}
-                            >
-                              {role}
-                            </button>
-                          )
-                        )}
-                      </div>
+                      <FilterPills<RoleFilter>
+                        options={["All", "Lead", "Core Member", "Member"]}
+                        value={roleFilter}
+                        onChange={setRoleFilter}
+                      />
                     </div>
 
                     {filteredMembers.length === 0 ? (

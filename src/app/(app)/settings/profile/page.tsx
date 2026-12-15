@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@/lib/utils";
+import {
+  SettingsPage,
+  SettingsSection,
+  SettingsField,
+  SettingsInput,
+  SettingsTextarea,
+  SettingsSaveBar,
+} from "@/components/settings/settings-ui";
 
 export default function ProfileSettingsPage() {
   const [profile, setProfile] = useState({
@@ -22,24 +29,18 @@ export default function ProfileSettingsPage() {
   };
 
   return (
-    <div className="max-w-3xl">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-fg">Profile</h1>
-        <p className="mt-1 text-sm text-fg-muted">
-          Manage your public profile information
-        </p>
-      </div>
-
+    <SettingsPage
+      title="Profile"
+      description="Manage your public profile information"
+    >
       <form onSubmit={handleSave} className="space-y-6">
-        {/* Avatar Section */}
-        <div className="rounded-xl border border-border bg-panel p-6">
-          <h2 className="text-lg font-semibold text-fg mb-4">Avatar</h2>
+        <SettingsSection title="Avatar">
           <div className="flex items-start gap-6">
             <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg bg-accent-emphasis text-2xl font-bold text-white">
               {profile.username.slice(0, 2).toUpperCase()}
             </div>
             <div className="flex-1 space-y-3">
-              <div>
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   className="h-9 rounded-md bg-accent-emphasis px-4 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer"
@@ -48,9 +49,9 @@ export default function ProfileSettingsPage() {
                 </button>
                 <button
                   type="button"
-                  className="ml-2 h-9 rounded-md border border-border px-4 text-xs font-medium text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
+                  className="h-9 rounded-md border border-border px-4 text-xs font-medium text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
                 >
-                  Remove current avatar
+                  Remove
                 </button>
               </div>
               <p className="text-xs text-fg-muted">
@@ -58,121 +59,94 @@ export default function ProfileSettingsPage() {
               </p>
             </div>
           </div>
-        </div>
+        </SettingsSection>
 
-        {/* Public Profile */}
-        <div className="rounded-xl border border-border bg-panel p-6">
-          <h2 className="text-lg font-semibold text-fg mb-4">Public profile</h2>
+        <SettingsSection title="Public profile">
           <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="display-name" className="block text-sm font-medium text-fg">
-                Display name
-              </label>
-              <input
+            <SettingsField label="Display name" htmlFor="display-name">
+              <SettingsInput
                 id="display-name"
                 type="text"
                 value={profile.displayName}
-                onChange={(e) => setProfile({ ...profile, displayName: e.target.value })}
-                className="h-10 w-full rounded-md bg-canvas-inset px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
+                onChange={(e) =>
+                  setProfile({ ...profile, displayName: e.target.value })
+                }
               />
-            </div>
+            </SettingsField>
 
-            <div className="space-y-1.5">
-              <label htmlFor="username" className="block text-sm font-medium text-fg">
-                Username
-              </label>
+            <SettingsField
+              label="Username"
+              htmlFor="username"
+              hint="Your username is visible to other users and used in your profile URL."
+            >
               <div className="flex">
                 <span className="flex items-center rounded-l-md border border-r-0 border-border bg-canvas-inset px-3 text-sm text-fg-muted">
                   @
                 </span>
-                <input
+                <SettingsInput
                   id="username"
                   type="text"
                   value={profile.username}
-                  onChange={(e) => setProfile({ ...profile, username: e.target.value })}
-                  className="h-10 flex-1 rounded-r-md bg-canvas-inset px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
+                  onChange={(e) =>
+                    setProfile({ ...profile, username: e.target.value })
+                  }
+                  className="rounded-l-none"
                 />
               </div>
-              <p className="text-xs text-fg-muted">
-                Your username is visible to other users and used in your profile URL.
-              </p>
-            </div>
+            </SettingsField>
 
-            <div className="space-y-1.5">
-              <label htmlFor="bio" className="block text-sm font-medium text-fg">
-                Bio
-              </label>
-              <textarea
+            <SettingsField
+              label="Bio"
+              htmlFor="bio"
+              hint={`${profile.bio.length}/160 characters`}
+            >
+              <SettingsTextarea
                 id="bio"
                 rows={3}
                 value={profile.bio}
                 onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
-                className="w-full rounded-md bg-canvas-inset p-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent resize-none"
                 maxLength={160}
               />
-              <p className="text-xs text-fg-muted">
-                {profile.bio.length}/160 characters
-              </p>
-            </div>
+            </SettingsField>
 
-            <div className="space-y-1.5">
-              <label htmlFor="location" className="block text-sm font-medium text-fg">
-                Location
-              </label>
-              <input
+            <SettingsField label="Location" htmlFor="location">
+              <SettingsInput
                 id="location"
                 type="text"
                 value={profile.location}
-                onChange={(e) => setProfile({ ...profile, location: e.target.value })}
-                className="h-10 w-full rounded-md bg-canvas-inset px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
+                onChange={(e) =>
+                  setProfile({ ...profile, location: e.target.value })
+                }
               />
-            </div>
+            </SettingsField>
 
-            <div className="space-y-1.5">
-              <label htmlFor="website" className="block text-sm font-medium text-fg">
-                Website
-              </label>
-              <input
+            <SettingsField label="Website" htmlFor="website">
+              <SettingsInput
                 id="website"
                 type="url"
                 value={profile.website}
-                onChange={(e) => setProfile({ ...profile, website: e.target.value })}
-                className="h-10 w-full rounded-md bg-canvas-inset px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
+                onChange={(e) =>
+                  setProfile({ ...profile, website: e.target.value })
+                }
                 placeholder="https://example.com"
               />
-            </div>
+            </SettingsField>
 
-            <div className="space-y-1.5">
-              <label htmlFor="company" className="block text-sm font-medium text-fg">
-                Company
-              </label>
-              <input
+            <SettingsField label="Company" htmlFor="company">
+              <SettingsInput
                 id="company"
                 type="text"
                 value={profile.company}
-                onChange={(e) => setProfile({ ...profile, company: e.target.value })}
-                className="h-10 w-full rounded-md bg-canvas-inset px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
+                onChange={(e) =>
+                  setProfile({ ...profile, company: e.target.value })
+                }
               />
-            </div>
+            </SettingsField>
           </div>
-        </div>
+        </SettingsSection>
 
-        {/* Actions */}
-        <div className="flex items-center justify-between gap-3">
-          <span className={cn(
-            "text-sm font-medium transition-opacity",
-            saved ? "text-success-fg opacity-100" : "opacity-0"
-          )}>
-            Profile updated successfully
-          </span>
-          <button
-            type="submit"
-            className="h-9 rounded-md bg-accent-emphasis px-4 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer"
-          >
-            Save changes
-          </button>
-        </div>
+        <SettingsSaveBar saved={saved} message="Profile updated successfully" />
       </form>
-    </div>
+    </SettingsPage>
   );
 }

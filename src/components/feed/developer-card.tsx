@@ -6,22 +6,7 @@ import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { Octicon } from "@/components/ui/octicon";
 import { useState } from "react";
-
-type Level = "Aprendiz" | "Junior" | "Pleno" | "Senior";
-
-const LEVEL_THRESHOLDS: Record<Level, number> = {
-  Aprendiz: 0,
-  Junior: 1000,
-  Pleno: 5000,
-  Senior: 15000,
-};
-
-function getLevelFromXP(xp: number): Level {
-  if (xp >= LEVEL_THRESHOLDS.Senior) return "Senior";
-  if (xp >= LEVEL_THRESHOLDS.Pleno) return "Pleno";
-  if (xp >= LEVEL_THRESHOLDS.Junior) return "Junior";
-  return "Aprendiz";
-}
+import { getLevelFromXP, LEVEL_THRESHOLDS } from "@/lib/levels";
 
 function getXPProgress(xp: number): { current: number; max: number; percentage: number } {
   const level = getLevelFromXP(xp);

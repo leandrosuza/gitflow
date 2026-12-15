@@ -2,27 +2,17 @@
 
 import { PageBanner } from "@/components/layout/page-banner";
 import { DeveloperCard } from "@/components/feed/developer-card";
-import { Input } from "@/components/ui/input";
+import {
+  FilterBar,
+  FilterDivider,
+  FilterGroup,
+  SearchInput,
+} from "@/components/ui/filter-bar";
 import { Heading } from "@/components/ui/text";
-import { cn } from "@/lib/utils";
 import { useState } from "react";
 import Link from "next/link";
 
-type Level = "Aprendiz" | "Junior" | "Pleno" | "Senior";
-
-const LEVEL_THRESHOLDS: Record<Level, number> = {
-  Aprendiz: 0,
-  Junior: 1000,
-  Pleno: 5000,
-  Senior: 15000,
-};
-
-function getLevelFromXP(xp: number): Level {
-  if (xp >= LEVEL_THRESHOLDS.Senior) return "Senior";
-  if (xp >= LEVEL_THRESHOLDS.Pleno) return "Pleno";
-  if (xp >= LEVEL_THRESHOLDS.Junior) return "Junior";
-  return "Aprendiz";
-}
+import { getLevelFromXP } from "@/lib/levels";
 
 const developers = [
   {
@@ -195,20 +185,16 @@ const developers = [
   },
 ];
 
-const FILTER_TAGS = [
-  { id: "all", label: "All" },
-  { id: "following", label: "Following" },
-  { id: "popular", label: "Popular" },
-  { id: "recent", label: "Recent" },
-  { id: "senior", label: "Senior" },
-  { id: "pleno", label: "Pleno" },
-  { id: "junior", label: "Junior" },
-  { id: "aprendiz", label: "Aprendiz" },
-];
+const SHOW_FILTERS = ["all", "following", "popular", "recent"] as const;
+const LEVEL_FILTERS = ["All", "Senior", "Pleno", "Junior", "Aprendiz"] as const;
+
+type ShowFilter = (typeof SHOW_FILTERS)[number];
+type LevelFilter = (typeof LEVEL_FILTERS)[number];
 
 export default function DevelopersPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState("all");
+  const [showFilter, setShowFilter] = useState<ShowFilter>("all");
+  const [levelFilter, setLevelFilter] = useState<LevelFilter>("All");
 
   const filteredDevelopers = developers.filter((developer) => {
     const matchesSearch =
@@ -217,68 +203,46 @@ export default function DevelopersPage() {
       developer.username.toLowerCase().includes(searchQuery.toLowerCase());
 
     const level = getLevelFromXP(developer.xp);
-    const matchesFilter =
-      activeFilter === "all" ||
-      (activeFilter === "following" && developer.isFollowing) ||
-      (activeFilter === "popular" && developer.followers > 2000) ||
-      (activeFilter === "recent" && developer.repositories > 50) ||
-      (activeFilter === "senior" && level === "Senior") ||
-      (activeFilter === "pleno" && level === "Pleno") ||
-      (activeFilter === "junior" && level === "Junior") ||
-      (activeFilter === "aprendiz" && level === "Aprendiz");
+    const matchesShow =
+      showFilter === "all" ||
+      (showFilter === "following" && developer.isFollowing) ||
+      (showFilter === "popular" && developer.followers > 2000) ||
+      (showFilter === "recent" && developer.repositories > 50);
+    const matchesLevel = levelFilter === "All" || level === levelFilter;
 
-    return matchesSearch && matchesFilter;
+    return matchesSearch && matchesShow && matchesLevel;
   });
 
   return (
     <div>
       <PageBanner
+        eyebrow="Community"
         title="Developers"
         description="Connect with talented developers, view profiles, and collaborate on amazing projects together."
       />
 
       <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-        {/* Search Header */}
-        <div className="space-y-6">
-          <div className="relative">
-            <svg
-              className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-fg-muted"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-            <Input
-              type="text"
-              placeholder="Search developers by name or @username..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-12 py-4 text-base"
-            />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {FILTER_TAGS.map((tag) => (
-              <button
-                key={tag.id}
-                onClick={() => setActiveFilter(tag.id)}
-                className={cn(
-                  "px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all duration-200",
-                  activeFilter === tag.id
-                    ? "bg-accent text-white hover:bg-accent-emphasis"
-                    : "bg-panel border border-border text-fg-muted hover:text-fg hover:border-accent"
-                )}
-              >
-                {tag.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        {/* Search + filters toolbar */}
+        <FilterBar>
+          <SearchInput
+            placeholder="Search developers by name or @username..."
+            value={searchQuery}
+            onChange={setSearchQuery}
+          />
+          <FilterDivider />
+          <FilterGroup
+            label="Show"
+            options={SHOW_FILTERS}
+            value={showFilter}
+            onChange={setShowFilter}
+          />
+          <FilterGroup
+            label="Level"
+            options={LEVEL_FILTERS}
+            value={levelFilter}
+            onChange={setLevelFilter}
+          />
+        </FilterBar>
 
         {/* Results count */}
         <div className="flex items-center justify-between">

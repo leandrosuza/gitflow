@@ -5,6 +5,11 @@ import { PageBanner } from "@/components/layout/page-banner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import {
+  FilterBar,
+  FilterGroup,
+  SearchInput,
+} from "@/components/ui/filter-bar";
 import { Octicon } from "@/components/ui/octicon";
 import Link from "next/link";
 
@@ -128,11 +133,29 @@ const statusTones: Record<TaskStatus, "default" | "attention" | "success"> = {
   completed: "success",
 };
 
+type StatusFilter = TaskStatus | "all";
+type PriorityFilter = TaskPriority | "all";
+
+const STATUS_FILTERS = [
+  { value: "all", label: "All" },
+  { value: "available", label: "Available" },
+  { value: "in_progress", label: "In Progress" },
+  { value: "completed", label: "Completed" },
+] as const;
+
+const PRIORITY_FILTERS = [
+  { value: "all", label: "All" },
+  { value: "high", label: "High" },
+  { value: "medium", label: "Medium" },
+  { value: "low", label: "Low" },
+] as const;
+
 export default function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>(mockTasks);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [filterStatus, setFilterStatus] = useState<TaskStatus | "all">("all");
-  const [filterPriority, setFilterPriority] = useState<TaskPriority | "all">("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterStatus, setFilterStatus] = useState<StatusFilter>("all");
+  const [filterPriority, setFilterPriority] = useState<PriorityFilter>("all");
   const [newTask, setNewTask] = useState({
     title: "",
     description: "",
@@ -140,9 +163,18 @@ export default function TasksPage() {
     tags: "",
   });
 
+  const query = searchQuery.trim().toLowerCase();
+
   const filteredTasks = tasks.filter((task) => {
     if (filterStatus !== "all" && task.status !== filterStatus) return false;
     if (filterPriority !== "all" && task.priority !== filterPriority) return false;
+    if (
+      query &&
+      !task.title.toLowerCase().includes(query) &&
+      !task.description.toLowerCase().includes(query) &&
+      !task.tags.some((tag) => tag.toLowerCase().includes(query))
+    )
+      return false;
     return true;
   });
 
@@ -202,46 +234,40 @@ export default function TasksPage() {
   return (
     <div>
       <PageBanner
+        eyebrow="Workflow"
         title="Tasks"
         description="Track your tasks, manage issues and pull requests, and stay on top of your development workflow."
       />
 
       <div className="w-full px-6 py-8">
-        {/* Header with filters and create button */}
-        <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-wrap gap-3">
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value as TaskStatus | "all")}
-              className="rounded-md border border-border bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent"
-            >
-              <option value="all">All Statuses</option>
-              <option value="available">Available</option>
-              <option value="in_progress">In Progress</option>
-              <option value="completed">Completed</option>
-            </select>
-
-            <select
-              value={filterPriority}
-              onChange={(e) => setFilterPriority(e.target.value as TaskPriority | "all")}
-              className="rounded-md border border-border bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent"
-            >
-              <option value="all">All Priorities</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
-
-            <Badge tone="default" className="px-3 py-2">
-              {filteredTasks.length} task{filteredTasks.length !== 1 ? "s" : ""}
-            </Badge>
-          </div>
-
-          <Button onClick={() => setShowCreateModal(true)} size="md">
+        {/* Search + filters + create */}
+        <FilterBar className="mb-8">
+          <SearchInput
+            placeholder="Search tasks, tags..."
+            value={searchQuery}
+            onChange={setSearchQuery}
+            className="sm:max-w-xs"
+          />
+          <FilterGroup
+            label="Status"
+            options={STATUS_FILTERS}
+            value={filterStatus}
+            onChange={setFilterStatus}
+          />
+          <FilterGroup
+            label="Priority"
+            options={PRIORITY_FILTERS}
+            value={filterPriority}
+            onChange={setFilterPriority}
+          />
+          <Badge tone="default" className="ml-auto px-3 py-1.5">
+            {filteredTasks.length} task{filteredTasks.length !== 1 ? "s" : ""}
+          </Badge>
+          <Button size="sm" onClick={() => setShowCreateModal(true)}>
             <Octicon name="plus" size={16} />
             New Task
           </Button>
-        </div>
+        </FilterBar>
 
         {/* Tasks Grid */}
         {filteredTasks.length === 0 ? (

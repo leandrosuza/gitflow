@@ -3,8 +3,13 @@
 import { useState } from "react";
 import { PageBanner } from "@/components/layout/page-banner";
 import { Octicon } from "@/components/ui/octicon";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import {
+  FilterBar,
+  FilterDivider,
+  FilterGroup,
+  SearchInput,
+} from "@/components/ui/filter-bar";
 import { ProjectCard } from "@/components/feed/project-card";
 import Link from "next/link";
 
@@ -322,6 +327,7 @@ export default function ProjectsPage() {
   return (
     <div>
       <PageBanner
+        eyebrow="Repositories"
         title="Projects"
         description="Manage projects published on GitFlow and browse repositories connected from your GitHub account."
       />
@@ -405,55 +411,33 @@ export default function ProjectsPage() {
         </div>
 
         {/* Search + Visibility Filter */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1 max-w-md">
-            <svg
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-fg-muted"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-hidden
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-            <Input
-              type="text"
-              placeholder={
-                activeCategory === "published"
-                  ? "Filter published projects..."
-                  : "Filter GitHub repositories..."
-              }
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-10 text-sm normal-case tracking-normal"
-            />
-          </div>
+        <FilterBar>
+          <SearchInput
+            placeholder={
+              activeCategory === "published"
+                ? "Filter published projects..."
+                : "Filter GitHub repositories..."
+            }
+            value={searchQuery}
+            onChange={setSearchQuery}
+          />
 
           {activeCategory === "github" && (
-            <div className="flex items-center gap-1 rounded-md bg-panel p-1 self-start">
-              {(["all", "public", "private"] as const).map((vis) => (
-                <button
-                  key={vis}
-                  type="button"
-                  onClick={() => setVisibilityFilter(vis)}
-                  className={cn(
-                    "rounded-sm px-3 py-1.5 text-xs font-medium capitalize transition-colors cursor-pointer",
-                    visibilityFilter === vis
-                      ? "bg-panel-hover text-fg"
-                      : "text-fg-muted hover:text-fg"
-                  )}
-                >
-                  {vis}
-                </button>
-              ))}
-            </div>
+            <>
+              <FilterDivider />
+              <FilterGroup
+                label="Visibility"
+                options={[
+                  { value: "all", label: "All" },
+                  { value: "public", label: "Public" },
+                  { value: "private", label: "Private" },
+                ]}
+                value={visibilityFilter}
+                onChange={setVisibilityFilter}
+              />
+            </>
           )}
-        </div>
+        </FilterBar>
 
         {/* Category 1: Published Projects (GitFlow) */}
         {activeCategory === "published" && (

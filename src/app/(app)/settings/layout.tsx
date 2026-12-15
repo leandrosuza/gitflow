@@ -2,7 +2,6 @@
 
 import { ReactNode } from "react";
 import { SettingsSidebar } from "@/components/settings/settings-sidebar";
-import { cn } from "@/lib/utils";
 
 export default function SettingsLayout({
   children,
@@ -10,11 +9,11 @@ export default function SettingsLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="flex gap-8">
-      <aside className="w-64 flex-shrink-0">
+    <div className="flex flex-col gap-8 lg:flex-row">
+      <aside className="w-full shrink-0 lg:w-60">
         <SettingsSidebar />
       </aside>
-      <main className="flex-1 min-w-0">
+      <main className="min-w-0 flex-1">
         {children}
       </main>
     </div>

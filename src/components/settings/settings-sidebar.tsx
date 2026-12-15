@@ -68,11 +68,12 @@ export function SettingsSidebar() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      aria-current={isActive ? "page" : undefined}
                       className={cn(
-                        "block rounded-md px-3 py-2 text-sm transition-colors",
+                        "block rounded-md border-l-2 px-3 py-2 text-sm transition-colors",
                         isActive
-                          ? "bg-panel-hover text-fg font-medium"
-                          : "text-fg-muted hover:bg-panel-hover hover:text-fg"
+                          ? "border-accent bg-panel-hover font-medium text-fg"
+                          : "border-transparent text-fg-muted hover:border-border-emphasis hover:bg-panel-hover hover:text-fg"
                       )}
                     >
                       {item.label}

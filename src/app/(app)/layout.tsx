@@ -1,5 +1,6 @@
 import { Navbar } from "@/components/layout/navbar";
 import { MessagesDock } from "@/components/layout/messages-dock";
+import { Toaster } from "@/components/ui/toaster";
 import { PageTransition } from "@/components/layout/page-transition";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -21,6 +22,7 @@ export default async function AppLayout({
         <PageTransition>{children}</PageTransition>
       </main>
       <MessagesDock />
+      <Toaster />
     </div>
   );
 }

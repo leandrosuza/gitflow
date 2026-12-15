@@ -5,9 +5,12 @@ import { PageBanner } from "@/components/layout/page-banner";
 import { Octicon } from "@/components/ui/octicon";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import {
+  FilterBar,
+  FilterGroup,
+  SearchInput,
+} from "@/components/ui/filter-bar";
 import { TeamCard } from "@/components/feed/team-card";
-import Link from "next/link";
 
 interface Team {
   id: string;
@@ -110,9 +113,18 @@ const INITIAL_TEAMS: Team[] = [
   },
 ];
 
+type MemberFilter = "all" | "joined" | "open";
+
+const MEMBER_FILTERS = [
+  { value: "all", label: "All" },
+  { value: "joined", label: "Joined" },
+  { value: "open", label: "Open" },
+] as const;
+
 export default function TeamsPage() {
   const [teams, setTeams] = useState<Team[]>(INITIAL_TEAMS);
   const [searchQuery, setSearchQuery] = useState("");
+  const [memberFilter, setMemberFilter] = useState<MemberFilter>("all");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newTeam, setNewTeam] = useState({
     name: "",
@@ -125,6 +137,8 @@ export default function TeamsPage() {
   const query = searchQuery.trim().toLowerCase();
 
   const filteredTeams = teams.filter((team) => {
+    if (memberFilter === "joined" && !team.isMember) return false;
+    if (memberFilter === "open" && team.isMember) return false;
     if (!query) return true;
     return (
       team.name.toLowerCase().includes(query) ||
@@ -167,45 +181,35 @@ export default function TeamsPage() {
   return (
     <div>
       <PageBanner
+        eyebrow="Collaboration"
         title="Teams"
         description="Discover and join teams, collaborate on projects, and build together with the GitFlow community."
       />
 
       <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-        {/* Search + Create Button */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1 max-w-md">
-            <svg
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-fg-muted"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-hidden
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-            <Input
-              type="text"
-              placeholder="Search teams..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-10 text-sm normal-case tracking-normal"
-            />
-          </div>
-
+        {/* Search + filters + create */}
+        <FilterBar>
+          <SearchInput
+            placeholder="Search teams..."
+            value={searchQuery}
+            onChange={setSearchQuery}
+            className="sm:max-w-sm"
+          />
+          <FilterGroup
+            label="Show"
+            options={MEMBER_FILTERS}
+            value={memberFilter}
+            onChange={setMemberFilter}
+          />
           <Button
+            size="sm"
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-2"
+            className="ml-auto"
           >
             <Octicon name="plus" className="h-4 w-4" />
             Create Team
           </Button>
-        </div>
+        </FilterBar>
 
         {/* Stats */}
         <div className="flex items-center gap-6 text-xs text-fg-muted">

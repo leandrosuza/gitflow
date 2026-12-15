@@ -376,9 +376,10 @@ function ProfileView({
                         const displayLikes = post.likes + (isLiked ? 1 : 0);
 
                         return (
-                          <div
+                          <Link
                             key={post.id}
-                            className="bg-panel rounded-lg border border-border-muted p-4"
+                            href={post.projectId ? `/projects/${post.projectId}` : "#"}
+                            className="block bg-panel rounded-lg border border-border-muted p-4 hover:border-border-emphasis transition-colors cursor-pointer"
                           >
                             <div className="flex items-start gap-3">
                               <img
@@ -397,6 +398,7 @@ function ProfileView({
                               </div>
                               <button
                                 type="button"
+                                onClick={(e) => e.preventDefault()}
                                 className="p-1.5 hover:bg-panel-hover rounded-md text-fg-muted cursor-pointer"
                               >
                                 <Octicon name="kebabHorizontal" className="h-4 w-4" />
@@ -405,7 +407,7 @@ function ProfileView({
 
                             {post.media && (
                               <div className="mt-4 relative">
-                                <div className="relative h-64 rounded-lg overflow-hidden border border-border-muted">
+                                <div className="relative aspect-video max-h-48 w-full rounded-lg overflow-hidden border border-border-muted">
                                   <img
                                     src={post.media.image}
                                     alt=""
@@ -433,13 +435,14 @@ function ProfileView({
                             <div className="flex flex-wrap items-center gap-4 mt-4 pt-3 border-t border-border-muted">
                               <button
                                 type="button"
-                                onClick={() =>
+                                onClick={(e) => {
+                                  e.preventDefault();
                                   setLikedPostIds((prev) =>
                                     prev.includes(post.id)
                                       ? prev.filter((id) => id !== post.id)
                                       : [...prev, post.id]
-                                  )
-                                }
+                                  );
+                                }}
                                 className={cn(
                                   "flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer",
                                   isLiked ? "text-accent" : "text-fg-muted hover:text-accent"
@@ -448,15 +451,27 @@ function ProfileView({
                                 <Octicon name="thumbsup" className="h-4 w-4" />
                                 Like
                               </button>
+                              {post.projectId ? (
+                                <Link
+                                  href={`/projects/${post.projectId}#comments`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-accent transition-colors"
+                                >
+                                  <Octicon name="comment" className="h-4 w-4" />
+                                  Comment
+                                </Link>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-accent transition-colors cursor-pointer"
+                                >
+                                  <Octicon name="comment" className="h-4 w-4" />
+                                  Comment
+                                </button>
+                              )}
                               <button
                                 type="button"
-                                className="flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-accent transition-colors cursor-pointer"
-                              >
-                                <Octicon name="comment" className="h-4 w-4" />
-                                Comment
-                              </button>
-                              <button
-                                type="button"
+                                onClick={(e) => e.preventDefault()}
                                 className="flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-accent transition-colors cursor-pointer"
                               >
                                 <Octicon name="reply" className="h-4 w-4" />
@@ -464,6 +479,7 @@ function ProfileView({
                               </button>
                               <button
                                 type="button"
+                                onClick={(e) => e.preventDefault()}
                                 className="flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-accent transition-colors cursor-pointer"
                               >
                                 <Octicon name="send" className="h-4 w-4" />
@@ -482,11 +498,11 @@ function ProfileView({
                                 </span>{" "}
                                 comments
                               </span>
-                              <Link href="#" className="text-fg-muted hover:text-accent">
+                              <span onClick={(e) => e.stopPropagation()} className="text-fg-muted hover:text-accent cursor-pointer">
                                 {post.impressions} impressions
-                              </Link>
+                              </span>
                             </div>
-                          </div>
+                          </Link>
                         );
                       })}
                   </div>

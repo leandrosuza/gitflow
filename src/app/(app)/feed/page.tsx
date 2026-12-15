@@ -7,7 +7,13 @@ import { ShortCard } from "@/components/feed/short-card";
 import { RatedCard } from "@/components/feed/rated-card";
 import { DiscoveryCard } from "@/components/feed/discovery-card";
 import { Carousel, CarouselItem } from "@/components/ui/carousel";
-import { Input } from "@/components/ui/input";
+import {
+  FilterBar,
+  FilterDivider,
+  FilterGroup,
+  SearchInput,
+} from "@/components/ui/filter-bar";
+import { TEAMS_DATA } from "@/lib/teams";
 import { cn } from "@/lib/utils";
 import { useRef, useState } from "react";
 import Link from "next/link";
@@ -282,6 +288,22 @@ const discoveries = [
   },
 ];
 
+const teamProjects = TEAMS_DATA.flatMap((team) =>
+  team.teamProjects.map((project) => ({
+    id: `${team.id}-${project.id}`,
+    teamId: team.id,
+    teamName: team.name,
+    title: project.name,
+    description: project.description,
+    language: project.language,
+    stars: project.stars,
+    forks: project.forks,
+    issues: project.issues,
+    pullRequests: project.pullRequests,
+    image: project.coverImage,
+  }))
+);
+
 // Carousel items sized so ~4 columns are visible with the next one peeking (lg+)
 // Standard gap across all sections: gap-6 (1.5rem)
 const CAROUSEL_ITEM = "w-[80vw] sm:w-[46vw] lg:w-[calc(25%-1.125rem)] min-h-[340px]";
@@ -292,23 +314,27 @@ type FeedItem =
   | ({ type: "project" } & (typeof recentProjects)[number])
   | ({ type: "short" } & (typeof shorts)[number])
   | ({ type: "resource" } & (typeof topRated)[number])
-  | ({ type: "discovery" } & (typeof discoveries)[number]);
+  | ({ type: "discovery" } & (typeof discoveries)[number])
+  | ({ type: "teamProject" } & (typeof teamProjects)[number]);
 
 const SectionDivider = () => (
   <div className="w-full h-px bg-gradient-to-r from-transparent via-border to-transparent opacity-50" />
 );
 
 const FILTER_TAGS = [
-  { id: "all", label: "All" },
-  { id: "projects", label: "Projects" },
-  { id: "shorts", label: "Shorts" },
-  { id: "resources", label: "Resources" },
-  { id: "discoveries", label: "Discoveries" },
-];
+  { value: "all", label: "All" },
+  { value: "projects", label: "Projects" },
+  { value: "teamProjects", label: "Team Projects" },
+  { value: "shorts", label: "Shorts" },
+  { value: "resources", label: "Resources" },
+  { value: "discoveries", label: "Discoveries" },
+] as const;
+
+type FeedFilter = (typeof FILTER_TAGS)[number]["value"];
 
 export default function FeedPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState("all");
+  const [activeFilter, setActiveFilter] = useState<FeedFilter>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const contentTopRef = useRef<HTMLDivElement>(null);
   const itemsPerPage = 6;
@@ -338,12 +364,21 @@ export default function FeedPage() {
       matchesQuery(d.description) ||
       d.tags.some((t) => matchesQuery(t))
   );
+  const filteredTeamProjects = teamProjects.filter(
+    (p) =>
+      matchesQuery(p.title) ||
+      matchesQuery(p.description) ||
+      matchesQuery(p.language) ||
+      matchesQuery(p.teamName)
+  );
 
   // Get filtered data based on active filter
   const getFilteredData = (): FeedItem[] => {
     switch (activeFilter) {
       case "projects":
         return filteredProjects.map((item) => ({ ...item, type: "project" }));
+      case "teamProjects":
+        return filteredTeamProjects.map((item) => ({ ...item, type: "teamProject" }));
       case "shorts":
         return filteredShorts.map((item) => ({ ...item, type: "short" }));
       case "resources":
@@ -361,7 +396,7 @@ export default function FeedPage() {
   const endIndex = startIndex + itemsPerPage;
   const paginatedData = filteredData.slice(startIndex, endIndex);
 
-  const handleViewAll = (filterId: string) => {
+  const handleViewAll = (filterId: FeedFilter) => {
     setActiveFilter(filterId);
     setCurrentPage(1);
     contentTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -381,6 +416,22 @@ export default function FeedPage() {
         return <RatedCard {...item} className="w-full h-full" />;
       case "discovery":
         return <DiscoveryCard {...item} className="w-full h-full" />;
+      case "teamProject":
+        return (
+          <Link href={`/teams/${item.teamId}`} className="block w-full h-full min-w-0">
+            <ProjectCard
+              title={item.title}
+              description={item.description}
+              language={item.language}
+              stars={item.stars}
+              forks={item.forks}
+              issues={item.issues}
+              pullRequests={item.pullRequests}
+              image={item.image}
+              className="w-full h-full"
+            />
+          </Link>
+        );
       default:
         return null;
     }
@@ -390,6 +441,7 @@ export default function FeedPage() {
     <div>
       {/* Hero Section */}
       <PageBanner
+        eyebrow="Home"
         title="Discover. Collaborate. Build."
         description="Explore thousands of projects, connect with developers, and contribute to the open source community. Your next great project awaits."
       />
@@ -397,52 +449,27 @@ export default function FeedPage() {
       {/* Content Container */}
       <div ref={contentTopRef} className="max-w-7xl mx-auto px-6 py-8 space-y-24 scroll-mt-20">
         {/* Search Header */}
-        <div className="mb-6! space-y-6">
-          <div className="relative">
-            <svg
-              className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-fg-muted"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-            <Input
-              type="text"
-              placeholder="Search projects, resources, discoveries..."
+        <div className="mb-6!">
+          <FilterBar>
+            <SearchInput
+              placeholder="Search projects, team projects, resources, discoveries..."
               value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
+              onChange={(value) => {
+                setSearchQuery(value);
                 setCurrentPage(1);
               }}
-              className="pl-12 py-4 text-base"
             />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {FILTER_TAGS.map((tag) => (
-              <button
-                type="button"
-                key={tag.id}
-                onClick={() => {
-                  setActiveFilter(tag.id);
-                  setCurrentPage(1);
-                }}
-                className={cn(
-                  "px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all duration-200 cursor-pointer",
-                  activeFilter === tag.id
-                    ? "bg-accent text-white hover:bg-accent-emphasis"
-                    : "bg-panel border border-border text-fg-muted hover:text-fg hover:border-accent"
-                )}
-              >
-                {tag.label}
-              </button>
-            ))}
-          </div>
+            <FilterDivider />
+            <FilterGroup
+              label="Feed"
+              options={FILTER_TAGS}
+              value={activeFilter}
+              onChange={(value) => {
+                setActiveFilter(value);
+                setCurrentPage(1);
+              }}
+            />
+          </FilterBar>
         </div>
 
         {/* Filtered View */}
@@ -450,7 +477,7 @@ export default function FeedPage() {
           <section className="space-y-8">
             <div className="flex items-center justify-between">
               <Heading variant="h3">
-                {FILTER_TAGS.find(t => t.id === activeFilter)?.label}
+                {FILTER_TAGS.find(t => t.value === activeFilter)?.label}
               </Heading>
               <button
                 type="button"
@@ -524,6 +551,43 @@ export default function FeedPage() {
                     >
                       <ProjectCard {...project} className="w-full h-full" />
                     </Link>
+                  </CarouselItem>
+                ))}
+              </Carousel>
+            </section>
+
+            <SectionDivider />
+
+            {/* Team Projects */}
+            <section className="space-y-8">
+              <div className="flex items-center justify-between">
+                <Heading variant="h3">Team Projects</Heading>
+                <button
+                  type="button"
+                  onClick={() => handleViewAll("teamProjects")}
+                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline cursor-pointer"
+                >
+                  View all
+                </button>
+              </div>
+              <Carousel gap="gap-6">
+                {filteredTeamProjects.map((project) => (
+                  <CarouselItem
+                    key={project.id}
+                    minWidth="min-w-0"
+                    className={CAROUSEL_ITEM}
+                  >
+                    <ProjectCard
+                      title={project.title}
+                      description={project.description}
+                      language={project.language}
+                      stars={project.stars}
+                      forks={project.forks}
+                      issues={project.issues}
+                      pullRequests={project.pullRequests}
+                      image={project.image}
+                      className="w-full h-full"
+                    />
                   </CarouselItem>
                 ))}
               </Carousel>

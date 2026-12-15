@@ -23,6 +23,7 @@ export interface DeveloperActivity {
 
 export interface DeveloperPost {
   id: string;
+  projectId?: string;
   author: string;
   authorAvatar: string;
   timestamp: string;
@@ -149,6 +150,7 @@ export const OWN_PROFILE: ProfileData = {
   posts: [
     {
       id: "1",
+      projectId: "pub-1",
       author: "Alex Developer",
       authorAvatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop&crop=face",
       timestamp: "2h",
@@ -166,6 +168,7 @@ export const OWN_PROFILE: ProfileData = {
     },
     {
       id: "2",
+      projectId: "pub-2",
       author: "Alex Developer",
       authorAvatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop&crop=face",
       timestamp: "1d",
@@ -587,6 +590,7 @@ export const DEVELOPER_PROFILES: ProfileData[] = DEVELOPER_SEEDS.map((dev) => ({
   posts: [
     {
       id: `${dev.id}-p1`,
+      projectId: dev.id,
       author: dev.name,
       authorAvatar: dev.avatar,
       timestamp: "3h",
@@ -604,6 +608,7 @@ export const DEVELOPER_PROFILES: ProfileData[] = DEVELOPER_SEEDS.map((dev) => ({
     },
     {
       id: `${dev.id}-p2`,
+      projectId: dev.id,
       author: dev.name,
       authorAvatar: dev.avatar,
       timestamp: "2d",
