@@ -1,89 +1,164 @@
+import Link from "next/link";
 import { Starfield } from "@/components/auth/starfield";
-import { Heading, Text } from "@/components/ui/text";
+import { AuthModeTabs } from "@/components/auth/auth-mode-tabs";
 import { Logo } from "@/components/ui/logo";
+import { Octicon, type OcticonName } from "@/components/ui/octicon";
 
-const FEATURES = [
-  { icon: "📦", label: "Repositories" },
-  { icon: "🔄", label: "Issues & Pull Requests" },
-  { icon: "📋", label: "Projects" },
-  { icon: "🔌", label: "GitHub API Integration" },
+interface WorkspaceRow {
+  icon: OcticonName;
+  iconClass: string;
+  title: string;
+  subtitle: string;
+  metric: string;
+}
+
+const WORKSPACE_ROWS: WorkspaceRow[] = [
+  {
+    icon: "gitPullRequest",
+    iconClass: "text-success-fg",
+    title: "feat/auth-workspace",
+    subtitle: "Ready for review · 2 approvals",
+    metric: "+184 −62",
+  },
+  {
+    icon: "repo",
+    iconClass: "text-accent",
+    title: "gitflow/core-app",
+    subtitle: "Main branch · Protected",
+    metric: "14 checks",
+  },
+  {
+    icon: "issueOpened",
+    iconClass: "text-done",
+    title: "Sprint 14 triage",
+    subtitle: "Assigned to engineering",
+    metric: "8 open · 24 closed",
+  },
 ];
-
-const brandPanelClass =
-  "relative hidden flex-col justify-between overflow-hidden border-r border-border bg-gradient-to-br from-panel via-panel to-panel/95 p-12 lg:flex transition-all duration-500 ease-in-out";
-
-const formPanelClass =
-  "relative flex items-center justify-center overflow-hidden bg-bg px-6 py-12 transition-all duration-500 ease-in-out";
 
 const gridPatternStyle = {
   backgroundImage:
-    "linear-gradient(var(--color-border) 1px, transparent 1px), linear-gradient(90deg, var(--color-border) 1px, transparent 1px)",
-  backgroundSize: "64px 64px",
-  maskImage: "radial-gradient(ellipse at center, black 40%, transparent 80%)",
+    "linear-gradient(var(--color-border-muted) 1px, transparent 1px), linear-gradient(90deg, var(--color-border-muted) 1px, transparent 1px)",
+  backgroundSize: "56px 56px",
+  maskImage: "radial-gradient(ellipse at 35% 45%, black 30%, transparent 80%)",
 };
 
-const featureItemClass =
-  "flex items-center gap-4 text-sm uppercase tracking-wider text-fg-muted transition-all duration-300 hover:text-fg hover:translate-x-1 cursor-default";
-
-const iconClass =
-  "text-2xl opacity-70 hover:opacity-100 transition-opacity";
-
-const logoClass =
-  "transition-all duration-300 hover:scale-105 cursor-default";
-
-const versionBadgeClass =
-  "inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/50 bg-panel/50 text-xs uppercase tracking-wider text-fg-muted backdrop-blur-sm";
+const ambientGlowStyle = {
+  background:
+    "radial-gradient(ellipse 70% 50% at 25% 25%, rgba(31, 111, 235, 0.14), transparent 70%)",
+};
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="grid min-h-screen lg:grid-cols-[55%_45%]">
-      {/* Brand panel */}
-      <section className={brandPanelClass}>
-        <Starfield />
+    <main className="grid min-h-svh bg-bg lg:grid-cols-[1.15fr_0.85fr]">
+      {/* Brand & workspace preview panel */}
+      <section className="relative hidden flex-col justify-between overflow-hidden border-r border-border-muted bg-canvas-inset px-12 py-10 xl:px-16 lg:flex">
+        <Starfield className="opacity-70" />
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-20 transition-opacity duration-700"
+          className="pointer-events-none absolute inset-0"
+          style={ambientGlowStyle}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-30"
           style={gridPatternStyle}
         />
-        <div className="relative z-10">
-          <Logo className={`text-3xl ${logoClass}`} iconClassName="h-8 w-8" />
+
+        {/* Top navigation */}
+        <div className="relative z-10 flex items-center justify-between gap-6">
+          <Link
+            href="/"
+            className="inline-flex items-center transition-opacity duration-150 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-md"
+          >
+            <Logo className="text-xl" iconClassName="h-6 w-6" />
+          </Link>
+          <Link
+            href="/"
+            className="text-xs font-medium text-fg-muted transition-colors duration-150 hover:text-fg whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+          >
+            Back to overview
+          </Link>
         </div>
-        <div className="relative z-10">
-          <Heading variant="h1" className="leading-tight">
-            Your GitHub,
-            <br />
-            reimagined.
-          </Heading>
-          <Text variant="muted" className="mt-6 max-w-lg leading-relaxed">
-            Repositories, issues, pull requests and projects — unified in one
-            calm workspace. Built for developers who value focus and clarity.
-          </Text>
-          <ul className="mt-12 flex flex-col gap-4">
-            {FEATURES.map((feature) => (
-              <li key={feature.label} className={featureItemClass}>
-                <span className={iconClass}>{feature.icon}</span>
-                {feature.label}
-              </li>
+
+        {/* Center editorial message + workspace snapshot */}
+        <div className="relative z-10 my-auto py-10 max-w-xl">
+          <p className="text-xs font-semibold tracking-wide text-accent">
+            Developer Workspace
+          </p>
+          <h1 className="mt-3 text-3xl xl:text-4xl font-bold tracking-tight text-fg leading-[1.15] text-balance">
+            Your GitHub workflow, unified in one calm space.
+          </h1>
+          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-fg-muted">
+            Review pull requests, triage issues, and track repository momentum
+            without noisy context switching.
+          </p>
+
+          <div className="mt-10 overflow-hidden rounded-xl border border-border-muted bg-panel/85 backdrop-blur-sm divide-y divide-border-muted">
+            {WORKSPACE_ROWS.map((row) => (
+              <div
+                key={row.title}
+                className="flex items-center justify-between gap-4 px-5 py-3.5"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <Octicon
+                    name={row.icon}
+                    className={`h-4 w-4 shrink-0 ${row.iconClass}`}
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-fg">
+                      {row.title}
+                    </p>
+                    <p className="truncate text-xs text-fg-muted">
+                      {row.subtitle}
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 font-mono text-xs text-fg-muted tabular-nums">
+                  {row.metric}
+                </span>
+              </div>
             ))}
-          </ul>
-        </div>
-        <div className="relative z-10">
-          <div className={versionBadgeClass}>
-            <span className="w-1.5 h-1.5 rounded-full bg-accent-emphasis animate-pulse" />
-            GitFlow Mockup — v0.1
           </div>
+        </div>
+
+        {/* Quiet footer */}
+        <div className="relative z-10">
+          <p className="text-xs text-fg-subtle">
+            GitFlow · Repositories, issues, pull requests, and teams.
+          </p>
         </div>
       </section>
 
       {/* Form panel */}
-      <section className={formPanelClass}>
-        <Starfield className="opacity-30 lg:hidden" />
-        <div className="relative w-full max-w-md">
-          <div className="mb-8 lg:hidden">
-            <Logo className={`text-2xl ${logoClass}`} iconClassName="h-7 w-7" />
-          </div>
-          {children}
+      <section className="relative flex flex-col justify-between bg-bg px-5 py-8 sm:px-8 sm:py-10">
+        <div className="flex items-center justify-between lg:hidden">
+          <Link
+            href="/"
+            className="inline-flex items-center transition-opacity duration-150 hover:opacity-85"
+          >
+            <Logo className="text-lg" iconClassName="h-5 w-5" />
+          </Link>
+          <Link
+            href="/"
+            className="text-xs font-medium text-fg-muted transition-colors hover:text-fg whitespace-nowrap"
+          >
+            Back
+          </Link>
         </div>
+
+        <div className="mx-auto my-auto w-full max-w-[420px] py-6">
+          <div className="rounded-xl border border-border-muted bg-panel p-6 sm:p-8">
+            <div className="mb-6">
+              <AuthModeTabs />
+            </div>
+            {children}
+          </div>
+        </div>
+
+        <p className="text-center text-xs text-fg-subtle lg:hidden">
+          GitFlow · Developer workspace
+        </p>
       </section>
     </main>
   );

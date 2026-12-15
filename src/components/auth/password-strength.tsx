@@ -1,110 +1,85 @@
 "use client";
 
-import { Text } from "@/components/ui/text";
+import { Octicon } from "@/components/ui/octicon";
 import { cn } from "@/lib/utils";
 
 interface PasswordStrengthProps {
   password: string;
 }
 
+const CRITERIA = [
+  { key: "length", label: "8+ characters", test: (v: string) => v.length >= 8 },
+  { key: "lowercase", label: "Lowercase letter", test: (v: string) => /[a-z]/.test(v) },
+  { key: "uppercase", label: "Uppercase letter", test: (v: string) => /[A-Z]/.test(v) },
+  { key: "number", label: "Number", test: (v: string) => /[0-9]/.test(v) },
+  { key: "special", label: "Special character", test: (v: string) => /[^a-zA-Z0-9]/.test(v) },
+] as const;
+
 export function PasswordStrength({ password }: PasswordStrengthProps) {
   if (!password) return null;
 
-  const checks = {
-    length: password.length >= 8,
-    lowercase: /[a-z]/.test(password),
-    uppercase: /[A-Z]/.test(password),
-    number: /[0-9]/.test(password),
-    special: /[^a-zA-Z0-9]/.test(password),
-  };
+  const results = CRITERIA.map((rule) => ({
+    ...rule,
+    met: rule.test(password),
+  }));
 
-  const score = Object.values(checks).filter(Boolean).length;
-  const maxScore = 5;
+  const score = results.filter((r) => r.met).length;
 
-  const getStrengthLabel = () => {
-    if (score <= 1) return { label: "Weak", color: "text-danger" };
-    if (score <= 2) return { label: "Fair", color: "text-warning" };
-    if (score <= 3) return { label: "Good", color: "text-accent" };
-    return { label: "Strong", color: "text-success" };
-  };
-
-  const { label, color } = getStrengthLabel();
+  const strengthMeta =
+    score <= 1
+      ? { label: "Weak", textClass: "text-danger-fg", barClass: "bg-danger" }
+      : score <= 2
+        ? { label: "Fair", textClass: "text-attention", barClass: "bg-attention" }
+        : score <= 4
+          ? { label: "Good", textClass: "text-accent", barClass: "bg-accent-emphasis" }
+          : { label: "Strong", textClass: "text-success-fg", barClass: "bg-success" };
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <Text variant="caption" className="text-fg-muted">
+    <div
+      className="space-y-3 rounded-lg border border-border-muted bg-canvas-inset/60 p-3.5"
+      aria-live="polite"
+    >
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium text-fg-muted">
           Password strength
-        </Text>
-        <Text variant="caption" className={cn("font-semibold", color)}>
-          {label}
-        </Text>
+        </span>
+        <span className={cn("font-semibold tabular-nums", strengthMeta.textClass)}>
+          {strengthMeta.label} · {score}/5
+        </span>
       </div>
-      <div className="flex gap-1">
-        {[...Array(maxScore)].map((_, i) => (
+
+      <div className="grid grid-cols-5 gap-1.5" aria-hidden="true">
+        {results.map((rule, index) => (
           <div
-            key={i}
+            key={rule.key}
             className={cn(
-              "h-1 flex-1 rounded-full transition-all duration-300",
-              i < score
-                ? score <= 1
-                  ? "bg-danger"
-                  : score <= 2
-                  ? "bg-warning"
-                  : score <= 3
-                  ? "bg-accent"
-                  : "bg-success"
-                : "bg-border"
+              "h-1.5 rounded-full transition-colors duration-150",
+              index < score ? strengthMeta.barClass : "bg-border-muted"
             )}
           />
         ))}
       </div>
-      <ul className="space-y-1">
-        <Text
-          variant="caption"
-          className={cn(
-            "flex items-center gap-2 transition-colors",
-            checks.length ? "text-success" : "text-fg-muted"
-          )}
-        >
-          {checks.length ? "✓" : "○"} At least 8 characters
-        </Text>
-        <Text
-          variant="caption"
-          className={cn(
-            "flex items-center gap-2 transition-colors",
-            checks.lowercase ? "text-success" : "text-fg-muted"
-          )}
-        >
-          {checks.lowercase ? "✓" : "○"} Lowercase letter
-        </Text>
-        <Text
-          variant="caption"
-          className={cn(
-            "flex items-center gap-2 transition-colors",
-            checks.uppercase ? "text-success" : "text-fg-muted"
-          )}
-        >
-          {checks.uppercase ? "✓" : "○"} Uppercase letter
-        </Text>
-        <Text
-          variant="caption"
-          className={cn(
-            "flex items-center gap-2 transition-colors",
-            checks.number ? "text-success" : "text-fg-muted"
-          )}
-        >
-          {checks.number ? "✓" : "○"} Number
-        </Text>
-        <Text
-          variant="caption"
-          className={cn(
-            "flex items-center gap-2 transition-colors",
-            checks.special ? "text-success" : "text-fg-muted"
-          )}
-        >
-          {checks.special ? "✓" : "○"} Special character
-        </Text>
+
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+        {results.map((rule) => (
+          <li
+            key={rule.key}
+            className={cn(
+              "flex items-center gap-1.5 text-xs transition-colors duration-150",
+              rule.met ? "text-success-fg" : "text-fg-muted"
+            )}
+          >
+            {rule.met ? (
+              <Octicon name="check" className="h-3.5 w-3.5 shrink-0" />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="inline-block h-1.5 w-1.5 mx-1 rounded-full bg-border-emphasis shrink-0"
+              />
+            )}
+            <span className="truncate">{rule.label}</span>
+          </li>
+        ))}
       </ul>
     </div>
   );

@@ -72,7 +72,7 @@ export function RatedCard({
       <div className="mt-auto flex items-center justify-between pt-6">
         <StarRating rating={rating} />
         <Text variant="caption" className="text-fg-muted">
-          {reviews.toLocaleString()} reviews
+          {reviews.toLocaleString("en-US")} reviews
         </Text>
       </div>
       </div>

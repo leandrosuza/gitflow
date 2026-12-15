@@ -47,8 +47,8 @@ export function Starfield({ className = "" }: { className?: string }) {
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = rect.width;
-      height = rect.height;
+      width = rect.width || canvas.parentElement?.clientWidth || window.innerWidth;
+      height = rect.height || canvas.parentElement?.clientHeight || window.innerHeight;
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -143,9 +143,26 @@ export function Starfield({ className = "" }: { className?: string }) {
     };
     window.addEventListener("resize", onResize);
 
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            const rect = canvas.getBoundingClientRect();
+            if (
+              rect.width > 0 &&
+              rect.height > 0 &&
+              (Math.abs(rect.width - width) > 2 || Math.abs(rect.height - height) > 2)
+            ) {
+              resize();
+              initStars();
+            }
+          })
+        : null;
+    observer?.observe(canvas);
+
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
+      observer?.disconnect();
     };
   }, []);
 

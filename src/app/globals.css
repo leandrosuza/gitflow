@@ -6,6 +6,10 @@
  * https://primer.style/foundations/color/overview
  */
 @theme {
+  /* ---- Typography ---- */
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+
   /* ---- Canvas / backgrounds ---- */
   --color-bg: #0d1117; /* bgColor-default / canvas.default */
   --color-bg-muted: #151b23; /* bgColor-muted */

@@ -1,6 +1,7 @@
 "use client";
 
 import { Heading } from "@/components/ui/text";
+import { PageBanner } from "@/components/layout/page-banner";
 import { ProjectCard } from "@/components/feed/project-card";
 import { ShortCard } from "@/components/feed/short-card";
 import { RatedCard } from "@/components/feed/rated-card";
@@ -8,7 +9,11 @@ import { DiscoveryCard } from "@/components/feed/discovery-card";
 import { Carousel, CarouselItem } from "@/components/ui/carousel";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import shortKubernetesImg from "@/assets/images/short_kubernetes_deploy_1797319205472.jpg";
+import shortRustImg from "@/assets/images/short_rust_cli_speed_1797319205826.jpg";
+import discoveryEdgeImg from "@/assets/images/discovery_edge_profiler_1797319206254.jpg";
+import discoveryWasmImg from "@/assets/images/discovery_wasm_playground_1797319206736.jpg";
 
 const recentProjects = [
   {
@@ -69,6 +74,24 @@ const recentProjects = [
     issues: 6,
     pullRequests: 2,
   },
+  {
+    title: "rust-cli-starter",
+    description: "Fast cross-platform CLI starter kit with Clap and Tokio",
+    language: "Rust",
+    stars: 1410,
+    forks: 173,
+    issues: 14,
+    pullRequests: 6,
+  },
+  {
+    title: "graphql-federation",
+    description: "Scalable federated GraphQL gateway and subgraph templates",
+    language: "TypeScript",
+    stars: 1125,
+    forks: 204,
+    issues: 19,
+    pullRequests: 8,
+  },
 ];
 
 const shorts = [
@@ -113,6 +136,20 @@ const shorts = [
     duration: "1:10",
     views: "9.2K",
     thumbnail: "https://images.unsplash.com/photo-1516116216624-53e697fedbea?w=400&h=700&fit=crop",
+  },
+  {
+    title: "Zero-downtime Kubernetes rollouts",
+    author: "@kubeflow",
+    duration: "0:55",
+    views: "14K",
+    thumbnail: shortKubernetesImg.src,
+  },
+  {
+    title: "Fast Rust CLIs in 60 seconds",
+    author: "@rustcraft",
+    duration: "1:04",
+    views: "19K",
+    thumbnail: shortRustImg.src,
   },
 ];
 
@@ -161,6 +198,20 @@ const topRated = [
     rating: 5,
     reviews: 298,
   },
+  {
+    title: "Distributed Systems Notes",
+    description: "Consensus, replication, and fault-tolerance fundamentals",
+    category: "Systems",
+    rating: 5,
+    reviews: 314,
+  },
+  {
+    title: "Database Indexing Guide",
+    description: "Practical B-tree, GIN, and query plan tuning reference",
+    category: "Databases",
+    rating: 4,
+    reviews: 221,
+  },
 ];
 
 const discoveries = [
@@ -206,13 +257,27 @@ const discoveries = [
     image: "https://images.unsplash.com/photo-1516116216624-53e697fedbea?w=400&h=300&fit=crop",
     likes: 201,
   },
+  {
+    title: "Edge Latency Profiler",
+    description: "Inspect flamegraphs and edge latency across regions",
+    tags: ["Performance", "Edge", "Telemetry"],
+    image: discoveryEdgeImg.src,
+    likes: 264,
+  },
+  {
+    title: "WebAssembly Sandbox",
+    description: "Run and benchmark portable binary modules in the browser",
+    tags: ["Wasm", "Compiler", "Runtime"],
+    image: discoveryWasmImg.src,
+    likes: 349,
+  },
 ];
 
 // Carousel items sized so ~4 columns are visible with the next one peeking (lg+)
 // Standard gap across all sections: gap-6 (1.5rem)
 const CAROUSEL_ITEM = "w-[80vw] sm:w-[48vw] lg:w-[calc(25%-1.125rem)]";
-// Shorts carousel items - narrower to maintain vertical aspect ratio
-const CAROUSEL_ITEM_SHORTS = "w-[60vw] sm:w-[35vw] lg:w-[calc(18%-1.125rem)]";
+// Shorts carousel items - sized for crisp 9:16 vertical cards
+const CAROUSEL_ITEM_SHORTS = "w-[56vw] sm:w-[32vw] md:w-[23vw] lg:w-[calc(20%-1.2rem)]";
 
 type FeedItem =
   | ({ type: "project" } & (typeof recentProjects)[number])
@@ -236,19 +301,46 @@ export default function FeedPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
+  const contentTopRef = useRef<HTMLDivElement>(null);
   const itemsPerPage = 6;
+
+  const query = searchQuery.trim().toLowerCase();
+  const matchesQuery = (text?: string) =>
+    !query || (text ? text.toLowerCase().includes(query) : false);
+
+  const filteredProjects = recentProjects.filter(
+    (p) =>
+      matchesQuery(p.title) ||
+      matchesQuery(p.description) ||
+      matchesQuery(p.language)
+  );
+  const filteredShorts = shorts.filter(
+    (s) => matchesQuery(s.title) || matchesQuery(s.author)
+  );
+  const filteredTopRated = topRated.filter(
+    (r) =>
+      matchesQuery(r.title) ||
+      matchesQuery(r.description) ||
+      matchesQuery(r.category)
+  );
+  const filteredDiscoveries = discoveries.filter(
+    (d) =>
+      matchesQuery(d.title) ||
+      matchesQuery(d.description) ||
+      d.tags.some((t) => matchesQuery(t))
+  );
 
   // Get filtered data based on active filter
   const getFilteredData = (): FeedItem[] => {
     switch (activeFilter) {
       case "projects":
-        return recentProjects.map(item => ({ ...item, type: "project" }));
+        return filteredProjects.map((item) => ({ ...item, type: "project" }));
       case "shorts":
-        return shorts.map(item => ({ ...item, type: "short" }));
+        return filteredShorts.map((item) => ({ ...item, type: "short" }));
       case "resources":
-        return topRated.map(item => ({ ...item, type: "resource" }));
+        return filteredTopRated.map((item) => ({ ...item, type: "resource" }));
       case "discoveries":
-        return discoveries.map(item => ({ ...item, type: "discovery" }));
+        return filteredDiscoveries.map((item) => ({ ...item, type: "discovery" }));
       default:
         return [];
     }
@@ -263,6 +355,7 @@ export default function FeedPage() {
   const handleViewAll = (filterId: string) => {
     setActiveFilter(filterId);
     setCurrentPage(1);
+    contentTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const renderCard = (item: FeedItem) => {
@@ -270,7 +363,7 @@ export default function FeedPage() {
       case "project":
         return <ProjectCard {...item} className="h-full" />;
       case "short":
-        return <ShortCard {...item} variant="horizontal" />;
+        return <ShortCard {...item} variant="vertical" />;
       case "resource":
         return <RatedCard {...item} className="h-full" />;
       case "discovery":
@@ -283,20 +376,13 @@ export default function FeedPage() {
   return (
     <div>
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-border/50 bg-panel">
-        {/* Content */}
-        <div className="relative z-10 max-w-7xl mx-auto px-6 py-12 md:py-16">
-          <Heading variant="h1" className="mb-4">
-            Discover. Collaborate. Build.
-          </Heading>
-          <p className="text-fg-muted text-sm uppercase tracking-wider max-w-2xl leading-relaxed">
-            Explore thousands of projects, connect with developers, and contribute to the open source community. Your next great project awaits.
-          </p>
-        </div>
-      </section>
+      <PageBanner
+        title="Discover. Collaborate. Build."
+        description="Explore thousands of projects, connect with developers, and contribute to the open source community. Your next great project awaits."
+      />
 
       {/* Content Container */}
-      <div className="max-w-7xl mx-auto px-6 py-8 space-y-24">
+      <div ref={contentTopRef} className="max-w-7xl mx-auto px-6 py-8 space-y-24 scroll-mt-20">
         {/* Search Header */}
         <div className="mb-6! space-y-6">
           <div className="relative">
@@ -317,20 +403,24 @@ export default function FeedPage() {
               type="text"
               placeholder="Search projects, resources, discoveries..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               className="pl-12 py-4 text-base"
             />
           </div>
           <div className="flex flex-wrap gap-2">
             {FILTER_TAGS.map((tag) => (
               <button
+                type="button"
                 key={tag.id}
                 onClick={() => {
                   setActiveFilter(tag.id);
                   setCurrentPage(1);
                 }}
                 className={cn(
-                  "px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all duration-200",
+                  "px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all duration-200 cursor-pointer",
                   activeFilter === tag.id
                     ? "bg-accent text-white hover:bg-accent-emphasis"
                     : "bg-panel border border-border text-fg-muted hover:text-fg hover:border-accent"
@@ -350,13 +440,21 @@ export default function FeedPage() {
                 {FILTER_TAGS.find(t => t.id === activeFilter)?.label}
               </Heading>
               <button
+                type="button"
                 onClick={() => setActiveFilter("all")}
-                className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline"
+                className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline cursor-pointer"
               >
                 Clear filter
               </button>
             </div>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={cn(
+                "grid gap-6",
+                activeFilter === "shorts"
+                  ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
+                  : "sm:grid-cols-2 lg:grid-cols-3"
+              )}
+            >
               {paginatedData.map((item, index) => (
                 <div key={`${item.type}-${index}`} className="h-full">
                   {renderCard(item)}
@@ -393,14 +491,15 @@ export default function FeedPage() {
               <div className="flex items-center justify-between">
                 <Heading variant="h3">Recent Projects</Heading>
                 <button
+                  type="button"
                   onClick={() => handleViewAll("projects")}
-                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline"
+                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline cursor-pointer"
                 >
                   View all
                 </button>
               </div>
               <Carousel gap="gap-6">
-                {recentProjects.map((project) => (
+                {filteredProjects.map((project) => (
                   <CarouselItem
                     key={project.title}
                     minWidth="min-w-0"
@@ -414,35 +513,29 @@ export default function FeedPage() {
 
             <SectionDivider />
 
-            {/* Shorts - Horizontal */}
+            {/* Shorts */}
             <section className="space-y-8">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <Heading variant="h3">Shorts</Heading>
-                  <p className="text-xs uppercase tracking-wider text-fg-muted mt-1">
-                    Quick tips & tutorials in 60 seconds
-                  </p>
-                </div>
+              <div className="flex items-center justify-between gap-4">
+                <Heading variant="h3">Shorts</Heading>
                 <button
+                  type="button"
                   onClick={() => handleViewAll("shorts")}
-                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline whitespace-nowrap"
+                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline whitespace-nowrap cursor-pointer"
                 >
                   View all
                 </button>
               </div>
-              <div className="relative rounded-2xl bg-gradient-to-br from-accent/5 via-transparent to-done/5 p-1">
-                <Carousel gap="gap-6">
-                  {shorts.map((short) => (
-                    <CarouselItem
-                      key={short.title}
-                      minWidth="min-w-0"
-                      className={CAROUSEL_ITEM_SHORTS}
-                    >
-                      <ShortCard {...short} variant="vertical" />
-                    </CarouselItem>
-                  ))}
-                </Carousel>
-              </div>
+              <Carousel gap="gap-6">
+                {filteredShorts.map((short) => (
+                  <CarouselItem
+                    key={short.title}
+                    minWidth="min-w-0"
+                    className={CAROUSEL_ITEM_SHORTS}
+                  >
+                    <ShortCard {...short} variant="vertical" />
+                  </CarouselItem>
+                ))}
+              </Carousel>
             </section>
 
             <SectionDivider />
@@ -452,14 +545,15 @@ export default function FeedPage() {
               <div className="flex items-center justify-between">
                 <Heading variant="h3">Top Rated</Heading>
                 <button
+                  type="button"
                   onClick={() => handleViewAll("resources")}
-                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline"
+                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline cursor-pointer"
                 >
                   View all
                 </button>
               </div>
               <Carousel gap="gap-6">
-                {topRated.slice(0, 6).map((item) => (
+                {filteredTopRated.map((item) => (
                   <CarouselItem
                     key={item.title}
                     minWidth="min-w-0"
@@ -478,14 +572,15 @@ export default function FeedPage() {
               <div className="flex items-center justify-between">
                 <Heading variant="h3">Discoveries</Heading>
                 <button
+                  type="button"
                   onClick={() => handleViewAll("discoveries")}
-                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline"
+                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline cursor-pointer"
                 >
                   View all
                 </button>
               </div>
               <Carousel gap="gap-6">
-                {discoveries.map((discovery) => (
+                {filteredDiscoveries.map((discovery) => (
                   <CarouselItem
                     key={discovery.title}
                     minWidth="min-w-0"

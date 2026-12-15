@@ -62,14 +62,14 @@ export function ProjectCard({
             name="star"
             className="h-4 w-4 text-fg-muted transition-colors group-hover:text-accent"
           />
-          {stars.toLocaleString()}
+          {stars.toLocaleString("en-US")}
         </span>
         <span className="flex items-center gap-2">
           <Octicon
             name="repoForked"
             className="h-4 w-4 text-fg-muted transition-colors group-hover:text-accent"
           />
-          {forks.toLocaleString()}
+          {forks.toLocaleString("en-US")}
         </span>
         {issues !== undefined && (
           <span className="flex items-center gap-2">
@@ -77,7 +77,7 @@ export function ProjectCard({
               name="issueOpened"
               className="h-4 w-4 text-fg-muted transition-colors group-hover:text-attention"
             />
-            {issues.toLocaleString()}
+            {issues.toLocaleString("en-US")}
           </span>
         )}
         {pullRequests !== undefined && (
@@ -86,7 +86,7 @@ export function ProjectCard({
               name="gitPullRequest"
               className="h-4 w-4 text-fg-muted transition-colors group-hover:text-success-fg"
             />
-            {pullRequests.toLocaleString()}
+            {pullRequests.toLocaleString("en-US")}
           </span>
         )}
       </div>

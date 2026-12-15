@@ -47,7 +47,7 @@ export function DiscoveryCard({
               name="heart"
               className="h-4 w-4 text-fg-muted transition-colors group-hover:text-danger-fg"
             />
-            {likes.toLocaleString()}
+            {likes.toLocaleString("en-US")}
           </div>
         </div>
         <Text variant="caption" className="line-clamp-2 mb-4 leading-relaxed">

@@ -1,22 +1,32 @@
+import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { RegisterForm } from "@/components/auth/register-form";
-import { Heading, Text } from "@/components/ui/text";
-import { Card, CardHeader, CardContent } from "@/components/ui/card";
 
 export default function RegisterPage() {
   return (
     <AuthShell>
-      <Card variant="auth">
-        <CardHeader>
-          <Heading variant="h2">Create account</Heading>
-          <Text variant="muted" className="mt-2">
-            Join thousands of developers managing their code with GitFlow
-          </Text>
-        </CardHeader>
-        <CardContent className="mt-10">
-          <RegisterForm />
-        </CardContent>
-      </Card>
+      <div className="space-y-1.5">
+        <h2 className="text-2xl font-bold tracking-tight text-fg">
+          Create your account
+        </h2>
+        <p className="text-sm text-fg-muted">
+          Set up your workspace in under a minute.
+        </p>
+      </div>
+
+      <div className="mt-6">
+        <RegisterForm />
+      </div>
+
+      <p className="mt-6 text-center text-xs text-fg-muted">
+        Already have an account?{" "}
+        <Link
+          href="/login"
+          className="font-medium text-accent transition-colors hover:text-accent-hover hover:underline"
+        >
+          Sign in
+        </Link>
+      </p>
     </AuthShell>
   );
 }
