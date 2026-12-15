@@ -1,0 +1,504 @@
+"use client";
+
+import { Heading } from "@/components/ui/text";
+import { ProjectCard } from "@/components/feed/project-card";
+import { ShortCard } from "@/components/feed/short-card";
+import { RatedCard } from "@/components/feed/rated-card";
+import { DiscoveryCard } from "@/components/feed/discovery-card";
+import { Carousel, CarouselItem } from "@/components/ui/carousel";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { useState } from "react";
+
+const recentProjects = [
+  {
+    title: "react-architecture",
+    description: "Modern React application architecture with best practices",
+    language: "TypeScript",
+    stars: 1240,
+    forks: 234,
+    issues: 18,
+    pullRequests: 7,
+    image:
+      "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=640&h=360&fit=crop",
+  },
+  {
+    title: "ai-toolkit",
+    description: "Collection of AI/ML utilities and helpers",
+    language: "Python",
+    stars: 892,
+    forks: 156,
+    issues: 9,
+    pullRequests: 4,
+    image:
+      "https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=640&h=360&fit=crop",
+  },
+  {
+    title: "design-system",
+    description: "Comprehensive UI component library",
+    language: "CSS",
+    stars: 2341,
+    forks: 412,
+    issues: 32,
+    pullRequests: 11,
+  },
+  {
+    title: "microservices-patterns",
+    description: "Microservices architecture patterns and examples",
+    language: "Go",
+    stars: 1567,
+    forks: 289,
+    issues: 24,
+    pullRequests: 9,
+  },
+  {
+    title: "web-security-guide",
+    description: "Essential web security practices and tools",
+    language: "JavaScript",
+    stars: 982,
+    forks: 145,
+    issues: 12,
+    pullRequests: 5,
+  },
+  {
+    title: "cloud-native-apps",
+    description: "Building cloud-native applications with Kubernetes",
+    language: "TypeScript",
+    stars: 756,
+    forks: 98,
+    issues: 6,
+    pullRequests: 2,
+  },
+];
+
+const shorts = [
+  {
+    title: "Building scalable APIs in 60s",
+    author: "@devflow",
+    duration: "1:00",
+    views: "12K",
+    thumbnail: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=400&h=700&fit=crop",
+  },
+  {
+    title: "Git workflows explained",
+    author: "@gitmaster",
+    duration: "0:45",
+    views: "8.5K",
+    thumbnail: "https://images.unsplash.com/photo-1618401471353-b98afee0b2eb?w=400&h=700&fit=crop",
+  },
+  {
+    title: "VS Code tips you need",
+    author: "@codedaily",
+    duration: "0:58",
+    views: "15K",
+    thumbnail: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=400&h=700&fit=crop",
+  },
+  {
+    title: "Docker for beginners",
+    author: "@containerking",
+    duration: "1:15",
+    views: "22K",
+    thumbnail: "https://images.unsplash.com/photo-1605745341112-85968b19335b?w=400&h=700&fit=crop",
+  },
+  {
+    title: "React hooks mastery",
+    author: "@reactninja",
+    duration: "0:52",
+    views: "18K",
+    thumbnail: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=400&h=700&fit=crop",
+  },
+  {
+    title: "TypeScript tips",
+    author: "@typedev",
+    duration: "1:10",
+    views: "9.2K",
+    thumbnail: "https://images.unsplash.com/photo-1516116216624-53e697fedbea?w=400&h=700&fit=crop",
+  },
+];
+
+const topRated = [
+  {
+    title: "Awesome DevTools",
+    description: "Curated list of developer tools and resources",
+    category: "Resources",
+    rating: 5,
+    reviews: 342,
+    image:
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=640&h=360&fit=crop",
+  },
+  {
+    title: "Clean Code Patterns",
+    description: "Collection of clean code design patterns",
+    category: "Patterns",
+    rating: 4,
+    reviews: 189,
+  },
+  {
+    title: "Performance Guide",
+    description: "Web performance optimization techniques",
+    category: "Performance",
+    rating: 5,
+    reviews: 267,
+  },
+  {
+    title: "Testing Best Practices",
+    description: "Comprehensive testing strategies and frameworks",
+    category: "Testing",
+    rating: 5,
+    reviews: 423,
+  },
+  {
+    title: "API Design Handbook",
+    description: "RESTful API design principles and examples",
+    category: "API",
+    rating: 4,
+    reviews: 156,
+  },
+  {
+    title: "Frontend Architecture",
+    description: "Scalable frontend architecture patterns",
+    category: "Architecture",
+    rating: 5,
+    reviews: 298,
+  },
+];
+
+const discoveries = [
+  {
+    title: "Neural Network Visualizer",
+    description: "Interactive visualization of neural networks",
+    tags: ["AI", "Visualization", "Education"],
+    image: "https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=400&h=300&fit=crop",
+    likes: 234,
+  },
+  {
+    title: "Code Analytics Dashboard",
+    description: "Real-time code quality metrics dashboard",
+    tags: ["Analytics", "Dashboard", "Metrics"],
+    image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&h=300&fit=crop",
+    likes: 189,
+  },
+  {
+    title: "Smart Code Editor",
+    description: "AI-powered code completion and suggestions",
+    tags: ["Editor", "AI", "Productivity"],
+    image: "https://images.unsplash.com/photo-1555099962-4199c345e5dd?w=400&h=300&fit=crop",
+    likes: 312,
+  },
+  {
+    title: "DevOps Pipeline Builder",
+    description: "Visual CI/CD pipeline configuration tool",
+    tags: ["DevOps", "CI/CD", "Automation"],
+    image: "https://images.unsplash.com/photo-1667372393119-3d4c48d07fc9?w=400&h=300&fit=crop",
+    likes: 156,
+  },
+  {
+    title: "Database Schema Designer",
+    description: "Intuitive database schema modeling tool",
+    tags: ["Database", "Design", "Schema"],
+    image: "https://images.unsplash.com/photo-1544383835-bda2bc66a55d?w=400&h=300&fit=crop",
+    likes: 278,
+  },
+  {
+    title: "API Documentation Generator",
+    description: "Auto-generate beautiful API docs from code",
+    tags: ["API", "Docs", "Generator"],
+    image: "https://images.unsplash.com/photo-1516116216624-53e697fedbea?w=400&h=300&fit=crop",
+    likes: 201,
+  },
+];
+
+// Carousel items sized so ~4 columns are visible with the next one peeking (lg+)
+// Standard gap across all sections: gap-6 (1.5rem)
+const CAROUSEL_ITEM = "w-[80vw] sm:w-[48vw] lg:w-[calc(25%-1.125rem)]";
+// Shorts carousel items - narrower to maintain vertical aspect ratio
+const CAROUSEL_ITEM_SHORTS = "w-[60vw] sm:w-[35vw] lg:w-[calc(18%-1.125rem)]";
+
+type FeedItem =
+  | ({ type: "project" } & (typeof recentProjects)[number])
+  | ({ type: "short" } & (typeof shorts)[number])
+  | ({ type: "resource" } & (typeof topRated)[number])
+  | ({ type: "discovery" } & (typeof discoveries)[number]);
+
+const SectionDivider = () => (
+  <div className="w-full h-px bg-gradient-to-r from-transparent via-border to-transparent opacity-50" />
+);
+
+const FILTER_TAGS = [
+  { id: "all", label: "All" },
+  { id: "projects", label: "Projects" },
+  { id: "shorts", label: "Shorts" },
+  { id: "resources", label: "Resources" },
+  { id: "discoveries", label: "Discoveries" },
+];
+
+export default function FeedPage() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6;
+
+  // Get filtered data based on active filter
+  const getFilteredData = (): FeedItem[] => {
+    switch (activeFilter) {
+      case "projects":
+        return recentProjects.map(item => ({ ...item, type: "project" }));
+      case "shorts":
+        return shorts.map(item => ({ ...item, type: "short" }));
+      case "resources":
+        return topRated.map(item => ({ ...item, type: "resource" }));
+      case "discoveries":
+        return discoveries.map(item => ({ ...item, type: "discovery" }));
+      default:
+        return [];
+    }
+  };
+
+  const filteredData = getFilteredData();
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedData = filteredData.slice(startIndex, endIndex);
+
+  const handleViewAll = (filterId: string) => {
+    setActiveFilter(filterId);
+    setCurrentPage(1);
+  };
+
+  const renderCard = (item: FeedItem) => {
+    switch (item.type) {
+      case "project":
+        return <ProjectCard {...item} className="h-full" />;
+      case "short":
+        return <ShortCard {...item} variant="horizontal" />;
+      case "resource":
+        return <RatedCard {...item} className="h-full" />;
+      case "discovery":
+        return <DiscoveryCard {...item} className="h-full" />;
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div>
+      {/* Hero Section */}
+      <section className="relative overflow-hidden border-b border-border/50 bg-panel">
+        {/* Content */}
+        <div className="relative z-10 max-w-7xl mx-auto px-6 py-12 md:py-16">
+          <Heading variant="h1" className="mb-4">
+            Discover. Collaborate. Build.
+          </Heading>
+          <p className="text-fg-muted text-sm uppercase tracking-wider max-w-2xl leading-relaxed">
+            Explore thousands of projects, connect with developers, and contribute to the open source community. Your next great project awaits.
+          </p>
+        </div>
+      </section>
+
+      {/* Content Container */}
+      <div className="max-w-7xl mx-auto px-6 py-8 space-y-24">
+        {/* Search Header */}
+        <div className="mb-6! space-y-6">
+          <div className="relative">
+            <svg
+              className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-fg-muted"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+            <Input
+              type="text"
+              placeholder="Search projects, resources, discoveries..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-12 py-4 text-base"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {FILTER_TAGS.map((tag) => (
+              <button
+                key={tag.id}
+                onClick={() => {
+                  setActiveFilter(tag.id);
+                  setCurrentPage(1);
+                }}
+                className={cn(
+                  "px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all duration-200",
+                  activeFilter === tag.id
+                    ? "bg-accent text-white hover:bg-accent-emphasis"
+                    : "bg-panel border border-border text-fg-muted hover:text-fg hover:border-accent"
+                )}
+              >
+                {tag.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Filtered View */}
+        {activeFilter !== "all" ? (
+          <section className="space-y-8">
+            <div className="flex items-center justify-between">
+              <Heading variant="h3">
+                {FILTER_TAGS.find(t => t.id === activeFilter)?.label}
+              </Heading>
+              <button
+                onClick={() => setActiveFilter("all")}
+                className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline"
+              >
+                Clear filter
+              </button>
+            </div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {paginatedData.map((item, index) => (
+                <div key={`${item.type}-${index}`} className="h-full">
+                  {renderCard(item)}
+                </div>
+              ))}
+            </div>
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-4 pt-4">
+                <button
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="px-4 py-2 rounded-lg border border-border bg-panel text-xs font-semibold uppercase tracking-wider text-fg-muted hover:text-fg hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Previous
+                </button>
+                <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  {currentPage} de {totalPages}
+                </span>
+                <button
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="px-4 py-2 rounded-lg border border-border bg-panel text-xs font-semibold uppercase tracking-wider text-fg-muted hover:text-fg hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </section>
+        ) : (
+          <>
+            {/* Recent Projects */}
+            <section className="space-y-8">
+              <div className="flex items-center justify-between">
+                <Heading variant="h3">Recent Projects</Heading>
+                <button
+                  onClick={() => handleViewAll("projects")}
+                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline"
+                >
+                  View all
+                </button>
+              </div>
+              <Carousel gap="gap-6">
+                {recentProjects.map((project) => (
+                  <CarouselItem
+                    key={project.title}
+                    minWidth="min-w-0"
+                    className={CAROUSEL_ITEM}
+                  >
+                    <ProjectCard {...project} className="h-full" />
+                  </CarouselItem>
+                ))}
+              </Carousel>
+            </section>
+
+            <SectionDivider />
+
+            {/* Shorts - Horizontal */}
+            <section className="space-y-8">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <Heading variant="h3">Shorts</Heading>
+                  <p className="text-xs uppercase tracking-wider text-fg-muted mt-1">
+                    Quick tips & tutorials in 60 seconds
+                  </p>
+                </div>
+                <button
+                  onClick={() => handleViewAll("shorts")}
+                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline whitespace-nowrap"
+                >
+                  View all
+                </button>
+              </div>
+              <div className="relative rounded-2xl bg-gradient-to-br from-accent/5 via-transparent to-done/5 p-1">
+                <Carousel gap="gap-6">
+                  {shorts.map((short) => (
+                    <CarouselItem
+                      key={short.title}
+                      minWidth="min-w-0"
+                      className={CAROUSEL_ITEM_SHORTS}
+                    >
+                      <ShortCard {...short} variant="vertical" />
+                    </CarouselItem>
+                  ))}
+                </Carousel>
+              </div>
+            </section>
+
+            <SectionDivider />
+
+            {/* Top Rated - Grid */}
+            <section className="space-y-8">
+              <div className="flex items-center justify-between">
+                <Heading variant="h3">Top Rated</Heading>
+                <button
+                  onClick={() => handleViewAll("resources")}
+                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline"
+                >
+                  View all
+                </button>
+              </div>
+              <Carousel gap="gap-6">
+                {topRated.slice(0, 6).map((item) => (
+                  <CarouselItem
+                    key={item.title}
+                    minWidth="min-w-0"
+                    className={CAROUSEL_ITEM}
+                  >
+                    <RatedCard {...item} className="h-full" />
+                  </CarouselItem>
+                ))}
+              </Carousel>
+            </section>
+
+            <SectionDivider />
+
+            {/* Discoveries - Carousel */}
+            <section className="space-y-8">
+              <div className="flex items-center justify-between">
+                <Heading variant="h3">Discoveries</Heading>
+                <button
+                  onClick={() => handleViewAll("discoveries")}
+                  className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline"
+                >
+                  View all
+                </button>
+              </div>
+              <Carousel gap="gap-6">
+                {discoveries.map((discovery) => (
+                  <CarouselItem
+                    key={discovery.title}
+                    minWidth="min-w-0"
+                    className={CAROUSEL_ITEM}
+                  >
+                    <DiscoveryCard {...discovery} className="h-full" />
+                  </CarouselItem>
+                ))}
+              </Carousel>
+            </section>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

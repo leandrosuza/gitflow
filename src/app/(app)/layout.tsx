@@ -1,0 +1,21 @@
+import { Navbar } from "@/components/layout/navbar";
+import { getSession } from "@/lib/auth";
+import { redirect } from "next/navigation";
+
+export const instant = false;
+
+export default async function AppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const session = await getSession();
+  if (!session) redirect("/login");
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Navbar />
+      <main className="mx-auto w-full max-w-7xl flex-1 p-6">{children}</main>
+    </div>
+  );
+}

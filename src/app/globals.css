@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens based on GitHub Primer (dark theme)
+ * Source: @primer/primitives functional tokens
+ * https://primer.style/foundations/color/overview
+ */
+@theme {
+  /* ---- Canvas / backgrounds ---- */
+  --color-bg: #0d1117; /* bgColor-default / canvas.default */
+  --color-bg-muted: #151b23; /* bgColor-muted */
+  --color-canvas-inset: #010409; /* bgColor-inset */
+  --color-panel: #161b22; /* canvas.subtle */
+  --color-panel-hover: #1c2129;
+  --color-overlay: #010409; /* overlay bg */
+
+  /* ---- Foreground / text ---- */
+  --color-fg: #f0f6fc; /* fgColor-default */
+  --color-fg-muted: #9198a1; /* fgColor-muted */
+  --color-fg-subtle: #6e7681;
+  --color-fg-disabled: #656c76; /* fgColor-disabled */
+  --color-fg-on-emphasis: #ffffff;
+
+  /* ---- Borders ---- */
+  --color-border: #3d444d; /* borderColor-default */
+  --color-border-muted: #30363d;
+  --color-border-emphasis: #656c76; /* borderColor-emphasis */
+  --color-border-translucent: #ffffff26;
+
+  /* ---- Accent (blue) ---- */
+  --color-accent: #4493f8; /* fgColor-accent */
+  --color-accent-hover: #58a6ff;
+  --color-accent-emphasis: #1f6feb; /* bgColor-accent-emphasis */
+  --color-accent-strong: #2a7aef;
+  --color-accent-subtle: #388bfd1a; /* bgColor-accent-muted */
+  --color-accent-border: #388bfd66;
+
+  /* ---- Semantic: success (green) ---- */
+  --color-success: #238636; /* bgColor-success-emphasis */
+  --color-success-fg: #3fb950; /* fgColor-success */
+  --color-success-muted: #2ea04326;
+  --color-success-border: #2ea04366;
+
+  /* ---- Semantic: danger (red) ---- */
+  --color-danger: #da3633; /* bgColor-danger-emphasis */
+  --color-danger-fg: #f85149; /* fgColor-danger */
+  --color-danger-hover: #b62324;
+  --color-danger-muted: #f851491a;
+  --color-danger-border: #f8514966;
+
+  /* ---- Semantic: attention (yellow) ---- */
+  --color-attention: #d29922; /* fgColor-attention */
+  --color-attention-emphasis: #9e6a03;
+  --color-attention-muted: #bb800926;
+  --color-attention-border: #bb800966;
+
+  /* ---- Semantic: severe (orange) ---- */
+  --color-severe: #db6d28; /* fgColor-severe */
+  --color-severe-emphasis: #bd561d;
+  --color-severe-muted: #db6d281a;
+
+  /* ---- Semantic: done / upsell (purple) ---- */
+  --color-done: #ab7df8; /* fgColor-done */
+  --color-done-emphasis: #8957e5;
+  --color-done-muted: #ab7df826;
+  --color-done-border: #ab7df866;
+
+  /* ---- Semantic: sponsors (pink) ---- */
+  --color-sponsors: #db61a2; /* fgColor-sponsors */
+  --color-sponsors-emphasis: #bf4b8a;
+  --color-sponsors-muted: #db61a21a;
+
+  /* ---- Neutral ---- */
+  --color-neutral: #9198a1; /* fgColor-neutral */
+  --color-neutral-emphasis: #656c76;
+  --color-neutral-muted: #656c7633;
+
+  /* ---- ANSI terminal colors ---- */
+  --color-ansi-blue: #58a6ff;
+  --color-ansi-blue-bright: #79c0ff;
+  --color-ansi-green: #3fb950;
+  --color-ansi-red: #ff7b72;
+  --color-ansi-yellow: #d29922;
+  --color-ansi-magenta: #be8fff;
+  --color-ansi-cyan: #39c5cf;
+  --color-ansi-white: #f0f6fc;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hero Background Animations */
+@keyframes gradient-x {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes float-1 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(30px, -30px) scale(1.1);
+  }
+}
+
+@keyframes float-2 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-40px, 20px) scale(1.05);
+  }
+}
+
+@keyframes float-3 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(20px, 40px) scale(1.15);
+  }
+}
+
+.animate-gradient-x {
+  background-size: 200% 200%;
+  animation: gradient-x 15s ease infinite;
+}
+
+.animate-float-1 {
+  animation: float-1 20s ease-in-out infinite;
+}
+
+.animate-float-2 {
+  animation: float-2 25s ease-in-out infinite;
+}
+
+.animate-float-3 {
+  animation: float-3 22s ease-in-out infinite;
+}
+
+/* Shimmer effect for cards */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 2s ease-in-out infinite;
+}
