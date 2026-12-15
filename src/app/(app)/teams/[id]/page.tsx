@@ -271,14 +271,14 @@ export default function TeamProfilePage({ params }: { params: { id: string } }) 
               <Octicon name="people" className="h-4 w-4" />
               <span className="text-xs uppercase tracking-wider">Members</span>
             </div>
-            <p className="text-2xl font-bold text-fg">{TEAM_DATA.members.toLocaleString()}</p>
+            <p className="text-2xl font-bold text-fg">{TEAM_DATA.members.toLocaleString("en-US")}</p>
           </div>
           <div className="rounded-lg border border-border-muted bg-panel p-4">
             <div className="flex items-center gap-2 text-fg-muted mb-1">
               <Octicon name="repo" className="h-4 w-4" />
               <span className="text-xs uppercase tracking-wider">Projects</span>
             </div>
-            <p className="text-2xl font-bold text-fg">{TEAM_DATA.projects.toLocaleString()}</p>
+            <p className="text-2xl font-bold text-fg">{TEAM_DATA.projects.toLocaleString("en-US")}</p>
           </div>
           <div className="rounded-lg border border-border-muted bg-panel p-4">
             <div className="flex items-center gap-2 text-fg-muted mb-1">
@@ -286,7 +286,7 @@ export default function TeamProfilePage({ params }: { params: { id: string } }) 
               <span className="text-xs uppercase tracking-wider">Total Stars</span>
             </div>
             <p className="text-2xl font-bold text-fg">
-              {TEAM_PROJECTS.reduce((sum, p) => sum + p.stars, 0).toLocaleString()}
+              {TEAM_PROJECTS.reduce((sum, p) => sum + p.stars, 0).toLocaleString("en-US")}
             </p>
           </div>
           <div className="rounded-lg border border-border-muted bg-panel p-4">
@@ -295,7 +295,7 @@ export default function TeamProfilePage({ params }: { params: { id: string } }) 
               <span className="text-xs uppercase tracking-wider">Total Forks</span>
             </div>
             <p className="text-2xl font-bold text-fg">
-              {TEAM_PROJECTS.reduce((sum, p) => sum + p.forks, 0).toLocaleString()}
+              {TEAM_PROJECTS.reduce((sum, p) => sum + p.forks, 0).toLocaleString("en-US")}
             </p>
           </div>
         </div>

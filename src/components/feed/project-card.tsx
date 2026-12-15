@@ -30,7 +30,7 @@ export function ProjectCard({
   return (
     <div
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-xl border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
+        "group relative flex w-full flex-col overflow-hidden rounded-xl border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
         "hover:border-border-emphasis",
         "min-h-[320px]",
         className,
@@ -39,12 +39,12 @@ export function ProjectCard({
       {/* Cover */}
       <CardCover
         image={image}
-        className="aspect-[16/9]"
+        className="w-full shrink-0 aspect-[16/9]"
         overlayClassName="bg-gradient-to-t from-panel/70 to-transparent"
       />
 
-      <div className="relative flex flex-1 flex-col p-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="relative flex flex-1 flex-col p-5">
+      <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-fg group-hover:text-accent transition-colors truncate">
             {title}
@@ -57,7 +57,7 @@ export function ProjectCard({
           {language}
         </Badge>
       </div>
-      <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-2 pt-6 text-xs text-fg-muted">
+      <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-5 text-xs text-fg-muted">
         <span className="flex items-center gap-2">
           <Octicon
             name="star"

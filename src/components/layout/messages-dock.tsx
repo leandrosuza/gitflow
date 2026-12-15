@@ -393,7 +393,7 @@ export function MessagesDock() {
                       : "text-fg-muted hover:text-fg"
                   )}
                 >
-                  Pessoas
+                  People
                 </button>
                 <button
                   type="button"
@@ -405,7 +405,7 @@ export function MessagesDock() {
                       : "text-fg-muted hover:text-fg"
                   )}
                 >
-                  Grupos
+                  Groups
                 </button>
                 <button
                   type="button"
@@ -417,7 +417,7 @@ export function MessagesDock() {
                       : "text-fg-muted hover:text-fg"
                   )}
                 >
-                  Tarefas
+                  Tasks
                 </button>
               </div>
 

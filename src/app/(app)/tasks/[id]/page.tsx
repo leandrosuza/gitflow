@@ -46,8 +46,8 @@ const TASK_DATA: Task = {
   createdAt: "2024-12-14",
   tags: ["backend", "security"],
   createdBy: {
-    name: "Carlos Silva",
-    username: "carlossilva",
+    name: "Daniel Brooks",
+    username: "danielbrooks",
     avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop",
   },
 };
@@ -56,7 +56,7 @@ const TASK_ACTIVITIES: TaskActivity[] = [
   {
     id: "1",
     type: "created",
-    user: "carlossilva",
+    user: "danielbrooks",
     timestamp: "Dec 14, 2024 at 10:30 AM",
   },
 ];
@@ -68,15 +68,15 @@ const priorityColors: Record<TaskPriority, string> = {
 };
 
 const priorityLabels: Record<TaskPriority, string> = {
-  low: "Baixa",
-  medium: "Média",
-  high: "Alta",
+  low: "Low",
+  medium: "Medium",
+  high: "High",
 };
 
 const statusLabels: Record<TaskStatus, string> = {
-  available: "Disponível",
-  in_progress: "Em Andamento",
-  completed: "Concluída",
+  available: "Available",
+  in_progress: "In Progress",
+  completed: "Completed",
 };
 
 const statusTones: Record<TaskStatus, "default" | "attention" | "success"> = {
@@ -93,7 +93,7 @@ export default function TaskDetailPage({ params }: { params: { id: string } }) {
     setTask({
       ...task,
       status: "in_progress",
-      assignee: "Você",
+      assignee: "You",
       claimedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }),
     });
     setActivities([
@@ -101,7 +101,7 @@ export default function TaskDetailPage({ params }: { params: { id: string } }) {
       {
         id: Date.now().toString(),
         type: "claimed",
-        user: "voce",
+        user: "you",
         timestamp: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }),
       },
     ]);
@@ -118,7 +118,7 @@ export default function TaskDetailPage({ params }: { params: { id: string } }) {
       {
         id: Date.now().toString(),
         type: "completed",
-        user: "voce",
+        user: "you",
         timestamp: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }),
       },
     ]);
@@ -136,7 +136,7 @@ export default function TaskDetailPage({ params }: { params: { id: string } }) {
       {
         id: Date.now().toString(),
         type: "released",
-        user: "voce",
+        user: "you",
         timestamp: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }),
       },
     ]);
@@ -204,7 +204,7 @@ export default function TaskDetailPage({ params }: { params: { id: string } }) {
               {task.status === "available" && (
                 <Button onClick={handleClaimTask}>Claim Task</Button>
               )}
-              {task.status === "in_progress" && task.assignee === "Você" && (
+              {task.status === "in_progress" && task.assignee === "You" && (
                 <>
                   <Button variant="ghost" onClick={handleReleaseTask}>
                     Release

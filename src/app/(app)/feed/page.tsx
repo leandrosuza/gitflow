@@ -284,9 +284,9 @@ const discoveries = [
 
 // Carousel items sized so ~4 columns are visible with the next one peeking (lg+)
 // Standard gap across all sections: gap-6 (1.5rem)
-const CAROUSEL_ITEM = "w-[80vw] sm:w-[48vw] lg:w-[calc(25%-1.125rem)] h-[340px]";
+const CAROUSEL_ITEM = "w-[80vw] sm:w-[46vw] lg:w-[calc(25%-1.125rem)] min-h-[340px]";
 // Shorts carousel items - sized for crisp 9:16 vertical cards
-const CAROUSEL_ITEM_SHORTS = "w-[56vw] sm:w-[32vw] md:w-[23vw] lg:w-[calc(20%-1.2rem)] h-[480px]";
+const CAROUSEL_ITEM_SHORTS = "w-[56vw] sm:w-[32vw] md:w-[23vw] lg:w-[calc(20%-1.2rem)]";
 
 type FeedItem =
   | ({ type: "project" } & (typeof recentProjects)[number])
@@ -371,16 +371,16 @@ export default function FeedPage() {
     switch (item.type) {
       case "project":
         return (
-          <Link href={`/projects/${item.id}`}>
-            <ProjectCard {...item} className="h-full" />
+          <Link href={`/projects/${item.id}`} className="block w-full h-full min-w-0">
+            <ProjectCard {...item} className="w-full h-full" />
           </Link>
         );
       case "short":
         return <ShortCard {...item} variant="vertical" />;
       case "resource":
-        return <RatedCard {...item} className="h-full" />;
+        return <RatedCard {...item} className="w-full h-full" />;
       case "discovery":
-        return <DiscoveryCard {...item} className="h-full" />;
+        return <DiscoveryCard {...item} className="w-full h-full" />;
       default:
         return null;
     }
@@ -469,7 +469,7 @@ export default function FeedPage() {
               )}
             >
               {paginatedData.map((item, index) => (
-                <div key={`${item.type}-${index}`}>
+                <div key={`${item.type}-${index}`} className="min-w-0 h-full">
                   {renderCard(item)}
                 </div>
               ))}
@@ -518,8 +518,11 @@ export default function FeedPage() {
                     minWidth="min-w-0"
                     className={CAROUSEL_ITEM}
                   >
-                    <Link href={`/projects/${project.id}`}>
-                      <ProjectCard {...project} />
+                    <Link
+                      href={`/projects/${project.id}`}
+                      className="flex w-full h-full min-w-0"
+                    >
+                      <ProjectCard {...project} className="w-full h-full" />
                     </Link>
                   </CarouselItem>
                 ))}
@@ -574,7 +577,7 @@ export default function FeedPage() {
                     minWidth="min-w-0"
                     className={CAROUSEL_ITEM}
                   >
-                    <RatedCard {...item} />
+                    <RatedCard {...item} className="w-full h-full" />
                   </CarouselItem>
                 ))}
               </Carousel>
@@ -601,7 +604,7 @@ export default function FeedPage() {
                     minWidth="min-w-0"
                     className={CAROUSEL_ITEM}
                   >
-                    <DiscoveryCard {...discovery} />
+                    <DiscoveryCard {...discovery} className="w-full h-full" />
                   </CarouselItem>
                 ))}
               </Carousel>

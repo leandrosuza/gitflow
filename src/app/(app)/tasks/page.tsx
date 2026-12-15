@@ -40,8 +40,8 @@ const mockTasks: Task[] = [
     createdAt: "2024-12-14",
     tags: ["backend", "security"],
     createdBy: {
-      name: "Carlos Silva",
-      username: "carlossilva",
+      name: "Daniel Brooks",
+      username: "danielbrooks",
       avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop",
     },
   },
@@ -51,12 +51,12 @@ const mockTasks: Task[] = [
     description: "Create wireframes and high-fidelity mockups for the main dashboard",
     status: "in_progress",
     priority: "medium",
-    assignee: "João Silva",
+    assignee: "Jordan Lee",
     createdAt: "2024-12-13",
     tags: ["frontend", "design"],
     createdBy: {
-      name: "Ana Costa",
-      username: "anacosta",
+      name: "Emily Carter",
+      username: "emilycarter",
       avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop",
     },
     claimedAt: "2024-12-14",
@@ -71,8 +71,8 @@ const mockTasks: Task[] = [
     createdAt: "2024-12-12",
     tags: ["testing", "backend"],
     createdBy: {
-      name: "Pedro Santos",
-      username: "pedrosantos",
+      name: "Liam Parker",
+      username: "liamparker",
       avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop",
     },
   },
@@ -82,12 +82,12 @@ const mockTasks: Task[] = [
     description: "Improve performance of slow queries and add proper indexing",
     status: "completed",
     priority: "high",
-    assignee: "Maria Santos",
+    assignee: "Sophia Patel",
     createdAt: "2024-12-10",
     tags: ["database", "performance"],
     createdBy: {
-      name: "Lucas Oliveira",
-      username: "lucasoliveira",
+      name: "Ryan Miller",
+      username: "ryanmiller",
       avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop",
     },
     claimedAt: "2024-12-11",
@@ -103,8 +103,8 @@ const mockTasks: Task[] = [
     createdAt: "2024-12-15",
     tags: ["frontend", "ui"],
     createdBy: {
-      name: "Julia Ferreira",
-      username: "juliaferreira",
+      name: "Hannah Kim",
+      username: "hannahkim",
       avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop",
     },
   },
@@ -117,9 +117,9 @@ const priorityColors: Record<TaskPriority, string> = {
 };
 
 const statusLabels: Record<TaskStatus, string> = {
-  available: "Disponível",
-  in_progress: "Em Andamento",
-  completed: "Concluída",
+  available: "Available",
+  in_progress: "In Progress",
+  completed: "Completed",
 };
 
 const statusTones: Record<TaskStatus, "default" | "attention" | "success"> = {
@@ -159,8 +159,8 @@ export default function TasksPage() {
       createdAt: new Date().toISOString().split("T")[0],
       tags: newTask.tags.split(",").map((t) => t.trim()).filter(Boolean),
       createdBy: {
-        name: "Você",
-        username: "voce",
+        name: "You",
+        username: "you",
       },
     };
 
@@ -173,7 +173,7 @@ export default function TasksPage() {
     setTasks(
       tasks.map((task) =>
         task.id === taskId
-          ? { ...task, status: "in_progress" as TaskStatus, assignee: "Você", claimedAt: new Date().toISOString().split("T")[0] }
+          ? { ...task, status: "in_progress" as TaskStatus, assignee: "You", claimedAt: new Date().toISOString().split("T")[0] }
           : task
       )
     );
@@ -215,10 +215,10 @@ export default function TasksPage() {
               onChange={(e) => setFilterStatus(e.target.value as TaskStatus | "all")}
               className="rounded-md border border-border bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent"
             >
-              <option value="all">Todos os Status</option>
-              <option value="available">Disponível</option>
-              <option value="in_progress">Em Andamento</option>
-              <option value="completed">Concluída</option>
+              <option value="all">All Statuses</option>
+              <option value="available">Available</option>
+              <option value="in_progress">In Progress</option>
+              <option value="completed">Completed</option>
             </select>
 
             <select
@@ -226,27 +226,27 @@ export default function TasksPage() {
               onChange={(e) => setFilterPriority(e.target.value as TaskPriority | "all")}
               className="rounded-md border border-border bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent"
             >
-              <option value="all">Todas as Prioridades</option>
-              <option value="high">Alta</option>
-              <option value="medium">Média</option>
-              <option value="low">Baixa</option>
+              <option value="all">All Priorities</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
             </select>
 
             <Badge tone="default" className="px-3 py-2">
-              {filteredTasks.length} tarefa{filteredTasks.length !== 1 ? "s" : ""}
+              {filteredTasks.length} task{filteredTasks.length !== 1 ? "s" : ""}
             </Badge>
           </div>
 
           <Button onClick={() => setShowCreateModal(true)} size="md">
             <Octicon name="plus" size={16} />
-            Nova Tarefa
+            New Task
           </Button>
         </div>
 
         {/* Tasks Grid */}
         {filteredTasks.length === 0 ? (
           <div className="p-12 text-center rounded-lg border border-border bg-panel">
-            <p className="text-fg-muted">Nenhuma tarefa encontrada com os filtros atuais.</p>
+            <p className="text-fg-muted">No tasks found matching the current filters.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -270,26 +270,26 @@ export default function TasksPage() {
                   <div className="flex items-center justify-between border-t border-border pt-3 mt-auto">
                     <div className="flex flex-col gap-1">
                       <span className={`text-xs font-semibold uppercase ${priorityColors[task.priority]}`}>
-                        Prioridade: {task.priority === "high" ? "Alta" : task.priority === "medium" ? "Média" : "Baixa"}
+                        Priority: {task.priority === "high" ? "High" : task.priority === "medium" ? "Medium" : "Low"}
                       </span>
                       <span className="text-xs text-fg-muted">
-                        {task.assignee ? `Responsável: ${task.assignee}` : "Sem responsável"}
+                        {task.assignee ? `Assignee: ${task.assignee}` : "Unassigned"}
                       </span>
                     </div>
 
                     {task.status === "available" && (
                       <Button size="sm" variant="secondary" onClick={(e) => { e.preventDefault(); handleClaimTask(task.id); }}>
-                        Acolher
+                        Claim
                       </Button>
                     )}
 
-                    {task.status === "in_progress" && task.assignee === "Você" && (
+                    {task.status === "in_progress" && task.assignee === "You" && (
                       <div className="flex gap-2">
                         <Button size="sm" variant="ghost" onClick={(e) => { e.preventDefault(); handleReleaseTask(task.id); }}>
-                          Liberar
+                          Release
                         </Button>
                         <Button size="sm" variant="primary" onClick={(e) => { e.preventDefault(); handleCompleteTask(task.id); }}>
-                          Concluir
+                          Complete
                         </Button>
                       </div>
                     )}
@@ -311,49 +311,49 @@ export default function TasksPage() {
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-lg border border-border bg-panel p-6 flex flex-col gap-4">
-            <h2 className="text-xl font-semibold text-fg">Criar Nova Tarefa</h2>
+            <h2 className="text-xl font-semibold text-fg">Create New Task</h2>
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-fg-muted">
-                Título
+                Title
               </label>
               <Input
                 value={newTask.title}
                 onChange={(e) => setNewTask({ ...newTask, title: e.target.value })}
-                placeholder="Digite o título da tarefa"
+                placeholder="Enter task title"
               />
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-fg-muted">
-                Descrição
+                Description
               </label>
               <textarea
                 value={newTask.description}
                 onChange={(e) => setNewTask({ ...newTask, description: e.target.value })}
-                placeholder="Descreva a tarefa em detalhes"
+                placeholder="Describe the task in detail"
                 className="w-full rounded-md border border-border bg-canvas-inset px-3 py-2.5 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent min-h-[100px]"
               />
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-fg-muted">
-                Prioridade
+                Priority
               </label>
               <select
                 value={newTask.priority}
                 onChange={(e) => setNewTask({ ...newTask, priority: e.target.value as TaskPriority })}
                 className="w-full rounded-md border border-border bg-canvas-inset px-3 py-2.5 text-sm text-fg outline-none focus:border-accent"
               >
-                <option value="low">Baixa</option>
-                <option value="medium">Média</option>
-                <option value="high">Alta</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
               </select>
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-fg-muted">
-                Tags (separadas por vírgula)
+                Tags (comma-separated)
               </label>
               <Input
                 value={newTask.tags}
@@ -364,9 +364,9 @@ export default function TasksPage() {
 
             <div className="mt-4 flex justify-end gap-3">
               <Button variant="ghost" onClick={() => setShowCreateModal(false)}>
-                Cancelar
+                Cancel
               </Button>
-              <Button onClick={handleCreateTask}>Criar Tarefa</Button>
+              <Button onClick={handleCreateTask}>Create Task</Button>
             </div>
           </div>
         </div>

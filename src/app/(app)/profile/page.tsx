@@ -7,8 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
+type ProfileTab = "about" | "posts" | "experience" | "projects" | "activity";
+
 export default function ProfilePage() {
-  const [activeFilter, setActiveFilter] = useState<"posts" | "images">("posts");
+  const [activeTab, setActiveTab] = useState<ProfileTab>("about");
+  const [activeFilter, setActiveFilter] = useState<"all" | "media">("all");
+  const [likedPostIds, setLikedPostIds] = useState<string[]>([]);
 
   const user = {
     name: "Alex Developer",
@@ -17,11 +21,81 @@ export default function ProfilePage() {
     location: "San Francisco, CA",
     avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop&crop=face",
     coverImage: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=1920&h=400&fit=crop",
+    bio: "Full-Stack Engineer focused on scalable web architectures, TypeScript, React 19, and distributed systems. Passionate about open source, developer experience, and performance.",
     followers: 1234,
     connections: 892,
+    repositories: 64,
+    xp: 18420,
     openToWork: true,
-    workMode: "Remoto",
-    workLocation: "São Paulo, Brasil",
+    workMode: "Remote",
+    workLocation: "United States",
+    skills: ["TypeScript", "React", "Next.js", "Node.js", "PostgreSQL", "Tailwind CSS", "Docker", "GraphQL"],
+    experience: [
+      {
+        company: "GitFlow Labs",
+        role: "Senior Full-Stack Engineer",
+        period: "2022 - Present",
+        description: "Leading frontend architecture and high-availability Node.js services for developer collaboration tools.",
+      },
+      {
+        company: "CloudScale Tech",
+        role: "Full-Stack Developer",
+        period: "2019 - 2022",
+        description: "Built React dashboards, REST/GraphQL APIs, and automated CI/CD pipelines.",
+      },
+    ],
+    projects: [
+      {
+        id: "1",
+        name: "gitflow-ui",
+        description: "Dark-first UI component library inspired by Primer with full TypeScript support.",
+        stars: 1480,
+        forks: 215,
+        language: "TypeScript",
+      },
+      {
+        id: "2",
+        name: "edge-cache-kit",
+        description: "Lightweight middleware for distributed caching and real-time invalidation in Next.js apps.",
+        stars: 924,
+        forks: 118,
+        language: "TypeScript",
+      },
+      {
+        id: "3",
+        name: "dev-metrics-cli",
+        description: "CLI tool for visualizing commit metrics, pull requests, and test coverage in the terminal.",
+        stars: 612,
+        forks: 74,
+        language: "Go",
+      },
+    ],
+    activity: [
+      {
+        type: "commit" as const,
+        message: "feat: add streaming server actions support to core",
+        repo: "gitflow-ui",
+        time: "2 hours ago",
+      },
+      {
+        type: "pr" as const,
+        message: "Opened PR #128: Optimize hydration and dynamic route caching",
+        repo: "edge-cache-kit",
+        time: "5 hours ago",
+      },
+      {
+        type: "star" as const,
+        message: "Starred next.js",
+        repo: "vercel/next.js",
+        time: "1 day ago",
+      },
+      {
+        type: "fork" as const,
+        message: "Forked tailwindcss",
+        repo: "tailwindlabs/tailwindcss",
+        time: "2 days ago",
+      },
+    ],
   };
 
   const posts = [
@@ -30,7 +104,7 @@ export default function ProfilePage() {
       author: "Alex Developer",
       authorAvatar: user.avatar,
       timestamp: "2h",
-      content: "Acabei de lançar uma nova arquitetura para React 19! 🚀 Focada em server actions e TypeScript. Dá uma olhada no link nos comentários.",
+      content: "Just shipped a new architecture for React 19! 🚀 Focused on server actions and TypeScript. Check out the link in the comments.",
       media: {
         type: "carousel",
         current: 1,
@@ -47,7 +121,7 @@ export default function ProfilePage() {
       author: "Alex Developer",
       authorAvatar: user.avatar,
       timestamp: "1d",
-      content: "Dica rápida: use `useMemo` apenas quando a computação é realmente cara. Premature optimization is the root of all evil! 💡",
+      content: "Quick tip: only use `useMemo` when the computation is truly expensive. Premature optimization is the root of all evil! 💡",
       media: null,
       likes: 89,
       comments: 12,
@@ -62,21 +136,21 @@ export default function ProfilePage() {
       name: "Sarah Chen",
       avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop",
       headline: "Senior Frontend Engineer at Meta",
-      degree: "2º",
+      degree: "2nd",
     },
     {
       id: "2",
       name: "Marcus Johnson",
       avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop",
       headline: "Tech Lead @ Stripe",
-      degree: "3º",
+      degree: "3rd",
     },
     {
       id: "3",
       name: "Elena Rodriguez",
       avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop",
       headline: "DevOps Engineer at AWS",
-      degree: "1º",
+      degree: "1st",
     },
   ];
 
@@ -103,46 +177,49 @@ export default function ProfilePage() {
           {/* Main Column (~70%) */}
           <div className="space-y-6">
             {/* Profile Header Card */}
-            <div className="bg-panel rounded-lg border overflow-hidden">
+            <div className="bg-panel rounded-lg border border-border-muted overflow-hidden">
               {/* Banner with geometric detail */}
-              <div className="relative h-48 overflow-hidden">
+              <div className="relative h-44 sm:h-52 overflow-hidden border-b border-border-muted">
                 <img src={user.coverImage} alt="" className="h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-panel/60 to-transparent" />
-                <button className="absolute top-3 right-3 px-3 py-1.5 bg-panel/90 backdrop-blur-sm rounded-md text-sm font-medium text-fg hover:bg-panel transition-colors border border-border/50">
+                <div className="absolute inset-0 bg-gradient-to-t from-panel/80 to-transparent" />
+                <button
+                  type="button"
+                  className="absolute top-3 right-3 z-10 px-3 py-1.5 bg-panel/90 backdrop-blur-sm rounded-md text-sm font-medium text-fg hover:bg-panel-hover transition-colors border border-border-muted cursor-pointer"
+                >
                   <Octicon name="pencil" className="h-4 w-4" />
                 </button>
               </div>
 
               {/* Content */}
-              <div className="px-6 pb-6">
-                <div className="flex flex-col sm:flex-row sm:items-start gap-4 -mt-12 sm:-mt-16">
+              <div className="px-6 pb-6 pt-4">
+                <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5">
                   {/* Avatar */}
-                  <div className="relative">
+                  <div className="relative z-10 shrink-0 self-start -mt-16 sm:-mt-20">
                     <img
                       src={user.avatar}
                       alt={user.name}
-                      className="h-24 w-24 sm:h-32 sm:w-32 rounded-full border-4 border-panel object-cover shadow-lg"
+                      className="h-24 w-24 sm:h-32 sm:w-32 rounded-full border-4 border-panel object-cover shadow-lg bg-panel"
                     />
-                    <div className="absolute bottom-1 right-1 p-1.5 bg-panel rounded-full shadow-md cursor-pointer hover:bg-panel-hover border border-border/50">
+                    <div className="absolute bottom-1 right-1 p-1.5 bg-panel rounded-full shadow-md cursor-pointer hover:bg-panel-hover border border-border-muted">
                       <Octicon name="link" className="h-4 w-4 text-fg-muted" />
                     </div>
                   </div>
 
                   {/* Info */}
-                  <div className="flex-1 sm:pt-4">
+                  <div className="flex-1 min-w-0">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">
                           <h1 className="text-xl sm:text-2xl font-bold text-fg">{user.name}</h1>
-                          <Badge tone="accent" className="text-xs">VERIFICADO</Badge>
+                          <Badge tone="accent" className="text-xs">VERIFIED</Badge>
                         </div>
                         <p className="text-sm text-fg-muted mt-1">{user.headline}</p>
                         <p className="text-xs text-fg-muted mt-1">
-                          {user.location} · <Link href="#" className="text-accent hover:underline">Informações de contato</Link>
+                          {user.location} · <Link href="#" className="text-accent hover:underline">Contact info</Link>
                         </p>
                         <div className="flex items-center gap-4 mt-2 text-sm">
-                          <span className="text-fg font-semibold tabular-nums">{user.followers.toLocaleString()} seguidores</span>
-                          <span className="text-fg font-semibold tabular-nums">{user.connections.toLocaleString()} conexões</span>
+                          <span className="text-fg font-semibold tabular-nums">{user.followers.toLocaleString("en-US")} followers</span>
+                          <span className="text-fg font-semibold tabular-nums">{user.connections.toLocaleString("en-US")} connections</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -156,29 +233,29 @@ export default function ProfilePage() {
                 <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border-muted">
                   <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-md">
                     <Octicon name="pencil" className="h-4 w-4 mr-2" />
-                    Editar perfil
+                    Edit profile
                   </Button>
                   <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-md">
-                    Adicionar seção
+                    Add section
                   </Button>
                   <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-md">
-                    Adicionar botão personalizado
+                    Add custom button
                   </Button>
-                  <button className="p-2 hover:bg-panel-hover rounded-md text-fg-muted">
+                  <button type="button" className="p-2 hover:bg-panel-hover rounded-md text-fg-muted cursor-pointer">
                     <Octicon name="kebabHorizontal" className="h-5 w-5" />
                   </button>
                 </div>
 
                 {/* Open to Work Callout */}
                 {user.openToWork && (
-                  <div className="mt-4 p-4 rounded-lg bg-accent-subtle/30 border border-accent/20">
+                  <div className="mt-4 p-4 rounded-lg bg-accent-subtle border border-accent-border">
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="text-sm font-semibold text-fg">Buscando emprego</p>
-                        <p className="text-xs text-fg-muted mt-1">Apenas recrutadores · {user.workMode} · {user.workLocation}</p>
-                        <Link href="#" className="text-xs text-accent hover:underline mt-1 inline-block">Exibir detalhes</Link>
+                        <p className="text-sm font-semibold text-fg">Open to work</p>
+                        <p className="text-xs text-fg-muted mt-1">Recruiters only · {user.workMode} · {user.workLocation}</p>
+                        <Link href="#" className="text-xs text-accent hover:underline mt-1 inline-block">View details</Link>
                       </div>
-                      <button className="p-1 hover:bg-accent/10 rounded">
+                      <button type="button" className="p-1 hover:bg-accent-subtle rounded cursor-pointer">
                         <Octicon name="pencil" className="h-4 w-4 text-fg-muted" />
                       </button>
                     </div>
@@ -187,179 +264,370 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            {/* Suggestions / Upsell Card */}
-            <div className="bg-panel rounded-lg border p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-fg">Sugestões para você</h3>
-                <span className="text-xs text-fg-muted flex items-center gap-1">
-                  <Octicon name="eye" className="h-3 w-3" />
-                  Exibido apenas a você
-                </span>
-              </div>
-              <div className="flex items-start gap-3 p-3 rounded-lg hover:bg-panel-hover cursor-pointer bg-canvas-inset">
-                <div className="p-2 rounded-full bg-accent/10">
-                  <Octicon name="sparkle" className="h-5 w-5 text-accent" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-fg">Destaque seu perfil com IA</p>
-                  <p className="text-xs text-fg-muted mt-0.5">Aumente sua visibilidade com sugestões personalizadas</p>
-                </div>
-                <Button variant="primary" className="h-8 px-3 text-xs font-medium rounded-md">
-                  Experimentar
-                </Button>
-              </div>
-            </div>
-
             {/* Analytics Card */}
-            <div className="bg-panel rounded-lg border p-4">
+            <div className="bg-panel rounded-lg border border-border-muted p-4">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-semibold text-fg">Analytics</h3>
                 <span className="text-xs text-fg-muted flex items-center gap-1">
                   <Octicon name="eye" className="h-3 w-3" />
-                  Exibido apenas a você
+                  Private to you
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div className="text-center">
                   <p className="text-2xl font-bold text-fg tabular-nums">142</p>
-                  <p className="text-xs text-fg-muted">Visualizações do perfil</p>
-                  <p className="text-[10px] text-fg-subtle">Últimos 28 dias</p>
+                  <p className="text-xs text-fg-muted">Profile views</p>
+                  <p className="text-[10px] text-fg-subtle">Past 28 days</p>
                 </div>
                 <div className="text-center">
                   <p className="text-2xl font-bold text-fg tabular-nums">89</p>
-                  <p className="text-xs text-fg-muted">Apareceu em buscas</p>
-                  <p className="text-[10px] text-fg-subtle">Últimos 28 dias</p>
+                  <p className="text-xs text-fg-muted">Search appearances</p>
+                  <p className="text-[10px] text-fg-subtle">Past 28 days</p>
                 </div>
                 <div className="text-center">
                   <p className="text-2xl font-bold text-fg tabular-nums">23</p>
-                  <p className="text-xs text-fg-muted">Postagens</p>
-                  <p className="text-[10px] text-fg-subtle">Últimos 28 dias</p>
+                  <p className="text-xs text-fg-muted">Posts</p>
+                  <p className="text-[10px] text-fg-subtle">Past 28 days</p>
                 </div>
               </div>
               <Link href="#" className="block text-center text-xs text-accent hover:underline mt-4">
-                Exibir tudo →
+                Show all →
               </Link>
             </div>
 
-            {/* Activity / Feed Card */}
-            <div className="bg-panel rounded-lg border overflow-hidden">
-              <div className="p-4 border-b border-border-muted">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div>
-                      <p className="text-sm font-semibold text-fg">1.234 seguidores</p>
-                      <p className="text-xs text-fg-muted">+42 esta semana</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-md">
-                      Criar publicação
-                    </Button>
-                    <button className="p-2 hover:bg-panel-hover rounded-md text-fg-muted">
-                      <Octicon name="pencil" className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-                {/* Filter Tabs */}
-                <div className="flex items-center gap-1 mt-4">
+            {/* Tabbed Profile Section */}
+            <div>
+              <div className="flex items-center gap-1 border-b border-border-muted overflow-x-auto overflow-y-hidden">
+                {[
+                  { id: "about" as const, label: "About" },
+                  { id: "posts" as const, label: "Posts" },
+                  { id: "experience" as const, label: "Experience" },
+                  { id: "projects" as const, label: "Projects" },
+                  { id: "activity" as const, label: "Activity" },
+                ].map((tab) => (
                   <button
+                    key={tab.id}
                     type="button"
-                    onClick={() => setActiveFilter("posts")}
+                    onClick={() => setActiveTab(tab.id)}
                     className={cn(
-                      "px-4 py-2 text-sm font-medium rounded-full transition-colors",
-                      activeFilter === "posts"
-                        ? "bg-accent-emphasis text-white"
-                        : "text-fg-muted hover:bg-panel-hover"
+                      "px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer border-b-2",
+                      activeTab === tab.id
+                        ? "text-accent border-accent"
+                        : "text-fg-muted border-transparent hover:text-fg hover:border-border"
                     )}
                   >
-                    Publicações
+                    {tab.label}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveFilter("images")}
-                    className={cn(
-                      "px-4 py-2 text-sm font-medium rounded-full transition-colors",
-                      activeFilter === "images"
-                        ? "bg-accent-emphasis text-white"
-                        : "text-fg-muted hover:bg-panel-hover"
-                    )}
-                  >
-                    Imagens
-                  </button>
-                </div>
+                ))}
               </div>
 
-              {/* Posts */}
-              <div className="divide-y divide-border-muted">
-                {posts.map((post) => (
-                  <div key={post.id} className="p-4">
-                    {/* Post Header */}
-                    <div className="flex items-start gap-3">
-                      <img src={post.authorAvatar} alt="" className="h-12 w-12 rounded-full" />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-semibold text-fg">{post.author}</p>
-                          <span className="text-xs text-fg-muted">· {post.timestamp}</span>
-                        </div>
-                        <p className="text-sm text-fg-muted mt-1 line-clamp-3">{post.content}</p>
-                      </div>
-                      <button className="p-1 hover:bg-panel-hover rounded text-fg-muted">
-                        <Octicon name="kebabHorizontal" className="h-4 w-4" />
-                      </button>
+              <div className="pt-5">
+                {activeTab === "about" && (
+                  <div className="space-y-4">
+                    <div className="bg-panel rounded-lg border border-border-muted p-5">
+                      <h2 className="text-base font-semibold text-fg mb-3">About</h2>
+                      <p className="text-sm text-fg-muted leading-relaxed">{user.bio}</p>
                     </div>
 
-                    {/* Media Carousel */}
-                    {post.media && (
-                      <div className="mt-4 relative">
-                        <div className="relative h-64 rounded-lg overflow-hidden border border-border-muted">
-                          <img src={post.media.image} alt="" className="h-full w-full object-cover" />
-                          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-1 bg-black/60 rounded-full text-xs text-white">
-                            {post.media.current} / {post.media.total}
+                    <div className="bg-panel rounded-lg border border-border-muted p-5">
+                      <h2 className="text-base font-semibold text-fg mb-3">Skills</h2>
+                      <div className="flex flex-wrap gap-2">
+                        {user.skills.map((skill) => (
+                          <Badge key={skill} tone="default" className="text-xs">
+                            {skill}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="bg-panel rounded-lg border border-border-muted p-5">
+                      <h2 className="text-base font-semibold text-fg mb-4">Statistics</h2>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div className="text-center p-4 rounded-lg bg-panel-hover border border-border-muted">
+                          <div className="text-2xl font-bold text-accent tabular-nums">
+                            {user.repositories}
                           </div>
+                          <p className="text-xs text-fg-muted mt-1">Repositories</p>
                         </div>
-                        <button className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-panel/90 rounded-full shadow hover:bg-panel border border-border/50">
-                          <Octicon name="chevronLeft" className="h-4 w-4 text-fg" />
-                        </button>
-                        <button className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-panel/90 rounded-full shadow hover:bg-panel border border-border/50">
-                          <Octicon name="chevronRight" className="h-4 w-4 text-fg" />
-                        </button>
+                        <div className="text-center p-4 rounded-lg bg-panel-hover border border-border-muted">
+                          <div className="text-2xl font-bold text-accent tabular-nums">
+                            {user.followers.toLocaleString("en-US")}
+                          </div>
+                          <p className="text-xs text-fg-muted mt-1">Followers</p>
+                        </div>
+                        <div className="text-center p-4 rounded-lg bg-panel-hover border border-border-muted">
+                          <div className="text-2xl font-bold text-accent tabular-nums">
+                            {user.connections.toLocaleString("en-US")}
+                          </div>
+                          <p className="text-xs text-fg-muted mt-1">Connections</p>
+                        </div>
+                        <div className="text-center p-4 rounded-lg bg-panel-hover border border-border-muted">
+                          <div className="text-2xl font-bold text-accent tabular-nums">
+                            {user.xp.toLocaleString("en-US")}
+                          </div>
+                          <p className="text-xs text-fg-muted mt-1">Total XP</p>
+                        </div>
                       </div>
-                    )}
-
-                    {/* Engagement Bar */}
-                    <div className="flex items-center justify-between mt-4 pt-4 border-t border-border-muted">
-                      <div className="flex items-center gap-4">
-                        <button className="flex items-center gap-1.5 text-sm text-fg-muted hover:text-accent">
-                          <Octicon name="thumbsup" className="h-5 w-5" />
-                          Curtir
-                        </button>
-                        <button className="flex items-center gap-1.5 text-sm text-fg-muted hover:text-accent">
-                          <Octicon name="comment" className="h-5 w-5" />
-                          Comentar
-                        </button>
-                        <button className="flex items-center gap-1.5 text-sm text-fg-muted hover:text-accent">
-                          <Octicon name="reply" className="h-5 w-5" />
-                          Compartilhar
-                        </button>
-                        <button className="flex items-center gap-1.5 text-sm text-fg-muted hover:text-accent">
-                          <Octicon name="send" className="h-5 w-5" />
-                          Enviar
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Metrics Footer */}
-                    <div className="flex items-center justify-between mt-2">
-                      <span className="text-xs text-fg-muted">
-                        <span className="font-semibold text-fg">{post.likes}</span> curtidas · 
-                        <span className="font-semibold text-fg">{post.comments}</span> comentários
-                      </span>
-                      <Link href="#" className="text-xs text-fg-muted hover:text-accent">
-                        {post.impressions} impressões · Ver análise
-                      </Link>
                     </div>
                   </div>
-                ))}
+                )}
+
+                {activeTab === "posts" && (
+                  <div className="space-y-4">
+                    <div className="bg-panel rounded-lg border border-border-muted p-4 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setActiveFilter("all")}
+                          className={cn(
+                            "px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer",
+                            activeFilter === "all"
+                              ? "bg-accent-emphasis text-white"
+                              : "text-fg-muted hover:bg-panel-hover hover:text-fg"
+                          )}
+                        >
+                          All posts
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveFilter("media")}
+                          className={cn(
+                            "px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer",
+                            activeFilter === "media"
+                              ? "bg-accent-emphasis text-white"
+                              : "text-fg-muted hover:bg-panel-hover hover:text-fg"
+                          )}
+                        >
+                          Media
+                        </button>
+                      </div>
+                      <Button variant="primary" size="sm" className="rounded-md">
+                        <Octicon name="plus" className="h-4 w-4 mr-1.5" />
+                        Create post
+                      </Button>
+                    </div>
+
+                    {posts
+                      .filter((post) => (activeFilter === "media" ? Boolean(post.media) : true))
+                      .map((post) => {
+                        const isLiked = likedPostIds.includes(post.id);
+                        const displayLikes = post.likes + (isLiked ? 1 : 0);
+
+                        return (
+                          <div
+                            key={post.id}
+                            className="bg-panel rounded-lg border border-border-muted p-4"
+                          >
+                            <div className="flex items-start gap-3">
+                              <img
+                                src={post.authorAvatar}
+                                alt={post.author}
+                                className="h-11 w-11 rounded-full border border-border-muted object-cover"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <p className="text-sm font-semibold text-fg">{post.author}</p>
+                                  <span className="text-xs text-fg-muted">· {post.timestamp}</span>
+                                </div>
+                                <p className="text-sm text-fg-muted mt-1 leading-relaxed">
+                                  {post.content}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                className="p-1.5 hover:bg-panel-hover rounded-md text-fg-muted cursor-pointer"
+                              >
+                                <Octicon name="kebabHorizontal" className="h-4 w-4" />
+                              </button>
+                            </div>
+
+                            {post.media && (
+                              <div className="mt-4 relative">
+                                <div className="relative h-64 rounded-lg overflow-hidden border border-border-muted">
+                                  <img
+                                    src={post.media.image}
+                                    alt=""
+                                    className="h-full w-full object-cover"
+                                  />
+                                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-canvas-inset/85 border border-border-muted rounded-full text-xs text-fg">
+                                    {post.media.current} / {post.media.total}
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-panel/90 rounded-full shadow hover:bg-panel border border-border-muted cursor-pointer"
+                                >
+                                  <Octicon name="chevronLeft" className="h-4 w-4 text-fg" />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-panel/90 rounded-full shadow hover:bg-panel border border-border-muted cursor-pointer"
+                                >
+                                  <Octicon name="chevronRight" className="h-4 w-4 text-fg" />
+                                </button>
+                              </div>
+                            )}
+
+                            <div className="flex flex-wrap items-center gap-4 mt-4 pt-3 border-t border-border-muted">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setLikedPostIds((prev) =>
+                                    prev.includes(post.id)
+                                      ? prev.filter((id) => id !== post.id)
+                                      : [...prev, post.id]
+                                  )
+                                }
+                                className={cn(
+                                  "flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer",
+                                  isLiked ? "text-accent" : "text-fg-muted hover:text-accent"
+                                )}
+                              >
+                                <Octicon name="thumbsup" className="h-4 w-4" />
+                                Like
+                              </button>
+                              <button
+                                type="button"
+                                className="flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-accent transition-colors cursor-pointer"
+                              >
+                                <Octicon name="comment" className="h-4 w-4" />
+                                Comment
+                              </button>
+                              <button
+                                type="button"
+                                className="flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-accent transition-colors cursor-pointer"
+                              >
+                                <Octicon name="reply" className="h-4 w-4" />
+                                Share
+                              </button>
+                              <button
+                                type="button"
+                                className="flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-accent transition-colors cursor-pointer"
+                              >
+                                <Octicon name="send" className="h-4 w-4" />
+                                Send
+                              </button>
+                            </div>
+
+                            <div className="flex items-center justify-between mt-3 text-xs text-fg-muted">
+                              <span>
+                                <span className="font-semibold text-fg tabular-nums">
+                                  {displayLikes}
+                                </span>{" "}
+                                likes ·{" "}
+                                <span className="font-semibold text-fg tabular-nums">
+                                  {post.comments}
+                                </span>{" "}
+                                comments
+                              </span>
+                              <Link href="#" className="text-fg-muted hover:text-accent">
+                                {post.impressions} impressions
+                              </Link>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+
+                {activeTab === "experience" && (
+                  <div className="space-y-4">
+                    {user.experience.map((exp, index) => (
+                      <div
+                        key={index}
+                        className="bg-panel rounded-lg border border-border-muted p-5"
+                      >
+                        <div className="flex items-start gap-4">
+                          <div className="shrink-0 w-11 h-11 rounded-lg bg-accent-emphasis flex items-center justify-center">
+                            <Octicon name="briefcase" className="h-5 w-5 text-white" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-base font-semibold text-fg">{exp.role}</h3>
+                            <p className="text-sm text-accent font-medium">{exp.company}</p>
+                            <p className="text-xs text-fg-muted mt-0.5">{exp.period}</p>
+                            <p className="text-sm text-fg-muted mt-3 leading-relaxed">
+                              {exp.description}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {activeTab === "projects" && (
+                  <div className="space-y-4">
+                    {user.projects.map((project) => (
+                      <Link
+                        key={project.id}
+                        href={`/projects/${project.id}`}
+                        className="block bg-panel rounded-lg border border-border-muted p-5 hover:border-border-emphasis transition-colors cursor-pointer"
+                      >
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-base font-semibold text-fg truncate">
+                              {project.name}
+                            </h3>
+                            <p className="text-sm text-fg-muted mt-1 line-clamp-2">
+                              {project.description}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-fg-muted">
+                              <span className="flex items-center gap-1 tabular-nums">
+                                <Octicon name="star" className="h-4 w-4" />
+                                {project.stars.toLocaleString("en-US")}
+                              </span>
+                              <span className="flex items-center gap-1 tabular-nums">
+                                <Octicon name="repoForked" className="h-4 w-4" />
+                                {project.forks.toLocaleString("en-US")}
+                              </span>
+                              <Badge tone="accent" className="text-xs">
+                                {project.language}
+                              </Badge>
+                            </div>
+                          </div>
+                          <Octicon
+                            name="arrowLeft"
+                            className="h-5 w-5 text-fg-muted rotate-180 shrink-0"
+                          />
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+
+                {activeTab === "activity" && (
+                  <div className="space-y-3">
+                    {user.activity.map((item, index) => (
+                      <div
+                        key={index}
+                        className="bg-panel rounded-lg border border-border-muted p-4"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="shrink-0 mt-0.5">
+                            {item.type === "commit" && (
+                              <Octicon name="gitCommit" className="h-5 w-5 text-success-fg" />
+                            )}
+                            {item.type === "pr" && (
+                              <Octicon name="gitPullRequest" className="h-5 w-5 text-accent" />
+                            )}
+                            {item.type === "star" && (
+                              <Octicon name="star" className="h-5 w-5 text-attention" />
+                            )}
+                            {item.type === "fork" && (
+                              <Octicon name="repoForked" className="h-5 w-5 text-fg-muted" />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm text-fg">{item.message}</p>
+                            <p className="text-xs text-fg-muted mt-1">
+                              in {item.repo} · {item.time}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -367,36 +635,36 @@ export default function ProfilePage() {
           {/* Right Sidebar (~30%) */}
           <div className="space-y-4">
             {/* Language Card */}
-            <div className="bg-panel rounded-lg border p-4">
+            <div className="bg-panel rounded-lg border border-border-muted p-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-fg">Idioma do perfil</h3>
-                <button className="p-1 hover:bg-panel-hover rounded text-fg-muted">
+                <h3 className="text-sm font-semibold text-fg">Profile language</h3>
+                <button type="button" className="p-1 hover:bg-panel-hover rounded text-fg-muted cursor-pointer">
                   <Octicon name="pencil" className="h-4 w-4" />
                 </button>
               </div>
-              <p className="text-sm text-fg-muted mt-2">Português (Brasil)</p>
+              <p className="text-sm text-fg-muted mt-2">English</p>
             </div>
 
             {/* Public Profile URL Card */}
-            <div className="bg-panel rounded-lg border p-4">
+            <div className="bg-panel rounded-lg border border-border-muted p-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-fg">Perfil público e URL</h3>
-                <button className="p-1 hover:bg-panel-hover rounded text-fg-muted">
+                <h3 className="text-sm font-semibold text-fg">Public profile & URL</h3>
+                <button type="button" className="p-1 hover:bg-panel-hover rounded text-fg-muted cursor-pointer">
                   <Octicon name="pencil" className="h-4 w-4" />
                 </button>
               </div>
-              <div className="mt-2 p-2 rounded bg-canvas-inset">
+              <div className="mt-2 p-2 rounded border border-border-muted bg-canvas-inset">
                 <p className="text-xs text-fg-muted truncate">gitflow.dev/in/{user.username}</p>
               </div>
             </div>
 
             {/* People Also Viewed */}
-            <div className="bg-panel rounded-lg border p-4">
-              <h3 className="text-sm font-semibold text-fg mb-3">Quem seus visitantes também viram</h3>
+            <div className="bg-panel rounded-lg border border-border-muted p-4">
+              <h3 className="text-sm font-semibold text-fg mb-3">People also viewed</h3>
               <div className="space-y-3">
                 {suggestedConnections.slice(0, 2).map((person) => (
                   <div key={person.id} className="flex items-start gap-3">
-                    <img src={person.avatar} alt="" className="h-12 w-12 rounded-full" />
+                    <img src={person.avatar} alt="" className="h-12 w-12 rounded-full border border-border-muted object-cover" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-fg truncate">{person.name}</p>
                       <p className="text-xs text-fg-muted line-clamp-2">{person.headline}</p>
@@ -408,19 +676,19 @@ export default function ProfilePage() {
             </div>
 
             {/* People You May Know */}
-            <div className="bg-panel rounded-lg border p-4">
-              <h3 className="text-sm font-semibold text-fg mb-3">Pessoas que talvez você conheça</h3>
+            <div className="bg-panel rounded-lg border border-border-muted p-4">
+              <h3 className="text-sm font-semibold text-fg mb-3">People you may know</h3>
               <div className="space-y-4">
                 {suggestedConnections.map((person) => (
                   <div key={person.id} className="flex items-start gap-3">
-                    <img src={person.avatar} alt="" className="h-12 w-12 rounded-full" />
+                    <img src={person.avatar} alt="" className="h-12 w-12 rounded-full border border-border-muted object-cover" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-fg truncate">{person.name}</p>
                       <p className="text-xs text-fg-muted line-clamp-2">{person.headline}</p>
                       <span className="text-xs text-fg-subtle">{person.degree}</span>
                       <Button variant="secondary" className="mt-2 h-8 px-3 text-xs font-medium rounded-md w-full">
                         <Octicon name="plus" className="h-3 w-3 mr-1" />
-                        Conectar
+                        Connect
                       </Button>
                     </div>
                   </div>
@@ -429,17 +697,17 @@ export default function ProfilePage() {
             </div>
 
             {/* Pages You May Like */}
-            <div className="bg-panel rounded-lg border p-4">
-              <h3 className="text-sm font-semibold text-fg mb-3">Você talvez goste</h3>
+            <div className="bg-panel rounded-lg border border-border-muted p-4">
+              <h3 className="text-sm font-semibold text-fg mb-3">Pages you may like</h3>
               <div className="space-y-3">
                 {suggestedPages.map((page) => (
                   <div key={page.id} className="flex items-start gap-3">
-                    <img src={page.avatar} alt="" className="h-12 w-12 rounded-lg" />
+                    <img src={page.avatar} alt="" className="h-12 w-12 rounded-lg border border-border-muted object-cover" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-fg truncate">{page.name}</p>
-                      <p className="text-xs text-fg-subtle">{page.followers} seguidores</p>
+                      <p className="text-xs text-fg-subtle">{page.followers} followers</p>
                       <Button variant="secondary" className="mt-2 h-8 px-3 text-xs font-medium rounded-md w-full">
-                        Seguir
+                        Follow
                       </Button>
                     </div>
                   </div>
@@ -448,12 +716,12 @@ export default function ProfilePage() {
             </div>
 
             {/* Promotional Banner */}
-            <div className="bg-panel rounded-lg border overflow-hidden">
-              <div className="h-48 bg-gradient-to-br from-accent-emphasis to-accent flex items-center justify-center">
-                <div className="text-center text-white px-4">
-                  <Octicon name="briefcase" className="h-8 w-8 mx-auto mb-2" />
-                  <p className="text-sm font-semibold">Premium</p>
-                  <p className="text-xs mt-1 opacity-90">Destaque seu perfil hoje</p>
+            <div className="bg-panel rounded-lg border border-border-muted overflow-hidden">
+              <div className="relative h-48 bg-gradient-to-br from-accent-emphasis/25 via-done-emphasis/15 to-panel flex items-center justify-center">
+                <div className="text-center px-4">
+                  <Octicon name="briefcase" className="h-8 w-8 mx-auto mb-2 text-accent" />
+                  <p className="text-sm font-semibold text-fg">Premium</p>
+                  <p className="text-xs mt-1 text-fg-muted">Boost your profile today</p>
                 </div>
               </div>
             </div>

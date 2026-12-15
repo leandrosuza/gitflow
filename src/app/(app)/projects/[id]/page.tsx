@@ -30,50 +30,50 @@ const PROJECT_DATA = {
   name: "react-architecture",
   title: "react-architecture",
   subtitle: "Modular React 19 + Next.js application architecture with typed server actions and Primer design tokens",
-  description: `# Sobre o projeto
+  description: `# About the Project
 
-O react-architecture é um projeto que demonstra as melhores práticas para construir aplicações React escaláveis. Esta arquitetura modular foi desenvolvida para aproveitar ao máximo o React 19 e Next.js, com foco em type safety e performance.
+react-architecture demonstrates best practices for building scalable React applications. This modular architecture is engineered to take full advantage of React 19 and Next.js, focusing on type safety and performance.
 
-## Arquitetura & Decisões Técnicas
+## Architecture & Technical Decisions
 
-### Estrutura de Componentes
+### Component Structure
 
-A aplicação segue uma estrutura de componentes hierárquica:
+The application follows a hierarchical component layout:
 
-- **App Shell**: Contém o layout global e provedores de contexto
-- **Feature Modules**: Cada funcionalidade é um módulo independente
-- **Shared Components**: Componentes reutilizáveis em toda a aplicação
+- **App Shell**: Houses the global layout and context providers
+- **Feature Modules**: Each feature lives in a self-contained module
+- **Shared Components**: Reusable UI primitives across the application
 
 ### Server Actions
 
-Utilizamos server actions do Next.js para mutations de dados, proporcionando:
-- Type safety completo entre cliente e servidor
-- Redução de carga no cliente
-- Streaming de dados para melhor UX
+We use Next.js Server Actions for data mutations, providing:
+- End-to-end type safety between client and server
+- Reduced client-side JavaScript bundle overhead
+- Streaming updates for a responsive user experience
 
-## Como rodar
+## Getting Started
 
 \`\`\`bash
-# Clone o repositório
+# Clone the repository
 git clone https://github.com/dev/react-architecture.git
 
-# Instale as dependências
+# Install dependencies
 npm install
 
-# Rode em desenvolvimento
+# Run in development
 npm run dev
 
-# Build para produção
+# Build for production
 npm run build
 \`\`\`
 
-## Destaques
+## Highlights
 
-- ✅ React 19 com Server Components
-- ✅ TypeScript 5.3+ com strict mode
-- ✅ Tailwind CSS v4 com tokens customizados
-- ✅ Testes unitários com Vitest
-- ✅ CI/CD com GitHub Actions`,
+- ✅ React 19 with Server Components
+- ✅ TypeScript 5.3+ in strict mode
+- ✅ Tailwind CSS v4 with custom design tokens
+- ✅ Unit tests with Vitest
+- ✅ CI/CD with GitHub Actions`,
 
   language: "TypeScript",
   languageColor: "#3178c6",
@@ -139,7 +139,7 @@ const COMMENTS: Comment[] = [
     author: "Marcus Johnson",
     authorAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop",
     timestamp: "2 hours ago",
-    content: "Excelente arquitetura! Estou usando em um projeto pessoal e a organização de server actions está muito bem pensada.",
+    content: "Great architecture! I'm using it in a personal project and the server actions organization is really well thought out.",
     likes: 12,
   },
   {
@@ -147,18 +147,18 @@ const COMMENTS: Comment[] = [
     author: "Elena Rodriguez",
     authorAvatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop",
     timestamp: "5 hours ago",
-    content: "Seria interessante adicionar exemplos de testes com Vitest. Vou contribuir com isso!",
+    content: "It would be great to add Vitest testing examples. I'd love to contribute with a PR!",
     likes: 8,
   },
 ];
 
 const TOC_ITEMS = [
-  { id: "sobre", label: "Sobre o projeto" },
-  { id: "arquitetura", label: "Arquitetura & Decisões Técnicas" },
-  { id: "componentes", label: "Estrutura de Componentes" },
+  { id: "about", label: "About the Project" },
+  { id: "architecture", label: "Architecture & Technical Decisions" },
+  { id: "components", label: "Component Structure" },
   { id: "server-actions", label: "Server Actions" },
-  { id: "como-rodar", label: "Como rodar" },
-  { id: "destaques", label: "Destaques" },
+  { id: "getting-started", label: "Getting Started" },
+  { id: "highlights", label: "Highlights" },
 ];
 
 export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -211,7 +211,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                   {AUTHOR_DATA.bio}
                 </p>
                 <div className="flex items-center gap-4 text-xs mb-3" style={{ color: "#8B949E" }}>
-                  <span className="tabular-nums">{AUTHOR_DATA.followers.toLocaleString()} followers</span>
+                  <span className="tabular-nums">{AUTHOR_DATA.followers.toLocaleString("en-US")} followers</span>
                   <span className="tabular-nums">{AUTHOR_DATA.projects} projects</span>
                 </div>
                 <Button variant="secondary" className="w-full text-xs" style={{ backgroundColor: "#21262D", borderColor: "#30363D" }}>
@@ -303,11 +303,11 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                     style={!isStarred ? { backgroundColor: "#21262D", borderColor: "#30363D" } : {}}
                   >
                     <Octicon name="star" className="h-4 w-4" />
-                    <span className="tabular-nums">{PROJECT_DATA.stars.toLocaleString()}</span>
+                    <span className="tabular-nums">{PROJECT_DATA.stars.toLocaleString("en-US")}</span>
                   </Button>
                   <Button variant="secondary" className="gap-2" style={{ backgroundColor: "#21262D", borderColor: "#30363D" }}>
                     <Octicon name="repoForked" className="h-4 w-4" />
-                    <span className="tabular-nums">{PROJECT_DATA.forks.toLocaleString()}</span>
+                    <span className="tabular-nums">{PROJECT_DATA.forks.toLocaleString("en-US")}</span>
                   </Button>
                 </div>
                 <div className="flex items-center gap-2">
@@ -338,7 +338,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                     <textarea
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
-                      placeholder="Deixe um comentário ou feedback técnico..."
+                      placeholder="Leave a comment or technical feedback..."
                       className="w-full rounded-lg border p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#2F81F7]"
                       rows={3}
                       style={{ backgroundColor: "#0D1117", borderColor: "#30363D", color: "#C9D1D9" }}
@@ -402,12 +402,12 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                   >
                     <Octicon name="star" className="h-4 w-4" />
                     <span>Star</span>
-                    <span className="ml-auto tabular-nums">{PROJECT_DATA.stars.toLocaleString()}</span>
+                    <span className="ml-auto tabular-nums">{PROJECT_DATA.stars.toLocaleString("en-US")}</span>
                   </Button>
                   <Button variant="secondary" className="w-full justify-start gap-2" style={{ backgroundColor: "#21262D", borderColor: "#30363D" }}>
                     <Octicon name="repoForked" className="h-4 w-4" />
                     <span>Fork</span>
-                    <span className="ml-auto tabular-nums">{PROJECT_DATA.forks.toLocaleString()}</span>
+                    <span className="ml-auto tabular-nums">{PROJECT_DATA.forks.toLocaleString("en-US")}</span>
                   </Button>
                 </div>
               </div>

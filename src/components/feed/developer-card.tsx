@@ -161,10 +161,10 @@ export function DeveloperCard({
         <div className="mb-4">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-              XP: {xp.toLocaleString()}
+              XP: {xp.toLocaleString("en-US")}
             </span>
             <span className="text-xs text-fg-muted">
-              {xpProgress.current.toLocaleString()} / {xpProgress.max.toLocaleString()}
+              {xpProgress.current.toLocaleString("en-US")} / {xpProgress.max.toLocaleString("en-US")}
             </span>
           </div>
           <div className="h-2 w-full bg-border/50 rounded-full overflow-hidden">
@@ -179,17 +179,17 @@ export function DeveloperCard({
         <div className="mt-auto flex items-center gap-6 text-xs text-fg-muted">
           <span className="flex items-center gap-2">
             <Octicon name="star" className="h-4 w-4 text-fg-muted" />
-            <span className="font-semibold text-fg">{followers.toLocaleString()}</span>
+            <span className="font-semibold text-fg">{followers.toLocaleString("en-US")}</span>
             <span>followers</span>
           </span>
           <span className="flex items-center gap-2">
             <Octicon name="heart" className="h-4 w-4 text-fg-muted" />
-            <span className="font-semibold text-fg">{following.toLocaleString()}</span>
+            <span className="font-semibold text-fg">{following.toLocaleString("en-US")}</span>
             <span>following</span>
           </span>
           <span className="flex items-center gap-2">
             <Octicon name="repo" className="h-4 w-4 text-fg-muted" />
-            <span className="font-semibold text-fg">{repositories.toLocaleString()}</span>
+            <span className="font-semibold text-fg">{repositories.toLocaleString("en-US")}</span>
             <span>repos</span>
           </span>
         </div>

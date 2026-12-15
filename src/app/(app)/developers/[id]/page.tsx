@@ -182,7 +182,7 @@ export default function DeveloperProfilePage({ params }: DeveloperProfilePagePro
                       {developer.level}
                     </Badge>
                     <Badge tone="default" className="text-xs">
-                      {developer.xp.toLocaleString()} XP
+                      {developer.xp.toLocaleString("en-US")} XP
                     </Badge>
                   </div>
 
@@ -190,12 +190,12 @@ export default function DeveloperProfilePage({ params }: DeveloperProfilePagePro
                   <div className="flex items-center gap-6 mt-4 pt-4 border-t border-border-muted">
                     <span className="flex items-center gap-2 text-sm">
                       <Octicon name="people" className="h-4 w-4 text-fg-muted" />
-                      <span className="font-semibold text-fg">{developer.followers.toLocaleString()}</span>
+                      <span className="font-semibold text-fg">{developer.followers.toLocaleString("en-US")}</span>
                       <span className="text-fg-muted">followers</span>
                     </span>
                     <span className="flex items-center gap-2 text-sm">
                       <Octicon name="heart" className="h-4 w-4 text-fg-muted" />
-                      <span className="font-semibold text-fg">{developer.following.toLocaleString()}</span>
+                      <span className="font-semibold text-fg">{developer.following.toLocaleString("en-US")}</span>
                       <span className="text-fg-muted">following</span>
                     </span>
                     <span className="flex items-center gap-2 text-sm">
@@ -267,15 +267,15 @@ export default function DeveloperProfilePage({ params }: DeveloperProfilePagePro
                       <Text variant="caption" className="text-fg-muted">Repositories</Text>
                     </div>
                     <div className="text-center p-4 rounded-lg bg-panel-hover">
-                      <div className="text-2xl font-bold text-accent">{developer.followers.toLocaleString()}</div>
+                      <div className="text-2xl font-bold text-accent">{developer.followers.toLocaleString("en-US")}</div>
                       <Text variant="caption" className="text-fg-muted">Followers</Text>
                     </div>
                     <div className="text-center p-4 rounded-lg bg-panel-hover">
-                      <div className="text-2xl font-bold text-accent">{developer.following.toLocaleString()}</div>
+                      <div className="text-2xl font-bold text-accent">{developer.following.toLocaleString("en-US")}</div>
                       <Text variant="caption" className="text-fg-muted">Following</Text>
                     </div>
                     <div className="text-center p-4 rounded-lg bg-panel-hover">
-                      <div className="text-2xl font-bold text-accent">{developer.xp.toLocaleString()}</div>
+                      <div className="text-2xl font-bold text-accent">{developer.xp.toLocaleString("en-US")}</div>
                       <Text variant="caption" className="text-fg-muted">Total XP</Text>
                     </div>
                   </div>
@@ -326,11 +326,11 @@ export default function DeveloperProfilePage({ params }: DeveloperProfilePagePro
                         <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-fg-muted">
                           <span className="flex items-center gap-1">
                             <Octicon name="star" className="h-4 w-4" />
-                            {project.stars.toLocaleString()}
+                            {project.stars.toLocaleString("en-US")}
                           </span>
                           <span className="flex items-center gap-1">
                             <Octicon name="repoForked" className="h-4 w-4" />
-                            {project.forks.toLocaleString()}
+                            {project.forks.toLocaleString("en-US")}
                           </span>
                           <Badge tone="accent" className="text-xs">
                             {project.language}

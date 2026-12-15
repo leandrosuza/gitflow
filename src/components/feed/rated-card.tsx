@@ -43,7 +43,7 @@ export function RatedCard({
   return (
     <div
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-xl border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
+        "group relative flex w-full flex-col overflow-hidden rounded-xl border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
         "hover:border-border-emphasis",
         "min-h-[320px]",
         className,
@@ -52,7 +52,7 @@ export function RatedCard({
       {/* Cover */}
       <CardCover
         image={image}
-        className="aspect-[16/9]"
+        className="w-full shrink-0 aspect-[16/9]"
         overlayClassName="bg-gradient-to-t from-panel/70 to-transparent"
       />
 

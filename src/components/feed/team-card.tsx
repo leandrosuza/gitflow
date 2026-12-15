@@ -131,12 +131,12 @@ export function TeamCard({
         <div className="flex items-center gap-6 text-xs text-fg-muted mb-4">
           <span className="flex items-center gap-2">
             <Octicon name="people" className="h-4 w-4 text-fg-muted" />
-            <span className="font-semibold text-fg">{members.toLocaleString()}</span>
+            <span className="font-semibold text-fg">{members.toLocaleString("en-US")}</span>
             <span>members</span>
           </span>
           <span className="flex items-center gap-2">
             <Octicon name="repo" className="h-4 w-4 text-fg-muted" />
-            <span className="font-semibold text-fg">{projects.toLocaleString()}</span>
+            <span className="font-semibold text-fg">{projects.toLocaleString("en-US")}</span>
             <span>projects</span>
           </span>
         </div>

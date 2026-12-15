@@ -24,7 +24,7 @@ export function DiscoveryCard({
   return (
     <div
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-2xl border border-border/50 bg-panel transition-colors duration-300",
+        "group relative flex w-full flex-col overflow-hidden rounded-2xl border border-border/50 bg-panel transition-colors duration-300",
         "hover:border-border-emphasis",
         "min-h-[300px]",
         className,
@@ -33,7 +33,7 @@ export function DiscoveryCard({
       {/* Image */}
       <CardCover
         image={image}
-        className="aspect-[4/3]"
+        className="w-full shrink-0 aspect-[4/3]"
         overlayClassName="bg-gradient-to-t from-panel via-panel/50 to-transparent"
       />
 
