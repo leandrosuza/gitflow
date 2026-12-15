@@ -23,15 +23,20 @@ export function InfiniteScrollSentinel({
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const timerRef = useRef<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const onLoadMoreRef = useRef(onLoadMore);
+
+  useEffect(() => {
+    onLoadMoreRef.current = onLoadMore;
+  }, [onLoadMore]);
 
   const triggerLoadMore = useCallback(() => {
     if (!hasMore || isLoading) return;
     setIsLoading(true);
     timerRef.current = window.setTimeout(() => {
-      onLoadMore();
+      onLoadMoreRef.current();
       setIsLoading(false);
     }, 320);
-  }, [hasMore, isLoading, onLoadMore]);
+  }, [hasMore, isLoading]);
 
   useEffect(() => {
     return () => {
@@ -55,7 +60,7 @@ export function InfiniteScrollSentinel({
       },
       {
         root: null,
-        rootMargin: "120px",
+        rootMargin: "200px",
         threshold: 0.05,
       }
     );

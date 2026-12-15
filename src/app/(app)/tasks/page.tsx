@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { PageBanner } from "@/components/layout/page-banner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import {
   SearchInput,
 } from "@/components/ui/filter-bar";
 import { Octicon } from "@/components/ui/octicon";
+import { InfiniteScrollSentinel } from "@/components/ui/infinite-scroll-sentinel";
 import Link from "next/link";
 
 type TaskStatus = "available" | "in_progress" | "completed";
@@ -152,6 +153,23 @@ const PRIORITY_FILTERS = [
 
 export default function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>(mockTasks);
+  const batchRef = useRef(1);
+  const [hasMore, setHasMore] = useState(true);
+  const MAX_BATCHES = 4;
+
+  const handleLoadMore = useCallback(() => {
+    batchRef.current += 1;
+    const nextBatch = batchRef.current;
+    if (nextBatch >= MAX_BATCHES) setHasMore(false);
+    setTasks((curr) => [
+      ...curr,
+      ...mockTasks.map((t, idx) => ({
+        ...t,
+        id: `${t.id}-batch-${nextBatch}-${idx}`,
+      })),
+    ]);
+  }, []);
+
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<StatusFilter>("all");
@@ -275,6 +293,7 @@ export default function TasksPage() {
             <p className="text-fg-muted">No tasks found matching the current filters.</p>
           </div>
         ) : (
+          <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filteredTasks.map((task) => (
               <Link key={task.id} href={`/tasks/${task.id}`}>
@@ -330,6 +349,16 @@ export default function TasksPage() {
               </Link>
             ))}
           </div>
+
+          {filteredTasks.length > 0 && (
+            <InfiniteScrollSentinel
+              onLoadMore={handleLoadMore}
+              hasMore={hasMore}
+              totalLoaded={filteredTasks.length}
+              itemLabel="tasks"
+            />
+          )}
+        </>
         )}
       </div>
 

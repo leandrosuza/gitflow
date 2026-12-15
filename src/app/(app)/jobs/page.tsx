@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageBanner } from "@/components/layout/page-banner";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { InfiniteScrollSentinel } from "@/components/ui/infinite-scroll-sentinel";
 import {
   ClearFiltersButton,
   FilterBar,
@@ -156,6 +157,24 @@ function JobCard({ job }: { job: Job }) {
 }
 
 export default function JobsPage() {
+  const [jobsList, setJobsList] = useState<Job[]>(JOBS);
+  const batchRef = useRef(1);
+  const [hasMore, setHasMore] = useState(true);
+  const MAX_BATCHES = 4;
+
+  const handleLoadMore = useCallback(() => {
+    batchRef.current += 1;
+    const nextBatch = batchRef.current;
+    if (nextBatch >= MAX_BATCHES) setHasMore(false);
+    setJobsList((curr) => [
+      ...curr,
+      ...JOBS.map((j, idx) => ({
+        ...j,
+        id: `${j.id}-batch-${nextBatch}-${idx}`,
+      })),
+    ]);
+  }, []);
+
   const [query, setQuery] = useState("");
   const [workType, setWorkType] = useState<WorkTypeFilter>("All");
   const [type, setType] = useState<TypeFilter>("All");
@@ -166,7 +185,7 @@ export default function JobsPage() {
 
   const filteredJobs = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return JOBS.filter((job) => {
+    return jobsList.filter((job) => {
       const matchesQuery =
         !q ||
         job.title.toLowerCase().includes(q) ||
@@ -185,7 +204,7 @@ export default function JobsPage() {
         (seniority === "All" || job.seniority === seniority)
       );
     });
-  }, [query, workType, type, seniority, view, savedIds, appliedIds]);
+  }, [jobsList, query, workType, type, seniority, view, savedIds, appliedIds]);
 
   return (
     <div>
@@ -283,11 +302,22 @@ export default function JobsPage() {
             </Button>
           </Card>
         ) : (
+          <>
           <div className="grid gap-5 md:grid-cols-2">
             {filteredJobs.map((job) => (
               <JobCard key={job.id} job={job} />
             ))}
           </div>
+
+          {filteredJobs.length > 0 && (
+            <InfiniteScrollSentinel
+              onLoadMore={handleLoadMore}
+              hasMore={hasMore}
+              totalLoaded={filteredJobs.length}
+              itemLabel="jobs"
+            />
+          )}
+          </>
         )}
       </div>
     </div>

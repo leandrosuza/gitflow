@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { PageBanner } from "@/components/layout/page-banner";
 import { Octicon } from "@/components/ui/octicon";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import {
   SearchInput,
 } from "@/components/ui/filter-bar";
 import { TeamCard } from "@/components/feed/team-card";
+import { InfiniteScrollSentinel } from "@/components/ui/infinite-scroll-sentinel";
 
 interface Team {
   id: string;
@@ -123,6 +124,24 @@ const MEMBER_FILTERS = [
 
 export default function TeamsPage() {
   const [teams, setTeams] = useState<Team[]>(INITIAL_TEAMS);
+  const batchRef = useRef(1);
+  const [hasMore, setHasMore] = useState(true);
+  const MAX_BATCHES = 4;
+
+  const handleLoadMore = useCallback(() => {
+    batchRef.current += 1;
+    const nextBatch = batchRef.current;
+    if (nextBatch >= MAX_BATCHES) setHasMore(false);
+    setTeams((curr) => [
+      ...curr,
+      ...INITIAL_TEAMS.map((t, idx) => ({
+        ...t,
+        id: `${t.id}-batch-${nextBatch}-${idx}`,
+        slug: t.slug,
+      })),
+    ]);
+  }, []);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [memberFilter, setMemberFilter] = useState<MemberFilter>("all");
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -333,6 +352,7 @@ export default function TeamsPage() {
             )}
           </div>
         ) : (
+          <>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {filteredTeams.map((team) => (
               <div key={team.id}>
@@ -353,6 +373,16 @@ export default function TeamsPage() {
               </div>
             ))}
           </div>
+
+          {filteredTeams.length > 0 && (
+            <InfiniteScrollSentinel
+              onLoadMore={handleLoadMore}
+              hasMore={hasMore}
+              totalLoaded={filteredTeams.length}
+              itemLabel="teams"
+            />
+          )}
+          </>
         )}
       </div>
     </div>

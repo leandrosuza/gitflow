@@ -9,8 +9,9 @@ import {
   SearchInput,
 } from "@/components/ui/filter-bar";
 import { Heading } from "@/components/ui/text";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
+import { InfiniteScrollSentinel } from "@/components/ui/infinite-scroll-sentinel";
 
 import { getLevelFromXP } from "@/lib/levels";
 
@@ -192,11 +193,32 @@ type ShowFilter = (typeof SHOW_FILTERS)[number];
 type LevelFilter = (typeof LEVEL_FILTERS)[number];
 
 export default function DevelopersPage() {
+  const [developerList, setDeveloperList] = useState(developers);
+  const [hasMore, setHasMore] = useState(true);
+  const batchRef = useRef(1);
+  const MAX_BATCHES = 4;
+
+  const handleLoadMore = useCallback(() => {
+    batchRef.current += 1;
+    const nextBatch = batchRef.current;
+    if (nextBatch >= MAX_BATCHES) {
+      setHasMore(false);
+    }
+    setDeveloperList((curr) => [
+      ...curr,
+      ...developers.map((dev, idx) => ({
+        ...dev,
+        id: `${dev.id}-batch-${nextBatch}-${idx}`,
+        username: dev.username,
+      })),
+    ]);
+  }, []);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [showFilter, setShowFilter] = useState<ShowFilter>("all");
   const [levelFilter, setLevelFilter] = useState<LevelFilter>("All");
 
-  const filteredDevelopers = developers.filter((developer) => {
+  const filteredDevelopers = developerList.filter((developer) => {
     const matchesSearch =
       searchQuery === "" ||
       developer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -253,15 +275,24 @@ export default function DevelopersPage() {
 
         {/* Developers Grid */}
         {filteredDevelopers.length > 0 ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredDevelopers.map((developer) => (
-              <Link key={developer.id} href={`/profile?developer=${developer.id}&from=developers`}>
-                <div className="h-full">
-                  <DeveloperCard {...developer} />
-                </div>
-              </Link>
-            ))}
-          </div>
+          <>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredDevelopers.map((developer) => (
+                <Link key={developer.id} href={`/profile?developer=${developer.username}&from=developers`}>
+                  <div className="h-full">
+                    <DeveloperCard {...developer} />
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            <InfiniteScrollSentinel
+              onLoadMore={handleLoadMore}
+              hasMore={hasMore}
+              totalLoaded={filteredDevelopers.length}
+              itemLabel="developers"
+            />
+          </>
         ) : (
           <div className="text-center py-12">
             <p className="text-fg-muted text-sm uppercase tracking-wider">

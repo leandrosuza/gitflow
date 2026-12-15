@@ -1,10 +1,10 @@
-import { ProfileTemplate } from "@/components/profile/profile-template";
+import { ProfileTemplate, type UserProfile } from "@/components/profile/profile-template";
 import { use } from "react";
 
 export const instant = false;
 
 // Mock data - in a real app this would be fetched based on params.id
-const MOCK_USERS: Record<string, any> = {
+const MOCK_USERS: Record<string, UserProfile> = {
   "1": {
     id: "1",
     name: "Sarah Chen",

@@ -107,34 +107,6 @@ const recentProjects = [
     issues: 19,
     pullRequests: 8,
   },
-  {
-    id: "pub-9",
-    title: "ecommerce-core",
-    description: "Full-featured e-commerce platform with Stripe integration",
-    language: "TypeScript",
-    stars: 856,
-    forks: 123,
-    issues: 12,
-    pullRequests: 5,
-    visibility: "private" as const,
-    price: 49.99,
-    image:
-      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=640&h=360&fit=crop",
-  },
-  {
-    id: "pub-10",
-    title: "fintech-api",
-    description: "Secure financial API with OAuth2 and audit logging",
-    language: "Python",
-    stars: 1245,
-    forks: 187,
-    issues: 8,
-    pullRequests: 3,
-    visibility: "private" as const,
-    price: 79.99,
-    image:
-      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=640&h=360&fit=crop",
-  },
 ];
 
 const shorts = [
