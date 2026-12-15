@@ -3,34 +3,42 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
-export function PageTransition({ children }: { children: React.ReactNode }) {
+import { cn } from "@/lib/utils";
+
+export function PageTransition({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   const pathname = usePathname();
-  const [isAnimating, setIsAnimating] = useState(true);
-  const [isFirstLoad, setIsFirstLoad] = useState(true);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  const [phase, setPhase] = useState<"initial" | "route" | "idle">("initial");
+
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setPhase("route");
+  }
 
   useEffect(() => {
-    if (isFirstLoad) {
-      setIsFirstLoad(false);
-      const timer = setTimeout(() => setIsAnimating(false), 500);
-      return () => clearTimeout(timer);
-    } else {
-      setIsAnimating(true);
-      const timer = setTimeout(() => setIsAnimating(false), 300);
-      return () => clearTimeout(timer);
-    }
-  }, [pathname, isFirstLoad]);
+    if (phase === "idle") return;
+    const delay = phase === "initial" ? 50 : 20;
+    const timer = setTimeout(() => setPhase("idle"), delay);
+    return () => clearTimeout(timer);
+  }, [pathname, phase]);
 
   return (
     <div
-      className={`transition-all duration-500 ease-out ${
-        isFirstLoad
-          ? isAnimating
-            ? "opacity-0 translate-y-4"
-            : "opacity-100 translate-y-0"
-          : isAnimating
-          ? "opacity-0 translate-y-2"
-          : "opacity-100 translate-y-0"
-      }`}
+      className={cn(
+        "transition-all duration-500 ease-out",
+        phase === "initial"
+          ? "translate-y-4 opacity-0"
+          : phase === "route"
+            ? "translate-y-2 opacity-0"
+            : "translate-y-0 opacity-100",
+        className,
+      )}
     >
       {children}
     </div>

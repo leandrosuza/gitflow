@@ -34,14 +34,20 @@ export default function NotificationsSettingsPage() {
     setTimeout(() => setSaved(false), 3000);
   };
 
-  const toggleNotification = (category: keyof typeof notifications, key: string) => {
-    setNotifications(prev => ({
-      ...prev,
-      [category]: {
-        ...prev[category],
-        [key]: !prev[category][key as keyof typeof prev[category]],
-      },
-    }));
+  const toggleNotification = <C extends keyof typeof notifications>(
+    category: C,
+    key: string,
+  ) => {
+    setNotifications((prev) => {
+      const section = prev[category] as Record<string, boolean>;
+      return {
+        ...prev,
+        [category]: {
+          ...section,
+          [key]: !section[key],
+        },
+      };
+    });
   };
 
   return (

@@ -36,7 +36,7 @@ export default function Home() {
 
       {/* Single centered section */}
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
-        <PageTransition>
+        <PageTransition className="flex flex-col items-center">
           <Text variant="subtle" className="font-semibold tracking-[0.3em] text-accent">
             GitHub API · Open workflow
           </Text>
@@ -49,7 +49,7 @@ export default function Home() {
             Repositories, issues, pull requests and projects — unified in one
             calm workspace. Connect GitHub and start shipping in minutes.
           </Text>
-          <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row">
+          <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <ButtonLink href="/register" size="lg" className={ctaButtonClass}>
               Get started
             </ButtonLink>

@@ -105,7 +105,7 @@ export default function SecuritySettingsPage() {
             ))}
           </div>
           <p className="mt-3 text-xs text-fg-muted">
-            Revoke any sessions you don't recognize to protect your account.
+            Revoke any sessions you don&apos;t recognize to protect your account.
           </p>
         </div>
 

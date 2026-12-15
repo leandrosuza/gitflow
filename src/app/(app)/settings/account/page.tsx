@@ -60,7 +60,7 @@ export default function AccountSettingsPage() {
             </div>
 
             <p className="text-xs text-fg-muted">
-              We'll send account notifications to this email address.
+              We&apos;ll send account notifications to this email address.
             </p>
           </div>
         </div>
