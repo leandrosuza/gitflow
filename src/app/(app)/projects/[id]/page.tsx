@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, use } from "react";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -114,7 +114,8 @@ const PROJECT_ACTIVITIES: ProjectActivity[] = [
   },
 ];
 
-export default function ProjectDetailPage({ params }: { params: { id: string } }) {
+export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const [isStarred, setIsStarred] = useState(false);
   const pathname = usePathname();
 
@@ -140,7 +141,7 @@ export default function ProjectDetailPage({ params }: { params: { id: string } }
   return (
     <div className="flex min-h-screen">
       {/* Sidebar Lateral Fixa - Similar ao LinkedIn */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-border-muted bg-panel p-4 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-border-muted bg-panel p-4 fixed left-0 top-0 h-screen overflow-y-auto z-30">
         <nav className="space-y-1">
           {NAV_ITEMS.map((item) => {
             const active = pathname.startsWith(item.href);
@@ -175,10 +176,10 @@ export default function ProjectDetailPage({ params }: { params: { id: string } }
           </h3>
           <nav className="space-y-1">
             <Link
-              href={`/projects/${params.id}`}
+              href={`/projects/${id}`}
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                pathname === `/projects/${params.id}`
+                pathname === `/projects/${id}`
                   ? "bg-accent/10 text-accent"
                   : "text-fg-muted hover:bg-panel-hover hover:text-fg"
               )}
@@ -187,28 +188,28 @@ export default function ProjectDetailPage({ params }: { params: { id: string } }
               Overview
             </Link>
             <Link
-              href={`/projects/${params.id}/issues`}
+              href={`/projects/${id}/issues`}
               className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-fg-muted hover:bg-panel-hover hover:text-fg transition-colors"
             >
               <Octicon name="issueOpened" className="h-5 w-5" />
               Issues
             </Link>
             <Link
-              href={`/projects/${params.id}/pull-requests`}
+              href={`/projects/${id}/pull-requests`}
               className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-fg-muted hover:bg-panel-hover hover:text-fg transition-colors"
             >
               <Octicon name="gitPullRequest" className="h-5 w-5" />
               Pull Requests
             </Link>
             <Link
-              href={`/projects/${params.id}/contributors`}
+              href={`/projects/${id}/contributors`}
               className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-fg-muted hover:bg-panel-hover hover:text-fg transition-colors"
             >
               <Octicon name="people" className="h-5 w-5" />
               Contributors
             </Link>
             <Link
-              href={`/projects/${params.id}/settings`}
+              href={`/projects/${id}/settings`}
               className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-fg-muted hover:bg-panel-hover hover:text-fg transition-colors"
             >
               <Octicon name="gear" className="h-5 w-5" />
@@ -219,7 +220,7 @@ export default function ProjectDetailPage({ params }: { params: { id: string } }
       </aside>
 
       {/* Área de Conteúdo Principal */}
-      <main className="flex-1 min-w-0">
+      <main className="flex-1 min-w-0 lg:ml-64">
         {/* Cover Image */}
         <div className="relative h-64 md:h-80 w-full overflow-hidden">
           <div

@@ -60,8 +60,8 @@ export function UserMenu() {
   };
 
   return (
-    <div ref={ref} className="relative">
-      {/* Square, borderless trigger button */}
+    <div ref={ref} className="relative flex items-center gap-1">
+      {/* Avatar Link */}
       <Link
         href="/profile"
         className={cn(
@@ -105,7 +105,7 @@ export function UserMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-3 w-60 overflow-hidden rounded-lg border border-border-muted bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
+          className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-lg border border-border-muted bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
         >
           <div className="px-3.5 py-3">
             <p className="truncate text-sm font-semibold text-fg">

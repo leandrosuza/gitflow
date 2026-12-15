@@ -10,6 +10,7 @@ import { Carousel, CarouselItem } from "@/components/ui/carousel";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useRef, useState } from "react";
+import Link from "next/link";
 import shortKubernetesImg from "@/assets/images/short_kubernetes_deploy_1797319205472.jpg";
 import shortRustImg from "@/assets/images/short_rust_cli_speed_1797319205826.jpg";
 import discoveryEdgeImg from "@/assets/images/discovery_edge_profiler_1797319206254.jpg";
@@ -17,6 +18,7 @@ import discoveryWasmImg from "@/assets/images/discovery_wasm_playground_17973192
 
 const recentProjects = [
   {
+    id: "pub-1",
     title: "react-architecture",
     description: "Modern React application architecture with best practices",
     language: "TypeScript",
@@ -28,6 +30,7 @@ const recentProjects = [
       "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=640&h=360&fit=crop",
   },
   {
+    id: "pub-2",
     title: "ai-toolkit",
     description: "Collection of AI/ML utilities and helpers",
     language: "Python",
@@ -39,6 +42,7 @@ const recentProjects = [
       "https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=640&h=360&fit=crop",
   },
   {
+    id: "pub-3",
     title: "design-system",
     description: "Comprehensive UI component library",
     language: "CSS",
@@ -48,6 +52,7 @@ const recentProjects = [
     pullRequests: 11,
   },
   {
+    id: "pub-4",
     title: "microservices-patterns",
     description: "Microservices architecture patterns and examples",
     language: "Go",
@@ -57,6 +62,7 @@ const recentProjects = [
     pullRequests: 9,
   },
   {
+    id: "pub-5",
     title: "web-security-guide",
     description: "Essential web security practices and tools",
     language: "JavaScript",
@@ -66,6 +72,7 @@ const recentProjects = [
     pullRequests: 5,
   },
   {
+    id: "pub-6",
     title: "cloud-native-apps",
     description: "Building cloud-native applications with Kubernetes",
     language: "TypeScript",
@@ -75,6 +82,7 @@ const recentProjects = [
     pullRequests: 2,
   },
   {
+    id: "pub-7",
     title: "rust-cli-starter",
     description: "Fast cross-platform CLI starter kit with Clap and Tokio",
     language: "Rust",
@@ -84,6 +92,7 @@ const recentProjects = [
     pullRequests: 6,
   },
   {
+    id: "pub-8",
     title: "graphql-federation",
     description: "Scalable federated GraphQL gateway and subgraph templates",
     language: "TypeScript",
@@ -361,7 +370,11 @@ export default function FeedPage() {
   const renderCard = (item: FeedItem) => {
     switch (item.type) {
       case "project":
-        return <ProjectCard {...item} className="h-full" />;
+        return (
+          <Link href={`/projects/${item.id}`}>
+            <ProjectCard {...item} className="h-full" />
+          </Link>
+        );
       case "short":
         return <ShortCard {...item} variant="vertical" />;
       case "resource":
@@ -501,11 +514,13 @@ export default function FeedPage() {
               <Carousel gap="gap-6">
                 {filteredProjects.map((project) => (
                   <CarouselItem
-                    key={project.title}
+                    key={project.id}
                     minWidth="min-w-0"
                     className={CAROUSEL_ITEM}
                   >
-                    <ProjectCard {...project} />
+                    <Link href={`/projects/${project.id}`}>
+                      <ProjectCard {...project} />
+                    </Link>
                   </CarouselItem>
                 ))}
               </Carousel>
