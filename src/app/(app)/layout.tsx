@@ -1,4 +1,5 @@
 import { Navbar } from "@/components/layout/navbar";
+import { MessagesDock } from "@/components/layout/messages-dock";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
@@ -16,6 +17,7 @@ export default async function AppLayout({
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <main className="mx-auto w-full max-w-7xl flex-1 p-6">{children}</main>
+      <MessagesDock />
     </div>
   );
 }

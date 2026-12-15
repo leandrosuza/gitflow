@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { NavLinks } from "@/components/layout/nav-links";
+import { NotificationMenu } from "@/components/layout/notification-menu";
 import { UserMenu } from "@/components/layout/user-menu";
 
 export function Navbar() {
@@ -16,7 +17,10 @@ export function Navbar() {
           <NavLinks />
         </div>
 
-        <UserMenu />
+        <div className="flex items-center gap-1.5">
+          <NotificationMenu />
+          <UserMenu />
+        </div>
       </div>
     </header>
   );
