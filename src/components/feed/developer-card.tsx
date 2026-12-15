@@ -72,7 +72,9 @@ export function DeveloperCard({
   const level = getLevelFromXP(xp);
   const xpProgress = getXPProgress(xp);
 
-  const handleFollowToggle = () => {
+  const handleFollowToggle = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     setIsFollowing(!isFollowing);
   };
 
@@ -81,6 +83,7 @@ export function DeveloperCard({
       className={cn(
         "group relative flex flex-col overflow-hidden rounded-xl border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
         "hover:border-border-emphasis",
+        "min-h-[360px]",
         className,
       )}
     >

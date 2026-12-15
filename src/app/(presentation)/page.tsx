@@ -2,6 +2,7 @@ import { Starfield } from "@/components/auth/starfield";
 import { ButtonLink } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { Logo } from "@/components/ui/logo";
+import { PageTransition } from "@/components/layout/page-transition";
 
 const gradientStyle = {
   background:
@@ -35,29 +36,31 @@ export default function Home() {
 
       {/* Single centered section */}
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
-        <Text variant="subtle" className="font-semibold tracking-[0.3em] text-accent">
-          GitHub API · Open workflow
-        </Text>
-        <h1 className="mt-6 max-w-3xl text-5xl font-extrabold uppercase leading-[1.05] tracking-tight sm:text-6xl">
-          Your code,
-          <br />
-          <span className="text-accent">beautifully</span> in flow
-        </h1>
-        <Text variant="body" className="mt-6 max-w-xl text-base leading-relaxed">
-          Repositories, issues, pull requests and projects — unified in one
-          calm workspace. Connect GitHub and start shipping in minutes.
-        </Text>
-        <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row">
-          <ButtonLink href="/register" size="lg" className={ctaButtonClass}>
-            Get started
-          </ButtonLink>
-          <ButtonLink href="/login" variant="secondary" size="lg" className={secondaryButtonClass}>
-            Sign in
-          </ButtonLink>
-        </div>
-        <Text variant="caption" className="mt-8">
-          Free forever · No credit card · 2-minute setup
-        </Text>
+        <PageTransition>
+          <Text variant="subtle" className="font-semibold tracking-[0.3em] text-accent">
+            GitHub API · Open workflow
+          </Text>
+          <h1 className="mt-6 max-w-3xl text-5xl font-extrabold uppercase leading-[1.05] tracking-tight sm:text-6xl">
+            Your code,
+            <br />
+            <span className="text-accent">beautifully</span> in flow
+          </h1>
+          <Text variant="body" className="mt-6 max-w-xl text-base leading-relaxed">
+            Repositories, issues, pull requests and projects — unified in one
+            calm workspace. Connect GitHub and start shipping in minutes.
+          </Text>
+          <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row">
+            <ButtonLink href="/register" size="lg" className={ctaButtonClass}>
+              Get started
+            </ButtonLink>
+            <ButtonLink href="/login" variant="secondary" size="lg" className={secondaryButtonClass}>
+              Sign in
+            </ButtonLink>
+          </div>
+          <Text variant="caption" className="mt-8">
+            Free forever · No credit card · 2-minute setup
+          </Text>
+        </PageTransition>
       </main>
     </div>
   );

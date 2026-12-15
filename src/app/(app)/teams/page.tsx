@@ -331,8 +331,8 @@ export default function TeamsPage() {
         ) : (
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {filteredTeams.map((team) => (
-              <TeamCard
-                key={team.id}
+              <div key={team.id}>
+                <TeamCard
                 id={team.id}
                 name={team.name}
                 slug={team.slug}
@@ -346,6 +346,7 @@ export default function TeamsPage() {
                 isMember={team.isMember}
                 onJoinToggle={(e) => handleJoinToggle(team.id, e)}
               />
+              </div>
             ))}
           </div>
         )}

@@ -275,9 +275,9 @@ const discoveries = [
 
 // Carousel items sized so ~4 columns are visible with the next one peeking (lg+)
 // Standard gap across all sections: gap-6 (1.5rem)
-const CAROUSEL_ITEM = "w-[80vw] sm:w-[48vw] lg:w-[calc(25%-1.125rem)]";
+const CAROUSEL_ITEM = "w-[80vw] sm:w-[48vw] lg:w-[calc(25%-1.125rem)] h-[340px]";
 // Shorts carousel items - sized for crisp 9:16 vertical cards
-const CAROUSEL_ITEM_SHORTS = "w-[56vw] sm:w-[32vw] md:w-[23vw] lg:w-[calc(20%-1.2rem)]";
+const CAROUSEL_ITEM_SHORTS = "w-[56vw] sm:w-[32vw] md:w-[23vw] lg:w-[calc(20%-1.2rem)] h-[480px]";
 
 type FeedItem =
   | ({ type: "project" } & (typeof recentProjects)[number])
@@ -456,7 +456,7 @@ export default function FeedPage() {
               )}
             >
               {paginatedData.map((item, index) => (
-                <div key={`${item.type}-${index}`} className="h-full">
+                <div key={`${item.type}-${index}`}>
                   {renderCard(item)}
                 </div>
               ))}
@@ -505,7 +505,7 @@ export default function FeedPage() {
                     minWidth="min-w-0"
                     className={CAROUSEL_ITEM}
                   >
-                    <ProjectCard {...project} className="h-full" />
+                    <ProjectCard {...project} />
                   </CarouselItem>
                 ))}
               </Carousel>
@@ -559,7 +559,7 @@ export default function FeedPage() {
                     minWidth="min-w-0"
                     className={CAROUSEL_ITEM}
                   >
-                    <RatedCard {...item} className="h-full" />
+                    <RatedCard {...item} />
                   </CarouselItem>
                 ))}
               </Carousel>
@@ -586,7 +586,7 @@ export default function FeedPage() {
                     minWidth="min-w-0"
                     className={CAROUSEL_ITEM}
                   >
-                    <DiscoveryCard {...discovery} className="h-full" />
+                    <DiscoveryCard {...discovery} />
                   </CarouselItem>
                 ))}
               </Carousel>

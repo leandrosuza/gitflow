@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Heading } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import Link from "next/link";
 
 type Level = "Aprendiz" | "Junior" | "Pleno" | "Senior";
 
@@ -290,7 +291,11 @@ export default function DevelopersPage() {
         {filteredDevelopers.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredDevelopers.map((developer) => (
-              <DeveloperCard key={developer.id} {...developer} />
+              <Link key={developer.id} href={`/developers/${developer.id}`}>
+                <div className="h-full">
+                  <DeveloperCard {...developer} />
+                </div>
+              </Link>
             ))}
           </div>
         ) : (

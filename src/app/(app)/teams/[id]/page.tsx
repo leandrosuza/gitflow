@@ -190,6 +190,15 @@ export default function TeamProfilePage({ params }: { params: { id: string } }) 
           style={{ backgroundImage: `url(${TEAM_DATA.coverImage})` }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-panel/90 to-transparent" />
+        {/* Back Button */}
+        <div className="absolute top-4 left-4 z-20">
+          <Link href="/teams">
+            <Button variant="secondary" size="sm" className="bg-panel/80 backdrop-blur-sm border-border/50">
+              <Octicon name="x" size={16} />
+              Back to Teams
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">

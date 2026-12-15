@@ -26,6 +26,7 @@ export function DiscoveryCard({
       className={cn(
         "group relative flex flex-col overflow-hidden rounded-2xl border border-border/50 bg-panel transition-colors duration-300",
         "hover:border-border-emphasis",
+        "min-h-[300px]",
         className,
       )}
     >

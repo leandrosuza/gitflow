@@ -177,9 +177,11 @@ export default function TaskDetailPage({ params }: { params: { id: string } }) {
       {/* Header */}
       <div className="border-b border-border-muted bg-panel">
         <div className="max-w-7xl mx-auto px-6 py-4">
-          <Link href="/tasks" className="text-sm text-fg-muted hover:text-fg flex items-center gap-2 mb-4">
-            <Octicon name="x" size={16} />
-            Back to Tasks
+          <Link href="/tasks">
+            <Button variant="secondary" size="sm">
+              <Octicon name="x" size={16} />
+              Back to Tasks
+            </Button>
           </Link>
           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
             <div className="flex-1">

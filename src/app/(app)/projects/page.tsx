@@ -6,6 +6,7 @@ import { Octicon } from "@/components/ui/octicon";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { ProjectCard } from "@/components/feed/project-card";
+import Link from "next/link";
 
 type ProjectCategory = "published" | "github";
 type VisibilityFilter = "all" | "public" | "private";
@@ -492,25 +493,26 @@ export default function ProjectsPage() {
             ) : (
               <div className="grid gap-5 md:grid-cols-2">
                 {filteredPublished.map((project) => (
-                  <div key={project.id} className="relative group">
-                    <ProjectCard
-                      title={`${project.owner}/${project.name}`}
-                      description={project.description}
-                      language={project.language}
-                      stars={project.stars}
-                      forks={project.forks}
-                      issues={project.issues}
-                      pullRequests={project.pullRequests}
-                      image={project.coverImage}
-                    />
-                    <div className="absolute top-3 right-3 flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-success/10 text-success-fg text-xs font-medium backdrop-blur-sm">
-                        <Octicon name="check" className="h-3 w-3" />
-                        Published
+                  <Link key={project.id} href={`/projects/${project.id}`}>
+                    <div className="relative group">
+                      <ProjectCard
+                        title={`${project.owner}/${project.name}`}
+                        description={project.description}
+                        language={project.language}
+                        stars={project.stars}
+                        forks={project.forks}
+                        issues={project.issues}
+                        pullRequests={project.pullRequests}
+                        image={project.coverImage}
+                      />
+                      <div className="absolute top-3 right-3 flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-success/10 text-success-fg text-xs font-medium backdrop-blur-sm">
+                          <Octicon name="check" className="h-3 w-3" />
+                          Published
                       </span>
                       <button
                         type="button"
-                        onClick={() => handleUnpublish(project)}
+                        onClick={(e) => { e.preventDefault(); handleUnpublish(project); }}
                         className="p-1.5 rounded-md bg-panel/80 text-fg-muted hover:text-danger-fg hover:bg-panel backdrop-blur-sm transition-colors cursor-pointer"
                         title="Unpublish"
                       >
@@ -518,6 +520,7 @@ export default function ProjectsPage() {
                       </button>
                     </div>
                   </div>
+                </Link>
                 ))}
               </div>
             )}
@@ -561,10 +564,10 @@ export default function ProjectsPage() {
             ) : (
               <div className="divide-y divide-border-muted rounded-md border border-border-muted bg-panel">
                 {filteredGithubRepos.map((repo) => (
-                  <article
-                    key={repo.id}
-                    className="flex flex-col gap-4 p-5 transition-colors duration-150 hover:bg-panel-hover/50 sm:flex-row sm:items-center sm:justify-between"
-                  >
+                  <Link key={repo.id} href={`/projects/${repo.id}`}>
+                    <article
+                      className="flex flex-col gap-4 p-5 transition-colors duration-150 hover:bg-panel-hover/50 sm:flex-row sm:items-center sm:justify-between cursor-pointer"
+                    >
                     <div className="min-w-0 flex-1 space-y-2">
                       <div className="flex flex-wrap items-center gap-2.5">
                         {repo.isPrivate ? (
@@ -639,7 +642,7 @@ export default function ProjectsPage() {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => handlePublishFromGitHub(repo)}
+                          onClick={(e) => { e.preventDefault(); handlePublishFromGitHub(repo); }}
                           className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-accent-emphasis px-3.5 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer whitespace-nowrap"
                         >
                           Publish to GitFlow
@@ -647,6 +650,7 @@ export default function ProjectsPage() {
                       )}
                     </div>
                   </article>
+                  </Link>
                 ))}
               </div>
             )}

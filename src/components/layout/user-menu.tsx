@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { MOCK_USER } from "@/lib/mock/data";
 import { signOut } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
 
-type ModalTab = "profile" | "settings" | null;
+type ModalTab = "profile" | null;
 
 const menuItemClass =
   "flex w-full items-center gap-2.5 rounded-sm px-3 py-2 text-left text-sm text-fg-muted transition-colors duration-150 hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:bg-panel-hover focus-visible:text-fg cursor-pointer";
@@ -22,12 +23,6 @@ export function UserMenu() {
     "Full-stack engineer building open developer workflows."
   );
   const [profileSaved, setProfileSaved] = useState(false);
-
-  // Editable Settings state
-  const [compactFeed, setCompactFeed] = useState(false);
-  const [emailNotifications, setEmailNotifications] = useState(true);
-  const [keyboardShortcuts, setKeyboardShortcuts] = useState(true);
-  const [settingsSaved, setSettingsSaved] = useState(false);
 
   const ref = useRef<HTMLDivElement>(null);
 
@@ -61,22 +56,17 @@ export function UserMenu() {
   const openModal = (tab: Exclude<ModalTab, null>) => {
     setOpen(false);
     setProfileSaved(false);
-    setSettingsSaved(false);
     setActiveModal(tab);
   };
 
   return (
     <div ref={ref} className="relative">
       {/* Square, borderless trigger button */}
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="menu"
-        aria-expanded={open}
+      <Link
+        href="/profile"
         className={cn(
-          "flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors duration-150 cursor-pointer",
-          "hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-          open && "bg-panel-hover"
+          "flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors duration-150",
+          "hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         )}
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent-emphasis text-xs font-bold text-white">
@@ -85,6 +75,20 @@ export function UserMenu() {
         <span className="hidden text-sm font-medium text-fg sm:inline">
           {username}
         </span>
+      </Link>
+
+      {/* Dropdown trigger */}
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={cn(
+          "flex items-center justify-center rounded-md p-1.5 transition-colors duration-150 cursor-pointer",
+          "hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+          open && "bg-panel-hover"
+        )}
+      >
         <svg
           viewBox="0 0 16 16"
           className={cn(
@@ -101,7 +105,7 @@ export function UserMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-md bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
+          className="absolute right-0 top-full z-50 mt-3 w-60 overflow-hidden rounded-lg border border-border-muted bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
         >
           <div className="px-3.5 py-3">
             <p className="truncate text-sm font-semibold text-fg">
@@ -111,6 +115,22 @@ export function UserMenu() {
           </div>
 
           <div className="p-1.5 space-y-0.5">
+            <Link
+              href="/profile"
+              role="menuitem"
+              className={menuItemClass}
+              onClick={() => setOpen(false)}
+            >
+              <svg
+                viewBox="0 0 16 16"
+                className="h-4 w-4 shrink-0 fill-current"
+                aria-hidden
+              >
+                <path d="M10.561 8.073a6.005 6.005 0 0 1 3.432 5.142.75.75 0 1 1-1.498.07 4.5 4.5 0 0 0-8.99 0 .75.75 0 0 1-1.498-.07 6.004 6.004 0 0 1 3.431-5.142 3.999 3.999 0 1 1 5.123 0ZM10.5 5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z" />
+              </svg>
+              <span>View Profile</span>
+            </Link>
+
             <button
               type="button"
               role="menuitem"
@@ -124,14 +144,14 @@ export function UserMenu() {
               >
                 <path d="M10.561 8.073a6.005 6.005 0 0 1 3.432 5.142.75.75 0 1 1-1.498.07 4.5 4.5 0 0 0-8.99 0 .75.75 0 0 1-1.498-.07 6.004 6.004 0 0 1 3.431-5.142 3.999 3.999 0 1 1 5.123 0ZM10.5 5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z" />
               </svg>
-              <span>Profile</span>
+              <span>Edit Profile</span>
             </button>
 
-            <button
-              type="button"
+            <Link
+              href="/settings"
               role="menuitem"
-              onClick={() => openModal("settings")}
               className={menuItemClass}
+              onClick={() => setOpen(false)}
             >
               <svg
                 viewBox="0 0 16 16"
@@ -141,7 +161,7 @@ export function UserMenu() {
                 <path d="M8 0a8.2 8.2 0 0 1 .701.031C9.444.095 9.99.645 10.162 1.267l.282 1.007a.5.5 0 0 0 .647.345l.964-.346c.611-.22 1.326-.04 1.76.484a8.06 8.06 0 0 1 .7 1.012c.362.587.213 1.309-.281 1.737l-.786.68a.5.5 0 0 0 0 .756l.786.68c.494.428.643 1.15.281 1.737a8.06 8.06 0 0 1-.7 1.012c-.434.524-1.149.704-1.76.484l-.964-.346a.5.5 0 0 0-.647.345l-.282 1.007c-.172.622-.718 1.172-1.461 1.236a8.2 8.2 0 0 1-1.402 0c-.743-.064-1.289-.614-1.461-1.236l-.282-1.007a.5.5 0 0 0-.647-.345l-.964.346c-.611.22-1.326.04-1.76-.484a8.06 8.06 0 0 1-.7-1.012c-.362-.587-.213-1.309.281-1.737l.786-.68a.5.5 0 0 0 0-.756l-.786-.68c-.494-.428-.643-1.15-.281-1.737.21-.34.445-.679.7-1.012.434-.524 1.149-.704 1.76-.484l.964.346a.5.5 0 0 0 .647-.345l.282-1.007C6.01.645 6.556.095 7.299.031A8.2 8.2 0 0 1 8 0ZM8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z" />
               </svg>
               <span>Settings</span>
-            </button>
+            </Link>
           </div>
 
           <div className="p-1.5">
@@ -186,32 +206,7 @@ export function UserMenu() {
             >
               {/* Modal Header */}
               <div className="flex items-center justify-between px-6 py-4">
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => openModal("profile")}
-                    className={cn(
-                      "rounded-sm px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
-                      activeModal === "profile"
-                        ? "bg-panel-hover text-fg"
-                        : "text-fg-muted hover:text-fg"
-                    )}
-                  >
-                    Profile
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openModal("settings")}
-                    className={cn(
-                      "rounded-sm px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
-                      activeModal === "settings"
-                        ? "bg-panel-hover text-fg"
-                        : "text-fg-muted hover:text-fg"
-                    )}
-                  >
-                    Settings
-                  </button>
-                </div>
+                <h2 className="text-base font-semibold text-fg">Edit Profile</h2>
 
                 <button
                   type="button"
@@ -230,215 +225,110 @@ export function UserMenu() {
               </div>
 
               {/* Modal Body */}
-              {activeModal === "profile" ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setProfileSaved(true);
-                  }}
-                  className="space-y-4 p-6"
-                >
-                  <div className="flex items-center gap-4">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-accent-emphasis text-base font-bold text-white">
-                      {username.slice(0, 2).toUpperCase()}
-                    </span>
-                    <div className="min-w-0">
-                      <h2
-                        id="user-modal-title"
-                        className="truncate text-base font-semibold text-fg"
-                      >
-                        {displayName}
-                      </h2>
-                      <p className="truncate text-xs text-fg-muted">
-                        @{username} · {MOCK_USER.email}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="profile-name"
-                      className="block text-xs font-medium text-fg-muted"
-                    >
-                      Display name
-                    </label>
-                    <input
-                      id="profile-name"
-                      type="text"
-                      value={displayName}
-                      onChange={(e) => {
-                        setDisplayName(e.target.value);
-                        setProfileSaved(false);
-                      }}
-                      className="h-10 w-full rounded-sm bg-canvas-inset px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="profile-username"
-                      className="block text-xs font-medium text-fg-muted"
-                    >
-                      Username
-                    </label>
-                    <input
-                      id="profile-username"
-                      type="text"
-                      value={username}
-                      onChange={(e) => {
-                        setUsername(e.target.value);
-                        setProfileSaved(false);
-                      }}
-                      className="h-10 w-full rounded-sm bg-canvas-inset px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="profile-bio"
-                      className="block text-xs font-medium text-fg-muted"
-                    >
-                      Bio
-                    </label>
-                    <textarea
-                      id="profile-bio"
-                      rows={3}
-                      value={bio}
-                      onChange={(e) => {
-                        setBio(e.target.value);
-                        setProfileSaved(false);
-                      }}
-                      className="w-full rounded-sm bg-canvas-inset p-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent resize-none"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 pt-2">
-                    <span className="text-xs font-medium text-success-fg">
-                      {profileSaved ? "Profile updated" : ""}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setActiveModal(null)}
-                        className="h-9 rounded-sm px-3.5 text-xs font-medium text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
-                      >
-                        Close
-                      </button>
-                      <button
-                        type="submit"
-                        className="h-9 rounded-sm bg-accent-emphasis px-4 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer"
-                      >
-                        Save profile
-                      </button>
-                    </div>
-                  </div>
-                </form>
-              ) : (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setSettingsSaved(true);
-                  }}
-                  className="space-y-4 p-6"
-                >
-                  <div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setProfileSaved(true);
+                }}
+                className="space-y-4 p-6"
+              >
+                <div className="flex items-center gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-accent-emphasis text-base font-bold text-white">
+                    {username.slice(0, 2).toUpperCase()}
+                  </span>
+                  <div className="min-w-0">
                     <h2
                       id="user-modal-title"
-                      className="text-base font-semibold text-fg"
+                      className="truncate text-base font-semibold text-fg"
                     >
-                      Workspace settings
+                      {displayName}
                     </h2>
-                    <p className="mt-1 text-xs text-fg-muted">
-                      Configure your GitFlow interface and notifications.
+                    <p className="truncate text-xs text-fg-muted">
+                      @{username} · {MOCK_USER.email}
                     </p>
                   </div>
+                </div>
 
-                  <div className="divide-y divide-border-muted/50">
-                    <label className="flex items-center justify-between gap-4 py-3 cursor-pointer">
-                      <div>
-                        <p className="text-sm font-medium text-fg">
-                          Compact feed layout
-                        </p>
-                        <p className="text-xs text-fg-muted">
-                          Show denser card spacing across categories
-                        </p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={compactFeed}
-                        onChange={(e) => {
-                          setCompactFeed(e.target.checked);
-                          setSettingsSaved(false);
-                        }}
-                        className="h-4 w-4 rounded-sm accent-accent-emphasis cursor-pointer"
-                      />
-                    </label>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="profile-name"
+                    className="block text-xs font-medium text-fg-muted"
+                  >
+                    Display name
+                  </label>
+                  <input
+                    id="profile-name"
+                    type="text"
+                    value={displayName}
+                    onChange={(e) => {
+                      setDisplayName(e.target.value);
+                      setProfileSaved(false);
+                    }}
+                    className="h-10 w-full rounded-sm bg-canvas-inset px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
+                    required
+                  />
+                </div>
 
-                    <label className="flex items-center justify-between gap-4 py-3 cursor-pointer">
-                      <div>
-                        <p className="text-sm font-medium text-fg">
-                          Email notifications
-                        </p>
-                        <p className="text-xs text-fg-muted">
-                          Receive summaries for pull requests and mentions
-                        </p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={emailNotifications}
-                        onChange={(e) => {
-                          setEmailNotifications(e.target.checked);
-                          setSettingsSaved(false);
-                        }}
-                        className="h-4 w-4 rounded-sm accent-accent-emphasis cursor-pointer"
-                      />
-                    </label>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="profile-username"
+                    className="block text-xs font-medium text-fg-muted"
+                  >
+                    Username
+                  </label>
+                  <input
+                    id="profile-username"
+                    type="text"
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      setProfileSaved(false);
+                    }}
+                    className="h-10 w-full rounded-sm bg-canvas-inset px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
+                    required
+                  />
+                </div>
 
-                    <label className="flex items-center justify-between gap-4 py-3 cursor-pointer">
-                      <div>
-                        <p className="text-sm font-medium text-fg">
-                          Keyboard shortcuts
-                        </p>
-                        <p className="text-xs text-fg-muted">
-                          Enable quick navigation keys across workspace views
-                        </p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={keyboardShortcuts}
-                        onChange={(e) => {
-                          setKeyboardShortcuts(e.target.checked);
-                          setSettingsSaved(false);
-                        }}
-                        className="h-4 w-4 rounded-sm accent-accent-emphasis cursor-pointer"
-                      />
-                    </label>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="profile-bio"
+                    className="block text-xs font-medium text-fg-muted"
+                  >
+                    Bio
+                  </label>
+                  <textarea
+                    id="profile-bio"
+                    rows={3}
+                    value={bio}
+                    onChange={(e) => {
+                      setBio(e.target.value);
+                      setProfileSaved(false);
+                    }}
+                    className="w-full rounded-sm bg-canvas-inset p-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent resize-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-2">
+                  <span className="text-xs font-medium text-success-fg">
+                    {profileSaved ? "Profile updated" : ""}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal(null)}
+                      className="h-9 rounded-sm px-3.5 text-xs font-medium text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
+                    >
+                      Close
+                    </button>
+                    <button
+                      type="submit"
+                      className="h-9 rounded-sm bg-accent-emphasis px-4 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer"
+                    >
+                      Save profile
+                    </button>
                   </div>
-
-                  <div className="flex items-center justify-between gap-3 pt-2">
-                    <span className="text-xs font-medium text-success-fg">
-                      {settingsSaved ? "Settings saved" : ""}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setActiveModal(null)}
-                        className="h-9 rounded-sm px-3.5 text-xs font-medium text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
-                      >
-                        Close
-                      </button>
-                      <button
-                        type="submit"
-                        className="h-9 rounded-sm bg-accent-emphasis px-4 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer"
-                      >
-                        Save settings
-                      </button>
-                    </div>
-                  </div>
-                </form>
-              )}
+                </div>
+              </form>
             </div>
           </div>,
           document.body

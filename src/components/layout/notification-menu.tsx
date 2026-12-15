@@ -106,9 +106,9 @@ export function NotificationMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-md bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
+          className="absolute right-0 top-full z-50 mt-3 w-80 overflow-hidden rounded-lg border border-border-muted bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
         >
-          <div className="flex items-center justify-between px-4 py-3">
+          <div className="flex items-center justify-between px-4 py-3.5">
             <span className="text-sm font-semibold text-fg">
               Notifications
             </span>
@@ -123,7 +123,7 @@ export function NotificationMenu() {
             )}
           </div>
 
-          <div className="max-h-72 overflow-y-auto divide-y divide-border-muted/40">
+          <div className="max-h-80 overflow-y-auto divide-y divide-border-muted/40">
             {items.map((item) => (
               <button
                 key={item.id}
@@ -131,24 +131,24 @@ export function NotificationMenu() {
                 role="menuitem"
                 onClick={() => markAsRead(item.id)}
                 className={cn(
-                  "flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-panel-hover cursor-pointer",
+                  "flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left transition-colors duration-150 hover:bg-panel-hover cursor-pointer",
                   !item.read && "bg-accent-subtle/40"
                 )}
               >
-                <div className="min-w-0 space-y-0.5">
+                <div className="min-w-0 space-y-1">
                   <p
                     className={cn(
-                      "truncate text-xs font-medium",
+                      "truncate text-xs font-medium leading-tight",
                       item.read ? "text-fg-muted" : "text-fg"
                     )}
                   >
                     {item.title}
                   </p>
-                  <p className="truncate text-[11px] text-fg-subtle">
+                  <p className="truncate text-[11px] text-fg-subtle leading-tight">
                     {item.context}
                   </p>
                 </div>
-                <span className="shrink-0 font-mono text-[11px] text-fg-subtle tabular-nums">
+                <span className="shrink-0 font-mono text-[11px] text-fg-subtle tabular-nums mt-0.5">
                   {item.time}
                 </span>
               </button>

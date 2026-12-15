@@ -127,7 +127,7 @@ export function CarouselItem({
   return (
     <div
       className={cn(
-        "flex h-full flex-shrink-0",
+        "flex flex-shrink-0",
         minWidth,
         className
       )}
