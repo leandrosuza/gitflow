@@ -140,71 +140,110 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
               </div>
 
               {/* Content */}
-              <div className="px-6 pb-6">
-                <div className="flex flex-col sm:flex-row sm:items-start gap-4 -mt-12 sm:-mt-16">
+              <div className="px-4 pb-5 pt-3 sm:px-6 sm:pb-6 sm:pt-4">
+                <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5">
                   {/* Avatar */}
-                  <div className="relative">
+                  <div className="relative z-10 shrink-0 self-start -mt-14 sm:-mt-20">
                     <img
                       src={user.avatar}
                       alt={user.name}
-                      className="h-24 w-24 sm:h-32 sm:w-32 rounded-full border-4 border-panel object-cover shadow-lg"
+                      className="h-24 w-24 sm:h-32 sm:w-32 rounded-full border-4 border-panel object-cover shadow-lg bg-panel"
                     />
-                    <div className="absolute bottom-1 right-1 p-1.5 bg-panel rounded-full shadow-md cursor-pointer hover:bg-panel-hover border border-border/50">
-                      <Octicon name="link" className="h-4 w-4 text-fg-muted" />
-                    </div>
+                    <button
+                      type="button"
+                      aria-label="Copiar link do perfil"
+                      className="absolute bottom-1 right-1 flex h-8 w-8 items-center justify-center bg-panel rounded-full shadow-md cursor-pointer hover:bg-panel-hover border border-border/50 transition-colors"
+                    >
+                      <Octicon name="link" className="h-3.5 w-3.5 text-fg-muted" />
+                    </button>
                   </div>
 
                   {/* Info */}
-                  <div className="flex-1 sm:pt-4">
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h1 className="text-xl sm:text-2xl font-bold text-fg">{user.name}</h1>
-                          <Badge tone="accent" className="text-xs">VERIFICADO</Badge>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h1 className="text-xl sm:text-2xl font-bold text-fg break-words">
+                            {user.name}
+                          </h1>
+                          <Badge tone="accent" className="text-[11px] shrink-0">
+                            VERIFICADO
+                          </Badge>
                         </div>
-                        <p className="text-sm text-fg-muted mt-1">{user.headline}</p>
-                        <p className="text-xs text-fg-muted mt-1">
-                          {user.location} · <Link href="#" className="text-accent hover:underline">Informações de contato</Link>
+                        <p className="text-sm text-fg-muted mt-1 leading-relaxed">
+                          {user.headline}
                         </p>
-                        <div className="flex items-center gap-4 mt-2 text-sm">
-                          <span className="text-fg font-semibold tabular-nums">{user.followers.toLocaleString("en-US")} seguidores</span>
-                          <span className="text-fg font-semibold tabular-nums">{user.connections.toLocaleString("en-US")} conexões</span>
+                        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-fg-muted mt-1.5">
+                          <span>{user.location}</span>
+                          <span aria-hidden="true">·</span>
+                          <Link href="#" className="text-accent hover:underline">
+                            Informações de contato
+                          </Link>
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-xs sm:text-sm">
+                          <span className="text-fg font-semibold tabular-nums">
+                            {user.followers.toLocaleString("en-US")}{" "}
+                            <span className="font-normal text-fg-muted">seguidores</span>
+                          </span>
+                          <span className="text-fg font-semibold tabular-nums">
+                            {user.connections.toLocaleString("en-US")}{" "}
+                            <span className="font-normal text-fg-muted">conexões</span>
+                          </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Octicon name="kebabHorizontal" className="h-5 w-5 text-fg-muted cursor-pointer" />
-                      </div>
+                      <button
+                        type="button"
+                        aria-label="Mais opções"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-none text-fg-muted hover:bg-panel-hover hover:text-fg transition-colors cursor-pointer"
+                      >
+                        <Octicon name="kebabHorizontal" className="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
                 </div>
 
                 {/* CTAs */}
                 {isOwnProfile && (
-                  <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border-muted">
-                    <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-none">
-                      <Octicon name="pencil" className="h-4 w-4 mr-2" />
+                  <div className="flex flex-wrap items-center gap-2 mt-5 pt-4 border-t border-border-muted">
+                    <Button
+                      variant="primary"
+                      className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
+                    >
+                      <Octicon name="pencil" className="h-3.5 w-3.5 shrink-0" />
                       Editar perfil
                     </Button>
-                    <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
+                    <Button
+                      variant="secondary"
+                      className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
+                    >
+                      <Octicon name="plus" className="h-3.5 w-3.5 shrink-0" />
                       Adicionar seção
                     </Button>
-                    <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
+                    <Button
+                      variant="secondary"
+                      className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
+                    >
+                      <Octicon name="link" className="h-3.5 w-3.5 shrink-0" />
                       Adicionar botão personalizado
                     </Button>
-                    <button className="p-2 hover:bg-panel-hover rounded-none text-fg-muted">
-                      <Octicon name="kebabHorizontal" className="h-5 w-5" />
-                    </button>
                   </div>
                 )}
 
                 {!isOwnProfile && (
-                  <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border-muted">
-                    <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-none">
-                      <Octicon name="plus" className="h-4 w-4 mr-2" />
+                  <div className="flex flex-wrap items-center gap-2 mt-5 pt-4 border-t border-border-muted">
+                    <Button
+                      variant="primary"
+                      className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
+                    >
+                      <Octicon name="plus" className="h-3.5 w-3.5 shrink-0" />
                       Seguir
                     </Button>
-                    <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
-                      <Octicon name="mail" className="h-4 w-4" />
+                    <Button
+                      variant="secondary"
+                      className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
+                    >
+                      <Octicon name="mail" className="h-3.5 w-3.5 shrink-0" />
+                      Mensagem
                     </Button>
                   </div>
                 )}

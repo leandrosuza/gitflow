@@ -7,11 +7,22 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   FilterBar,
+  FilterDivider,
   FilterGroup,
   SearchInput,
 } from "@/components/ui/filter-bar";
 import { TeamCard } from "@/components/feed/team-card";
 import { InfiniteScrollSentinel } from "@/components/ui/infinite-scroll-sentinel";
+import { Carousel, CarouselItem } from "@/components/ui/carousel";
+import { Badge } from "@/components/ui/badge";
+import { Heading } from "@/components/ui/text";
+import {
+  getTeamLevelFromXP,
+  TEAM_LEVEL_ORDER,
+  TEAM_LEVEL_TONES,
+  type TeamLevel,
+} from "@/lib/levels";
+import { TEAMS_DATA } from "@/lib/teams";
 
 interface Team {
   id: string;
@@ -22,105 +33,44 @@ interface Team {
   coverImage?: string;
   members: number;
   projects: number;
+  xp: number;
   location?: string;
   website?: string;
   isMember: boolean;
 }
 
-const INITIAL_TEAMS: Team[] = [
-  {
-    id: "team-1",
-    name: "React Architecture",
-    slug: "react-architecture",
-    description:
-      "Building the future of React applications with modular architecture patterns and best practices.",
-    avatar: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=200&h=200&fit=crop",
-    coverImage: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800&q=80",
-    members: 1240,
-    projects: 45,
-    location: "San Francisco, CA",
-    website: "https://reactarchitecture.dev",
-    isMember: false,
-  },
-  {
-    id: "team-2",
-    name: "AI Toolkit Collective",
-    slug: "ai-toolkit",
-    description:
-      "Open source community focused on building composable AI utilities for embeddings and evaluation pipelines.",
-    avatar: "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=200&h=200&fit=crop",
-    coverImage: "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&q=80",
-    members: 892,
-    projects: 23,
-    location: "Remote",
-    website: "https://aitoolkit.org",
-    isMember: true,
-  },
-  {
-    id: "team-3",
-    name: "Design Systems Lab",
-    slug: "design-systems",
-    description:
-      "Creating accessible component primitives and design tokens for modern web applications.",
-    avatar: "https://images.unsplash.com/photo-1507721999472-8ed4421c4af2?w=200&h=200&fit=crop",
-    coverImage: "https://images.unsplash.com/photo-1507721999472-8ed4421c4af2?w=800&q=80",
-    members: 2341,
-    projects: 67,
-    location: "Berlin, Germany",
-    website: "https://designsystems.dev",
-    isMember: false,
-  },
-  {
-    id: "team-4",
-    name: "Micropatterns Group",
-    slug: "micropatterns",
-    description:
-      "Production-ready patterns for distributed systems, circuit breakers, and graceful shutdown.",
-    avatar: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=200&h=200&fit=crop",
-    coverImage: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&q=80",
-    members: 1567,
-    projects: 34,
-    location: "London, UK",
-    website: "https://micropatterns.io",
-    isMember: false,
-  },
-  {
-    id: "team-5",
-    name: "Cloud Native Devs",
-    slug: "cloud-native",
-    description:
-      "Kubernetes, Docker, and cloud infrastructure automation enthusiasts building scalable solutions.",
-    avatar: "https://images.unsplash.com/photo-1667372393119-3d4c48d07fc9?w=200&h=200&fit=crop",
-    coverImage: "https://images.unsplash.com/photo-1667372393119-3d4c48d07fc9?w=800&q=80",
-    members: 3420,
-    projects: 89,
-    location: "Remote",
-    website: "https://cloudnative.dev",
-    isMember: true,
-  },
-  {
-    id: "team-6",
-    name: "Frontend Masters",
-    slug: "frontend-masters",
-    description:
-      "Frontend developers sharing knowledge about React, Vue, Angular, and modern CSS frameworks.",
-    avatar: "https://images.unsplash.com/photo-1634017839464-5c339bbe3c35?w=200&h=200&fit=crop",
-    coverImage: "https://images.unsplash.com/photo-1634017839464-5c339bbe3c35?w=800&q=80",
-    members: 5678,
-    projects: 156,
-    location: "Remote",
-    website: "https://frontendmasters.io",
-    isMember: false,
-  },
-];
+const INITIAL_TEAMS: Team[] = TEAMS_DATA.map((team) => ({
+  id: team.id,
+  name: team.name,
+  slug: team.slug,
+  description: team.description,
+  avatar: team.avatar,
+  coverImage: team.coverImage,
+  members: team.members,
+  projects: team.projects,
+  xp: team.xp,
+  location: team.location,
+  website: team.website,
+  isMember: team.isMember,
+}));
+
+const DISPLAY_LEVEL_ORDER: TeamLevel[] = [...TEAM_LEVEL_ORDER].reverse();
+const CAROUSEL_ITEM = "w-[82vw] sm:w-[46vw] lg:w-[calc(31%-0.5rem)] min-h-[380px]";
+
+const SectionDivider = () => (
+  <div className="w-full h-px bg-gradient-to-r from-transparent via-border to-transparent opacity-50" />
+);
 
 type MemberFilter = "all" | "joined" | "open";
+type TeamLevelFilter = "All" | TeamLevel;
 
 const MEMBER_FILTERS = [
   { value: "all", label: "All" },
   { value: "joined", label: "Joined" },
   { value: "open", label: "Open" },
 ] as const;
+
+const LEVEL_FILTERS = ["All", ...DISPLAY_LEVEL_ORDER] as const;
 
 export default function TeamsPage() {
   const [teams, setTeams] = useState<Team[]>(INITIAL_TEAMS);
@@ -144,6 +94,7 @@ export default function TeamsPage() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [memberFilter, setMemberFilter] = useState<MemberFilter>("all");
+  const [levelFilter, setLevelFilter] = useState<TeamLevelFilter>("All");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newTeam, setNewTeam] = useState({
     name: "",
@@ -158,6 +109,9 @@ export default function TeamsPage() {
   const filteredTeams = teams.filter((team) => {
     if (memberFilter === "joined" && !team.isMember) return false;
     if (memberFilter === "open" && team.isMember) return false;
+    if (levelFilter !== "All" && getTeamLevelFromXP(team.xp) !== levelFilter) {
+      return false;
+    }
     if (!query) return true;
     return (
       team.name.toLowerCase().includes(query) ||
@@ -177,6 +131,7 @@ export default function TeamsPage() {
       description: newTeam.description,
       members: 1,
       projects: 0,
+      xp: 0,
       location: newTeam.location || undefined,
       website: newTeam.website || undefined,
       isMember: true,
@@ -219,6 +174,13 @@ export default function TeamsPage() {
             options={MEMBER_FILTERS}
             value={memberFilter}
             onChange={setMemberFilter}
+          />
+          <FilterDivider />
+          <FilterGroup
+            label="Level"
+            options={LEVEL_FILTERS}
+            value={levelFilter}
+            onChange={setLevelFilter}
           />
           <Button
             size="sm"
@@ -332,7 +294,7 @@ export default function TeamsPage() {
           </div>
         )}
 
-        {/* Teams Grid */}
+        {/* Teams by Category Carousels or Filtered Grid */}
         {filteredTeams.length === 0 ? (
           <div className="rounded-none border border-border-muted bg-panel p-10 text-center">
             <p className="text-sm font-medium text-fg">
@@ -341,47 +303,134 @@ export default function TeamsPage() {
             <p className="mt-1 text-xs text-fg-muted">
               Try a different search term or create a new team.
             </p>
-            {searchQuery && (
+            {(searchQuery || levelFilter !== "All" || memberFilter !== "all") && (
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
+                onClick={() => {
+                  setSearchQuery("");
+                  setLevelFilter("All");
+                  setMemberFilter("all");
+                }}
                 className="mt-4 inline-flex h-9 items-center rounded-none bg-accent-emphasis px-4 text-xs font-semibold text-white hover:bg-accent cursor-pointer"
               >
-                Clear search
+                Clear filters
               </button>
             )}
           </div>
+        ) : levelFilter === "All" ? (
+          <div className="space-y-12">
+            {DISPLAY_LEVEL_ORDER.map((level) => {
+              const levelTeams = filteredTeams.filter(
+                (team) => getTeamLevelFromXP(team.xp) === level
+              );
+              if (levelTeams.length === 0) return null;
+
+              return { level, levelTeams };
+            })
+              .filter((section): section is { level: TeamLevel; levelTeams: Team[] } => section !== null)
+              .map(({ level, levelTeams }, index) => (
+                <div key={level} className="space-y-12">
+                  {index > 0 && <SectionDivider />}
+                  <section className="space-y-6">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Heading variant="h3">{level}</Heading>
+                        <Badge
+                          tone={TEAM_LEVEL_TONES[level]}
+                          className="text-[11px] tabular-nums shrink-0"
+                        >
+                          {levelTeams.length}
+                        </Badge>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setLevelFilter(level)}
+                        className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        View all
+                      </button>
+                    </div>
+                    <Carousel gap="gap-6">
+                      {levelTeams.map((team) => (
+                        <CarouselItem
+                          key={team.id}
+                          minWidth="min-w-0"
+                          className={CAROUSEL_ITEM}
+                        >
+                          <TeamCard
+                            id={team.id}
+                            name={team.name}
+                            slug={team.slug}
+                            description={team.description}
+                            avatar={team.avatar}
+                            coverImage={team.coverImage}
+                            members={team.members}
+                            projects={team.projects}
+                            xp={team.xp}
+                            location={team.location}
+                            website={team.website}
+                            isMember={team.isMember}
+                            onJoinToggle={(e) => handleJoinToggle(team.id, e)}
+                            className="w-full h-full"
+                          />
+                        </CarouselItem>
+                      ))}
+                    </Carousel>
+                  </section>
+                </div>
+              ))}
+          </div>
         ) : (
           <>
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {filteredTeams.map((team) => (
-              <div key={team.id}>
-                <TeamCard
-                id={team.id}
-                name={team.name}
-                slug={team.slug}
-                description={team.description}
-                avatar={team.avatar}
-                coverImage={team.coverImage}
-                members={team.members}
-                projects={team.projects}
-                location={team.location}
-                website={team.website}
-                isMember={team.isMember}
-                onJoinToggle={(e) => handleJoinToggle(team.id, e)}
-              />
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <Heading variant="h3">{levelFilter}</Heading>
+                <Badge
+                  tone={TEAM_LEVEL_TONES[levelFilter]}
+                  className="text-[11px] tabular-nums shrink-0"
+                >
+                  {filteredTeams.length}
+                </Badge>
               </div>
-            ))}
-          </div>
+              <button
+                type="button"
+                onClick={() => setLevelFilter("All")}
+                className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                All categories
+              </button>
+            </div>
 
-          {filteredTeams.length > 0 && (
-            <InfiniteScrollSentinel
-              onLoadMore={handleLoadMore}
-              hasMore={hasMore}
-              totalLoaded={filteredTeams.length}
-              itemLabel="teams"
-            />
-          )}
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {filteredTeams.map((team) => (
+                <div key={team.id} className="h-full">
+                  <TeamCard
+                    id={team.id}
+                    name={team.name}
+                    slug={team.slug}
+                    description={team.description}
+                    avatar={team.avatar}
+                    coverImage={team.coverImage}
+                    members={team.members}
+                    projects={team.projects}
+                    xp={team.xp}
+                    location={team.location}
+                    website={team.website}
+                    isMember={team.isMember}
+                    onJoinToggle={(e) => handleJoinToggle(team.id, e)}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {filteredTeams.length > 0 && (
+              <InfiniteScrollSentinel
+                onLoadMore={handleLoadMore}
+                hasMore={hasMore}
+                totalLoaded={filteredTeams.length}
+                itemLabel="teams"
+              />
+            )}
           </>
         )}
       </div>

@@ -5,11 +5,18 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { FilterPills, SearchInput } from "@/components/ui/filter-bar";
 import { cn } from "@/lib/utils";
 import { findTeamById, TEAMS_DATA, type TeamDetail } from "@/lib/teams";
+import {
+  getTeamLevelProgress,
+  TEAM_LEVEL_ORDER,
+  TEAM_LEVEL_THRESHOLDS,
+  TEAM_LEVEL_TONES,
+} from "@/lib/levels";
 
-type TeamTab = "projects" | "members" | "activity" | "about";
+type TeamTab = "projects" | "members" | "activity" | "about" | "classification";
 type RoleFilter = "All" | "Lead" | "Core Member" | "Member";
 
 function TeamProfileContent({
@@ -31,6 +38,7 @@ function TeamProfileContent({
 
   const displayedMembersCount =
     team.members + (isMember !== team.isMember ? (isMember ? 1 : -1) : 0);
+  const levelInfo = getTeamLevelProgress(team.xp);
 
   const totalStars = useMemo(
     () => team.teamProjects.reduce((sum, project) => sum + project.stars, 0),
@@ -154,6 +162,12 @@ function TeamProfileContent({
                       <h1 className="text-xl sm:text-2xl font-bold text-fg tracking-tight">
                         {team.name}
                       </h1>
+                      <Badge
+                        tone={TEAM_LEVEL_TONES[levelInfo.level]}
+                        className="text-[11px] shrink-0"
+                      >
+                        {levelInfo.level}
+                      </Badge>
                       <span className="text-xs font-medium text-fg-muted">
                         @{team.slug}
                       </span>
@@ -300,6 +314,10 @@ function TeamProfileContent({
                   {
                     id: "about" as const,
                     label: "About",
+                  },
+                  {
+                    id: "classification" as const,
+                    label: "Classification",
                   },
                 ].map((tab) => (
                   <button
@@ -610,12 +628,250 @@ function TeamProfileContent({
                     </div>
                   </div>
                 )}
+
+                {activeTab === "classification" && (() => {
+                  const devXp = Math.round(team.xp * 0.4);
+                  const reviewXp = Math.round(team.xp * 0.25);
+                  const communityXp = Math.round(team.xp * 0.2);
+                  const growthXp = Math.max(0, team.xp - devXp - reviewXp - communityXp);
+                  const breakdown = [
+                    {
+                      label: "Projects & Releases",
+                      description: `${team.projects.toLocaleString("en-US")} repositories shipped`,
+                      xp: devXp,
+                      percent: 40,
+                    },
+                    {
+                      label: "Pull Requests & Reviews",
+                      description: `${team.teamProjects.reduce((sum, p) => sum + p.pullRequests, 0).toLocaleString("en-US")} active pull requests`,
+                      xp: reviewXp,
+                      percent: 25,
+                    },
+                    {
+                      label: "Community Impact",
+                      description: `${totalStars.toLocaleString("en-US")} stars · ${totalForks.toLocaleString("en-US")} forks`,
+                      xp: communityXp,
+                      percent: 20,
+                    },
+                    {
+                      label: "Member Collaboration",
+                      description: `${displayedMembersCount.toLocaleString("en-US")} team members`,
+                      xp: growthXp,
+                      percent: 15,
+                    },
+                  ];
+
+                  return (
+                    <div className="space-y-4">
+                      <div className="bg-panel rounded-none border border-border-muted p-6 space-y-5">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border-muted pb-4">
+                          <div>
+                            <h2 className="text-base font-semibold text-fg">
+                              Team Classification &amp; XP Progression
+                            </h2>
+                            <p className="text-xs text-fg-muted mt-0.5">
+                              Track seniority tiers, collective development XP, and progress milestones across the platform.
+                            </p>
+                          </div>
+                          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-none bg-canvas-inset border border-border-muted self-start sm:self-auto shrink-0">
+                            <span className="text-xs text-fg-muted">Current Rank:</span>
+                            <Badge
+                              tone={TEAM_LEVEL_TONES[levelInfo.level]}
+                              className="text-xs font-bold"
+                            >
+                              {levelInfo.level}
+                            </Badge>
+                          </div>
+                        </div>
+
+                        <div className="rounded-none border border-border-muted bg-canvas-inset/60 p-4 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold text-fg">
+                              {levelInfo.nextLevel
+                                ? `Progress to ${levelInfo.nextLevel}`
+                                : "Senior Tier"}
+                            </span>
+                            <span className="font-mono font-semibold text-accent tabular-nums">
+                              XP: {team.xp.toLocaleString("en-US")} ·{" "}
+                              {levelInfo.currentInTier.toLocaleString("en-US")} /{" "}
+                              {levelInfo.neededForTier.toLocaleString("en-US")}
+                            </span>
+                          </div>
+                          <div className="h-3 w-full overflow-hidden rounded-none border border-border-muted bg-panel p-0.5">
+                            <div
+                              className="h-full rounded-none bg-success-fg transition-all duration-500 shadow-sm"
+                              style={{ width: `${levelInfo.percentage}%` }}
+                            />
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
+                            <span className="tabular-nums">
+                              {levelInfo.currentInTier.toLocaleString("en-US")} XP in current tier
+                            </span>
+                            <span className="tabular-nums">
+                              {levelInfo.nextLevel
+                                ? `${levelInfo.xpToNext.toLocaleString("en-US")} XP remaining`
+                                : "Senior tier"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                            Development XP Breakdown
+                          </h3>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {breakdown.map((item) => (
+                              <div
+                                key={item.label}
+                                className="rounded-none border border-border-muted bg-canvas-inset/40 p-3.5 space-y-2"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-semibold text-fg">
+                                    {item.label}
+                                  </span>
+                                  <span className="font-mono text-xs font-semibold text-fg tabular-nums shrink-0">
+                                    {item.xp.toLocaleString("en-US")} XP
+                                  </span>
+                                </div>
+                                <div className="h-1.5 w-full rounded-none bg-border/50 overflow-hidden">
+                                  <div
+                                    className="h-full rounded-none bg-accent transition-all duration-500"
+                                    style={{ width: `${item.percent}%` }}
+                                  />
+                                </div>
+                                <div className="flex items-center justify-between gap-2 text-[11px] text-fg-muted tabular-nums">
+                                  <span className="truncate">{item.description}</span>
+                                  <span className="font-mono shrink-0">{item.percent}%</span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                            Rank Tier Requirements
+                          </h3>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {TEAM_LEVEL_ORDER.map((tier) => {
+                              const threshold = TEAM_LEVEL_THRESHOLDS[tier];
+                              const isCurrent = tier === levelInfo.level;
+                              const isUnlocked = team.xp >= threshold;
+
+                              return (
+                                <div
+                                  key={tier}
+                                  className={cn(
+                                    "rounded-none border p-4 flex flex-col gap-2 transition-colors",
+                                    isCurrent
+                                      ? "border-accent bg-accent-subtle/30"
+                                      : isUnlocked
+                                      ? "border-border-muted bg-panel-hover/40"
+                                      : "border-border-muted/50 bg-panel opacity-70"
+                                  )}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-sm font-semibold text-fg flex items-center gap-2">
+                                      {tier}
+                                      {isCurrent && (
+                                        <span className="rounded-none bg-accent text-white text-[10px] font-bold px-1.5 py-0.2 uppercase">
+                                          Current
+                                        </span>
+                                      )}
+                                    </span>
+                                    <span className="font-mono text-xs font-semibold text-accent tabular-nums">
+                                      {threshold.toLocaleString("en-US")} XP+
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-fg-muted leading-relaxed">
+                                    {tier === "Nova" &&
+                                      "Starting tier for newly created teams collaborating on their first repositories."}
+                                    {tier === "Junior" &&
+                                      "Unlocked at 5,000 XP. Growing teams delivering active projects and pull requests."}
+                                    {tier === "Pleno" &&
+                                      "Unlocked at 20,000 XP. Established groups maintaining multi-project workflows and reviews."}
+                                    {tier === "Senior" &&
+                                      "Unlocked at 50,000+ XP. Leading teams driving core architecture and high-impact releases."}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </section>
           </div>
 
           {/* Right Sidebar */}
           <aside className="space-y-4">
+            {/* Team XP & Seniority */}
+            <div className="bg-panel rounded-none border border-border-muted p-4 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-fg">Seniority & XP</h2>
+                <Badge
+                  tone={TEAM_LEVEL_TONES[levelInfo.level]}
+                  className="text-[11px] shrink-0"
+                >
+                  {levelInfo.level}
+                </Badge>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
+                  <span className="text-xl font-bold text-fg">
+                    {team.xp.toLocaleString("en-US")}{" "}
+                    <span className="text-xs font-medium text-fg-muted">XP</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-fg-muted">
+                    {levelInfo.currentInTier.toLocaleString("en-US")} /{" "}
+                    {levelInfo.neededForTier.toLocaleString("en-US")}
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-none bg-canvas-inset border border-border-muted overflow-hidden">
+                  <div
+                    className="h-full rounded-none bg-success-fg transition-all duration-500"
+                    style={{ width: `${levelInfo.percentage}%` }}
+                  />
+                </div>
+                <p className="text-[11px] text-fg-muted tabular-nums">
+                  {levelInfo.nextLevel
+                    ? `${levelInfo.xpToNext.toLocaleString("en-US")} XP to ${levelInfo.nextLevel}`
+                    : "Senior tier"}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 pt-1">
+                {TEAM_LEVEL_ORDER.map((tier) => {
+                  const isCurrent = tier === levelInfo.level;
+                  const isReached = team.xp >= TEAM_LEVEL_THRESHOLDS[tier];
+                  return (
+                    <div
+                      key={tier}
+                      className={cn(
+                        "flex items-center justify-between gap-2 rounded-none border px-2.5 py-1.5 text-[11px]",
+                        isCurrent
+                          ? "border-accent/60 bg-accent/10 text-fg font-semibold"
+                          : isReached
+                            ? "border-border-muted bg-canvas-inset text-fg-muted"
+                            : "border-border-muted bg-transparent text-fg-subtle"
+                      )}
+                    >
+                      <span>{tier}</span>
+                      <span className="font-mono text-[10px] tabular-nums">
+                        {TEAM_LEVEL_THRESHOLDS[tier] === 0
+                          ? "0"
+                          : `${TEAM_LEVEL_THRESHOLDS[tier] / 1000}k`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Organization Details */}
             <div className="bg-panel rounded-none border border-border-muted p-4 space-y-3">
               <h2 className="text-sm font-semibold text-fg">Team details</h2>
@@ -630,6 +886,16 @@ function TeamProfileContent({
               </div>
 
               <dl className="space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-fg-muted">Seniority</dt>
+                  <dd className="text-fg font-medium text-right">{levelInfo.level}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-fg-muted">Team XP</dt>
+                  <dd className="text-fg font-medium font-mono tabular-nums text-right">
+                    {team.xp.toLocaleString("en-US")} XP
+                  </dd>
+                </div>
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-fg-muted">Location</dt>
                   <dd className="text-fg font-medium text-right">{team.location}</dd>

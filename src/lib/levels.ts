@@ -77,3 +77,72 @@ export function canApplyToJob(
   if (!job.allowedLevels || job.allowedLevels.length === 0) return true;
   return job.allowedLevels.includes(userLevel);
 }
+
+// Team seniority levels (Nova, Junior, Pleno, Senior)
+export type TeamLevel = "Nova" | "Junior" | "Pleno" | "Senior";
+
+export const TEAM_LEVEL_ORDER: TeamLevel[] = ["Nova", "Junior", "Pleno", "Senior"];
+
+export const TEAM_LEVEL_THRESHOLDS: Record<TeamLevel, number> = {
+  Nova: 0,
+  Junior: 5000,
+  Pleno: 20000,
+  Senior: 50000,
+};
+
+export const TEAM_LEVEL_TONES: Record<
+  TeamLevel,
+  "default" | "attention" | "accent" | "success"
+> = {
+  Nova: "default",
+  Junior: "attention",
+  Pleno: "accent",
+  Senior: "success",
+};
+
+export function getTeamLevelFromXP(xp: number): TeamLevel {
+  if (xp >= TEAM_LEVEL_THRESHOLDS.Senior) return "Senior";
+  if (xp >= TEAM_LEVEL_THRESHOLDS.Pleno) return "Pleno";
+  if (xp >= TEAM_LEVEL_THRESHOLDS.Junior) return "Junior";
+  return "Nova";
+}
+
+export interface TeamLevelProgress {
+  level: TeamLevel;
+  nextLevel: TeamLevel | null;
+  currentInTier: number;
+  neededForTier: number;
+  percentage: number;
+  xpToNext: number;
+}
+
+export function getTeamLevelProgress(xp: number): TeamLevelProgress {
+  const currentLevel = getTeamLevelFromXP(xp);
+  const currentIndex = TEAM_LEVEL_ORDER.indexOf(currentLevel);
+  const nextLevel =
+    currentIndex < TEAM_LEVEL_ORDER.length - 1
+      ? TEAM_LEVEL_ORDER[currentIndex + 1]
+      : null;
+
+  const currentThreshold = TEAM_LEVEL_THRESHOLDS[currentLevel];
+  const nextThreshold = nextLevel
+    ? TEAM_LEVEL_THRESHOLDS[nextLevel]
+    : TEAM_LEVEL_THRESHOLDS[currentLevel] * 2;
+
+  const currentInTier = Math.max(0, xp - currentThreshold);
+  const neededForTier = Math.max(1, nextThreshold - currentThreshold);
+  const percentage = Math.min(
+    100,
+    Math.max(0, Math.round((currentInTier / neededForTier) * 100))
+  );
+  const xpToNext = nextLevel ? Math.max(0, nextThreshold - xp) : 0;
+
+  return {
+    level: currentLevel,
+    nextLevel,
+    currentInTier,
+    neededForTier,
+    percentage,
+    xpToNext,
+  };
+}

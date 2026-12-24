@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState, useRef } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -791,10 +791,12 @@ function ProfileView({
   isOwnProfile: boolean;
   fromParam: string | null;
 }) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<ProfileTab>("about");
   const [activeFilter, setActiveFilter] = useState<"all" | "media">("all");
   const [likedPostIds, setLikedPostIds] = useState<string[]>([]);
   const [isFollowing, setIsFollowing] = useState(Boolean(profile.isFollowing));
+  const [isProfileConnected, setIsProfileConnected] = useState(false);
   const [profileLanguage, setProfileLanguage] = useState("English");
   const [showLanguageListbox, setShowLanguageListbox] = useState(false);
   const languageCardRef = useRef<HTMLDivElement>(null);
@@ -951,69 +953,102 @@ function ProfileView({
               </div>
 
               {/* Content */}
-              <div className="px-6 pb-6 pt-4">
+              <div className="px-4 pb-5 pt-3 sm:px-6 sm:pb-6 sm:pt-4">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5">
                   {/* Avatar */}
-                  <div className="relative z-10 shrink-0 self-start -mt-16 sm:-mt-20">
+                  <div className="relative z-10 shrink-0 self-start -mt-14 sm:-mt-20">
                     <img
                       src={profile.avatar}
                       alt={profile.name}
                       className="h-24 w-24 sm:h-32 sm:w-32 rounded-full border-4 border-panel object-cover shadow-lg bg-panel"
                     />
-                    <div className="absolute bottom-1 right-1 p-1.5 bg-panel rounded-full shadow-md cursor-pointer hover:bg-panel-hover border border-border-muted">
-                      <Octicon name="link" className="h-4 w-4 text-fg-muted" />
-                    </div>
+                    <button
+                      type="button"
+                      aria-label="Copy profile link"
+                      className="absolute bottom-1 right-1 flex h-8 w-8 items-center justify-center bg-panel rounded-full shadow-md cursor-pointer hover:bg-panel-hover border border-border-muted transition-colors"
+                    >
+                      <Octicon name="link" className="h-3.5 w-3.5 text-fg-muted" />
+                    </button>
                   </div>
 
                   {/* Info */}
                   <div className="flex-1 min-w-0">
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                      <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h1 className="text-xl sm:text-2xl font-bold text-fg">{profile.name}</h1>
-                          <Badge tone="accent" className="text-xs">VERIFIED</Badge>
-                          <Badge tone={LEVEL_TONES[levelInfo.level]} className="text-xs">
+                          <h1 className="text-xl sm:text-2xl font-bold text-fg break-words">
+                            {profile.name}
+                          </h1>
+                          <Badge tone="accent" className="text-[11px] shrink-0">
+                            VERIFIED
+                          </Badge>
+                          <Badge
+                            tone={LEVEL_TONES[levelInfo.level]}
+                            className="text-[11px] shrink-0"
+                          >
                             {levelInfo.level}
                           </Badge>
                         </div>
-                        <p className="text-sm text-fg-muted mt-1">{profile.headline}</p>
-                        <p className="text-xs text-fg-muted mt-1">
-                          @{profile.username} · {profile.location} ·{" "}
+                        <p className="text-sm text-fg-muted mt-1 leading-relaxed">
+                          {profile.headline}
+                        </p>
+                        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-fg-muted mt-1.5">
+                          <span>@{profile.username}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{profile.location}</span>
+                          <span aria-hidden="true">·</span>
                           <Link href="#" className="text-accent hover:underline">
                             Contact info
                           </Link>
                         </p>
-                        <div className="flex items-center gap-4 mt-2 text-sm">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-xs sm:text-sm">
                           <span className="text-fg font-semibold tabular-nums">
-                            {displayedFollowers.toLocaleString("en-US")} followers
+                            {displayedFollowers.toLocaleString("en-US")}{" "}
+                            <span className="font-normal text-fg-muted">followers</span>
                           </span>
                           <span className="text-fg font-semibold tabular-nums">
                             {profile.connections.toLocaleString("en-US")}{" "}
-                            {isOwnProfile ? "connections" : "following"}
+                            <span className="font-normal text-fg-muted">
+                              {isOwnProfile ? "connections" : "following"}
+                            </span>
                           </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Octicon name="kebabHorizontal" className="h-5 w-5 text-fg-muted cursor-pointer" />
-                      </div>
+
+                      <button
+                        type="button"
+                        aria-label="More options"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-none text-fg-muted hover:bg-panel-hover hover:text-fg transition-colors cursor-pointer"
+                      >
+                        <Octicon name="kebabHorizontal" className="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
                 </div>
 
-
-
                 {/* CTAs */}
-                <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border-muted">
+                <div className="flex flex-wrap items-center gap-2 mt-5 pt-4 border-t border-border-muted">
                   {isOwnProfile ? (
                     <>
-                      <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-none">
-                        <Octicon name="pencil" className="h-4 w-4 mr-2" />
+                      <Button
+                        variant="primary"
+                        className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
+                      >
+                        <Octicon name="pencil" className="h-3.5 w-3.5 shrink-0" />
                         Edit profile
                       </Button>
-                      <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
+                      <Button
+                        variant="secondary"
+                        className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
+                      >
+                        <Octicon name="plus" className="h-3.5 w-3.5 shrink-0" />
                         Add section
                       </Button>
-                      <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
+                      <Button
+                        variant="secondary"
+                        className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
+                      >
+                        <Octicon name="link" className="h-3.5 w-3.5 shrink-0" />
                         Add custom button
                       </Button>
                     </>
@@ -1022,26 +1057,39 @@ function ProfileView({
                       <Button
                         variant={isFollowing ? "secondary" : "primary"}
                         onClick={() => setIsFollowing((prev) => !prev)}
-                        className="h-9 px-4 text-sm font-medium rounded-none"
+                        className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
                       >
-                        <Octicon name={isFollowing ? "check" : "plus"} className="h-4 w-4 mr-2" />
+                        <Octicon
+                          name={isFollowing ? "check" : "plus"}
+                          className="h-3.5 w-3.5 shrink-0"
+                        />
                         {isFollowing ? "Following" : "Follow"}
                       </Button>
-                      <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
-                        <Octicon name="mail" className="h-4 w-4 mr-2" />
+                      <Button
+                        variant="secondary"
+                        className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
+                      >
+                        <Octicon name="mail" className="h-3.5 w-3.5 shrink-0" />
                         Message
                       </Button>
-                      <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
-                        Connect
+                      <Button
+                        variant="secondary"
+                        onClick={() => setIsProfileConnected((prev) => !prev)}
+                        aria-pressed={isProfileConnected}
+                        className={cn(
+                          "h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap transition-colors",
+                          isProfileConnected &&
+                            "border-accent/50 bg-accent/10 text-accent hover:bg-accent/15"
+                        )}
+                      >
+                        <Octicon
+                          name={isProfileConnected ? "check" : "plus"}
+                          className="h-3.5 w-3.5 shrink-0"
+                        />
+                        {isProfileConnected ? "Connected" : "Connect"}
                       </Button>
                     </>
                   )}
-                  <button
-                    type="button"
-                    className="p-2 hover:bg-panel-hover rounded-none text-fg-muted cursor-pointer"
-                  >
-                    <Octicon name="kebabHorizontal" className="h-5 w-5" />
-                  </button>
                 </div>
 
                 {/* Open to Work Callout (owner only) */}
@@ -1274,10 +1322,17 @@ function ProfileView({
                         const displayLikes = post.likes + (isLiked ? 1 : 0);
 
                         return (
-                          <Link
+                          <article
                             key={post.id}
-                            href={post.projectId ? `/projects/${post.projectId}` : "#"}
-                            className="block bg-panel rounded-none border border-border-muted p-4 hover:border-border-emphasis transition-colors cursor-pointer"
+                            onClick={() => {
+                              if (post.projectId) {
+                                router.push(`/projects/${post.projectId}`);
+                              }
+                            }}
+                            className={cn(
+                              "block bg-panel rounded-none border border-border-muted p-4 hover:border-border-emphasis transition-colors",
+                              post.projectId && "cursor-pointer"
+                            )}
                           >
                             <div className="flex items-start gap-3">
                               <img
@@ -1296,7 +1351,9 @@ function ProfileView({
                               </div>
                               <button
                                 type="button"
-                                onClick={(e) => e.preventDefault()}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                }}
                                 className="p-1.5 hover:bg-panel-hover rounded-none text-fg-muted cursor-pointer"
                               >
                                 <Octicon name="kebabHorizontal" className="h-4 w-4" />
@@ -1334,7 +1391,7 @@ function ProfileView({
                               <button
                                 type="button"
                                 onClick={(e) => {
-                                  e.preventDefault();
+                                  e.stopPropagation();
                                   setLikedPostIds((prev) =>
                                     prev.includes(post.id)
                                       ? prev.filter((id) => id !== post.id)
@@ -1369,7 +1426,7 @@ function ProfileView({
                               )}
                               <button
                                 type="button"
-                                onClick={(e) => e.preventDefault()}
+                                onClick={(e) => e.stopPropagation()}
                                 className="flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-accent transition-colors cursor-pointer"
                               >
                                 <Octicon name="reply" className="h-4 w-4" />
@@ -1377,7 +1434,7 @@ function ProfileView({
                               </button>
                               <button
                                 type="button"
-                                onClick={(e) => e.preventDefault()}
+                                onClick={(e) => e.stopPropagation()}
                                 className="flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-accent transition-colors cursor-pointer"
                               >
                                 <Octicon name="send" className="h-4 w-4" />
@@ -1400,7 +1457,7 @@ function ProfileView({
                                 {post.impressions} impressions
                               </span>
                             </div>
-                          </Link>
+                          </article>
                         );
                       })}
                   </div>
