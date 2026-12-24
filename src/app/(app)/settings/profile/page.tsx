@@ -36,20 +36,20 @@ export default function ProfileSettingsPage() {
       <form onSubmit={handleSave} className="space-y-6">
         <SettingsSection title="Avatar">
           <div className="flex items-start gap-6">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg bg-accent-emphasis text-2xl font-bold text-white">
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-none bg-accent-emphasis text-2xl font-bold text-white">
               {profile.username.slice(0, 2).toUpperCase()}
             </div>
             <div className="flex-1 space-y-3">
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className="h-9 rounded-md bg-accent-emphasis px-4 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer"
+                  className="h-9 rounded-none bg-accent-emphasis px-4 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer"
                 >
                   Upload new avatar
                 </button>
                 <button
                   type="button"
-                  className="h-9 rounded-md border border-border px-4 text-xs font-medium text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
+                  className="h-9 rounded-none border border-border px-4 text-xs font-medium text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
                 >
                   Remove
                 </button>
@@ -80,7 +80,7 @@ export default function ProfileSettingsPage() {
               hint="Your username is visible to other users and used in your profile URL."
             >
               <div className="flex">
-                <span className="flex items-center rounded-l-md border border-r-0 border-border bg-canvas-inset px-3 text-sm text-fg-muted">
+                <span className="flex items-center rounded-none border border-r-0 border-border bg-canvas-inset px-3 text-sm text-fg-muted">
                   @
                 </span>
                 <SettingsInput
@@ -90,7 +90,7 @@ export default function ProfileSettingsPage() {
                   onChange={(e) =>
                     setProfile({ ...profile, username: e.target.value })
                   }
-                  className="rounded-l-none"
+                  className="rounded-none"
                 />
               </div>
             </SettingsField>

@@ -19,7 +19,7 @@ export function FilterBar({
   className?: string;
 }) {
   return (
-    <div className={cn("rounded-lg border border-border bg-panel p-2.5", className)}>
+    <div className={cn("rounded-none border border-border bg-panel p-2.5", className)}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
         {children}
       </div>
@@ -91,7 +91,7 @@ export function FilterPills<T extends string>({
   return (
     <div
       className={cn(
-        "flex items-center gap-0.5 rounded-md bg-canvas-inset p-0.5",
+        "flex items-center gap-0.5 rounded-none bg-canvas-inset p-0.5",
         className
       )}
     >
@@ -103,7 +103,7 @@ export function FilterPills<T extends string>({
             type="button"
             onClick={() => onChange(optionValue)}
             className={cn(
-              "rounded-sm px-2.5 py-1 text-[11px] font-semibold capitalize transition-colors cursor-pointer whitespace-nowrap",
+              "rounded-none px-2.5 py-1 text-[11px] font-semibold capitalize transition-colors cursor-pointer whitespace-nowrap",
               value === optionValue
                 ? "bg-accent-emphasis text-white"
                 : "text-fg-muted hover:text-fg"
@@ -152,7 +152,7 @@ export function ClearFiltersButton({
     <button
       type="button"
       onClick={onClick}
-      className="ml-auto inline-flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] font-semibold text-fg-muted transition-colors hover:text-fg cursor-pointer"
+      className="ml-auto inline-flex items-center gap-1 rounded-none px-2 py-1 text-[11px] font-semibold text-fg-muted transition-colors hover:text-fg cursor-pointer"
     >
       <Octicon name="x" className="h-3 w-3" />
       Clear

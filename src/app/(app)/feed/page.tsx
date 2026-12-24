@@ -507,7 +507,7 @@ export default function FeedPage() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-4 py-2 rounded-lg border border-border bg-panel text-xs font-semibold uppercase tracking-wider text-fg-muted hover:text-fg hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="px-4 py-2 rounded-none border border-border bg-panel text-xs font-semibold uppercase tracking-wider text-fg-muted hover:text-fg hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   Previous
                 </button>
@@ -517,7 +517,7 @@ export default function FeedPage() {
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="px-4 py-2 rounded-lg border border-border bg-panel text-xs font-semibold uppercase tracking-wider text-fg-muted hover:text-fg hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="px-4 py-2 rounded-none border border-border bg-panel text-xs font-semibold uppercase tracking-wider text-fg-muted hover:text-fg hover:border-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   Next
                 </button>

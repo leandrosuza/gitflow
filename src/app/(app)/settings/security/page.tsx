@@ -64,7 +64,7 @@ export default function SecuritySettingsPage() {
               type="button"
               onClick={() => setTwoFactorEnabled(!twoFactorEnabled)}
               className={cn(
-                "h-9 shrink-0 rounded-md px-4 text-xs font-semibold transition-colors cursor-pointer",
+                "h-9 shrink-0 rounded-none px-4 text-xs font-semibold transition-colors cursor-pointer",
                 twoFactorEnabled
                   ? "border border-border text-fg hover:bg-panel-hover"
                   : "bg-accent-emphasis text-white hover:bg-accent"
@@ -83,7 +83,7 @@ export default function SecuritySettingsPage() {
             {sessions.map((session) => (
               <div
                 key={session.id}
-                className="flex items-center justify-between gap-4 rounded-lg bg-canvas-inset p-4"
+                className="flex items-center justify-between gap-4 rounded-none bg-canvas-inset p-4"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <Octicon name="person" className="h-5 w-5 shrink-0 text-fg-muted" />
@@ -97,13 +97,13 @@ export default function SecuritySettingsPage() {
                   </div>
                 </div>
                 {session.current ? (
-                  <span className="shrink-0 rounded-full bg-success-muted px-2.5 py-1 text-xs font-medium text-success-fg">
+                  <span className="shrink-0 rounded-none bg-success-muted px-2.5 py-1 text-xs font-medium text-success-fg">
                     Current
                   </span>
                 ) : (
                   <button
                     type="button"
-                    className="h-8 shrink-0 rounded-md border border-border px-3 text-xs font-medium text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
+                    className="h-8 shrink-0 rounded-none border border-border px-3 text-xs font-medium text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
                   >
                     Revoke
                   </button>
@@ -128,7 +128,7 @@ export default function SecuritySettingsPage() {
                 </div>
                 <span
                   className={cn(
-                    "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium",
+                    "shrink-0 rounded-none px-2.5 py-1 text-xs font-medium",
                     login.status === "success"
                       ? "bg-success-muted text-success-fg"
                       : "bg-danger-muted text-danger-fg"

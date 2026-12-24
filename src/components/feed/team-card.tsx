@@ -56,7 +56,7 @@ export function TeamCard({
     <Link
       href={`/teams/${id}`}
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-xl border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
+        "group relative flex flex-col overflow-hidden rounded-none border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
         "hover:border-border-emphasis",
         "min-h-[380px]",
         className,
@@ -71,7 +71,7 @@ export function TeamCard({
 
       <div className="relative flex flex-1 flex-col p-6 -mt-8">
         {/* Avatar */}
-        <div className="relative h-16 w-16 shrink-0 mb-4 rounded-lg border-2 border-border/50 bg-panel overflow-hidden">
+        <div className="relative h-16 w-16 shrink-0 mb-4 rounded-none border-2 border-border/50 bg-panel overflow-hidden">
           {avatar ? (
             <img
               src={avatar}

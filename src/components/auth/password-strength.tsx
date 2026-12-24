@@ -36,7 +36,7 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
 
   return (
     <div
-      className="space-y-3 rounded-lg border border-border-muted bg-canvas-inset/60 p-3.5"
+      className="space-y-3 rounded-none border border-border-muted bg-canvas-inset/60 p-3.5"
       aria-live="polite"
     >
       <div className="flex items-center justify-between text-xs">

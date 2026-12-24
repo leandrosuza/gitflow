@@ -43,7 +43,7 @@ export function FormField({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            "h-11 w-full rounded-lg border bg-canvas-inset px-3.5 text-sm text-fg placeholder:text-fg-subtle outline-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
+            "h-11 w-full rounded-none border bg-canvas-inset px-3.5 text-sm text-fg placeholder:text-fg-subtle outline-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
             error
               ? "border-danger-fg focus:border-danger-fg focus:ring-2 focus:ring-danger/30"
               : "border-border hover:border-border-emphasis focus:border-accent focus:ring-2 focus:ring-accent/25",

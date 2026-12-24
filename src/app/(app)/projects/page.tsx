@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { PageBanner } from "@/components/layout/page-banner";
 import { Octicon } from "@/components/ui/octicon";
 import { cn } from "@/lib/utils";
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/filter-bar";
 import { ProjectCard } from "@/components/feed/project-card";
 import { InfiniteScrollSentinel } from "@/components/ui/infinite-scroll-sentinel";
+import { VSCodePreviewCard } from "@/components/projects/vscode-preview-card";
 import Link from "next/link";
 
 type ProjectCategory = "published" | "github";
@@ -31,6 +33,7 @@ interface PublishedProject {
   branch: string;
   publishedAt: string;
   deploymentUrl: string;
+  previewUrl?: string;
   coverImage?: string;
 }
 
@@ -245,6 +248,40 @@ export default function ProjectsPage() {
   const [githubRepos, setGithubRepos] =
     useState<GitHubRepo[]>(INITIAL_GITHUB_REPOS);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [projectModal, setProjectModal] = useState<
+    | { mode: "edit"; project: PublishedProject }
+    | { mode: "publish"; repo: GitHubRepo }
+    | null
+  >(null);
+  const [modalForm, setModalForm] = useState({
+    name: "",
+    description: "",
+    language: "",
+    branch: "main",
+    visibility: "public" as "public" | "private",
+    price: "",
+    projectType: "web",
+    deploymentUrl: "",
+    previewUrl: "",
+    coverImage: "",
+    license: "MIT",
+    tags: "",
+    releaseNotes: "",
+  });
+
+  useEffect(() => {
+    if (!projectModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setProjectModal(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [projectModal]);
 
   const publishedBatchRef = useRef(1);
   const githubBatchRef = useRef(1);
@@ -306,34 +343,22 @@ export default function ProjectsPage() {
 
   const handlePublishFromGitHub = (repo: GitHubRepo) => {
     if (repo.publishedOnGitFlow) return;
-
-    setGithubRepos((prev) =>
-      prev.map((item) =>
-        item.id === repo.id ? { ...item, publishedOnGitFlow: true } : item
-      )
-    );
-
-    setPublishedProjects((prev) => [
-      {
-        id: `pub-${repo.id}`,
-        owner: repo.owner,
-        name: repo.name,
-        description: repo.description,
-        language: repo.language,
-        languageColor: repo.languageColor,
-        stars: repo.stars,
-        forks: repo.forks,
-        issues: repo.openIssues,
-        pullRequests: repo.openPullRequests,
-        branch: repo.defaultBranch,
-        publishedAt: "Published just now",
-        deploymentUrl: `gitflow.dev/${repo.owner}/${repo.name}`,
-        coverImage: undefined,
-      },
-      ...prev,
-    ]);
-
-    setSyncNotice(`"${repo.name}" published to GitFlow.`);
+    setModalForm({
+      name: repo.name,
+      description: repo.description,
+      language: repo.language,
+      branch: repo.defaultBranch,
+      visibility: repo.isPrivate ? "private" : "public",
+      price: repo.isPrivate ? "149.00" : "",
+      projectType: "web",
+      deploymentUrl: `gitflow.dev/${repo.owner}/${repo.name}`,
+      previewUrl: "",
+      coverImage: "",
+      license: repo.license,
+      tags: `${repo.language.toLowerCase()}, open-source`,
+      releaseNotes: `Initial release of ${repo.name} synced from GitHub.`,
+    });
+    setProjectModal({ mode: "publish", repo });
   };
 
   const handleUnpublish = (project: PublishedProject) => {
@@ -346,6 +371,89 @@ export default function ProjectsPage() {
       )
     );
     setSyncNotice(`"${project.name}" removed from GitFlow.`);
+  };
+
+  const handleOpenEdit = (project: PublishedProject) => {
+    setModalForm({
+      name: project.name,
+      description: project.description,
+      language: project.language,
+      branch: project.branch,
+      visibility: "public",
+      price: "",
+      projectType: "web",
+      deploymentUrl: project.deploymentUrl,
+      previewUrl: project.previewUrl ?? "",
+      coverImage: project.coverImage ?? "",
+      license: "MIT",
+      tags: `${project.language.toLowerCase()}, gitflow`,
+      releaseNotes: "",
+    });
+    setProjectModal({ mode: "edit", project });
+  };
+
+  const handleSubmitProjectModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!projectModal || !modalForm.name.trim()) return;
+
+    const cleanName = modalForm.name.trim();
+    const cleanDescription = modalForm.description.trim();
+    const cleanLanguage = modalForm.language.trim() || "TypeScript";
+    const cleanBranch = modalForm.branch.trim() || "main";
+    const cleanDeploymentUrl = modalForm.deploymentUrl.trim();
+    const cleanPreviewUrl = modalForm.previewUrl.trim() || undefined;
+    const cleanCoverImage = modalForm.coverImage.trim() || undefined;
+
+    if (projectModal.mode === "edit") {
+      setPublishedProjects((prev) =>
+        prev.map((p) =>
+          p.id === projectModal.project.id
+            ? {
+                ...p,
+                name: cleanName,
+                description: cleanDescription,
+                language: cleanLanguage,
+                branch: cleanBranch,
+                deploymentUrl: cleanDeploymentUrl || p.deploymentUrl,
+                previewUrl: cleanPreviewUrl,
+                coverImage: cleanCoverImage,
+              }
+            : p
+        )
+      );
+      setSyncNotice(`"${cleanName}" updated.`);
+    } else {
+      const { repo } = projectModal;
+      setGithubRepos((prev) =>
+        prev.map((item) =>
+          item.id === repo.id ? { ...item, publishedOnGitFlow: true } : item
+        )
+      );
+      setPublishedProjects((prev) => [
+        {
+          id: `pub-${repo.id}`,
+          owner: repo.owner,
+          name: cleanName,
+          description: cleanDescription,
+          language: cleanLanguage,
+          languageColor: repo.languageColor,
+          stars: repo.stars,
+          forks: repo.forks,
+          issues: repo.openIssues,
+          pullRequests: repo.openPullRequests,
+          branch: cleanBranch,
+          publishedAt: "Published just now",
+          deploymentUrl:
+            cleanDeploymentUrl || `gitflow.dev/${repo.owner}/${cleanName}`,
+          previewUrl: cleanPreviewUrl,
+          coverImage: cleanCoverImage,
+        },
+        ...prev,
+      ]);
+      setSyncNotice(`"${cleanName}" published to GitFlow.`);
+    }
+
+    setProjectModal(null);
   };
 
   const handleSyncGitHub = () => {
@@ -371,7 +479,7 @@ export default function ProjectsPage() {
           <div
             role="tablist"
             aria-label="Project categories"
-            className="inline-flex items-center gap-1 rounded-md bg-panel p-1 self-start"
+            className="inline-flex items-center gap-1 rounded-none bg-panel p-1 self-start"
           >
             <button
               type="button"
@@ -379,7 +487,7 @@ export default function ProjectsPage() {
               aria-selected={activeCategory === "published"}
               onClick={() => setActiveCategory("published")}
               className={cn(
-                "inline-flex items-center gap-2 rounded-sm px-3.5 py-2 text-xs font-semibold transition-colors duration-150 whitespace-nowrap cursor-pointer",
+                "inline-flex items-center gap-2 rounded-none px-3.5 py-2 text-xs font-semibold transition-colors duration-150 whitespace-nowrap cursor-pointer",
                 activeCategory === "published"
                   ? "bg-accent-emphasis text-white"
                   : "text-fg-muted hover:text-fg"
@@ -398,7 +506,7 @@ export default function ProjectsPage() {
               aria-selected={activeCategory === "github"}
               onClick={() => setActiveCategory("github")}
               className={cn(
-                "inline-flex items-center gap-2 rounded-sm px-3.5 py-2 text-xs font-semibold transition-colors duration-150 whitespace-nowrap cursor-pointer",
+                "inline-flex items-center gap-2 rounded-none px-3.5 py-2 text-xs font-semibold transition-colors duration-150 whitespace-nowrap cursor-pointer",
                 activeCategory === "github"
                   ? "bg-accent-emphasis text-white"
                   : "text-fg-muted hover:text-fg"
@@ -428,7 +536,7 @@ export default function ProjectsPage() {
               <button
                 type="button"
                 onClick={handleSyncGitHub}
-                className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-panel px-3.5 text-xs font-semibold text-fg transition-colors duration-150 hover:border-border-emphasis hover:bg-panel-hover whitespace-nowrap cursor-pointer"
+                className="inline-flex h-9 items-center gap-2 rounded-none border border-border bg-panel px-3.5 text-xs font-semibold text-fg transition-colors duration-150 hover:border-border-emphasis hover:bg-panel-hover whitespace-nowrap cursor-pointer"
               >
                 <svg
                   viewBox="0 0 16 16"
@@ -490,7 +598,7 @@ export default function ProjectsPage() {
             </div>
 
             {filteredPublished.length === 0 ? (
-              <div className="rounded-md border border-border-muted bg-panel p-10 text-center">
+              <div className="rounded-none border border-border-muted bg-panel p-10 text-center">
                 <p className="text-sm font-medium text-fg">
                   No published projects match your filter.
                 </p>
@@ -501,7 +609,7 @@ export default function ProjectsPage() {
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    className="mt-4 inline-flex h-9 items-center rounded-sm bg-accent-emphasis px-4 text-xs font-semibold text-white hover:bg-accent cursor-pointer"
+                    className="mt-4 inline-flex h-9 items-center rounded-none bg-accent-emphasis px-4 text-xs font-semibold text-white hover:bg-accent cursor-pointer"
                   >
                     Clear search
                   </button>
@@ -524,19 +632,37 @@ export default function ProjectsPage() {
                         image={project.coverImage}
                       />
                       <div className="absolute top-3 right-3 flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-success/10 text-success-fg text-xs font-medium backdrop-blur-sm">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-none bg-success/10 text-success-fg text-xs font-medium backdrop-blur-sm">
                           <Octicon name="check" className="h-3 w-3" />
                           Published
-                      </span>
-                      <button
-                        type="button"
-                        onClick={(e) => { e.preventDefault(); handleUnpublish(project); }}
-                        className="p-1.5 rounded-md bg-panel/80 text-fg-muted hover:text-danger-fg hover:bg-panel backdrop-blur-sm transition-colors cursor-pointer"
-                        title="Unpublish"
-                      >
-                        <Octicon name="trash" className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleOpenEdit(project);
+                          }}
+                          className="p-1.5 bg-panel/80 text-fg-muted hover:text-accent hover:bg-panel backdrop-blur-sm transition-colors cursor-pointer"
+                          title="Edit project"
+                          aria-label="Edit project"
+                        >
+                          <Octicon name="pencil" className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleUnpublish(project);
+                          }}
+                          className="p-1.5 bg-panel/80 text-fg-muted hover:text-danger-fg hover:bg-panel backdrop-blur-sm transition-colors cursor-pointer"
+                          title="Unpublish"
+                          aria-label="Unpublish project"
+                        >
+                          <Octicon name="trash" className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                   </div>
                 </Link>
                 ))}
@@ -572,7 +698,7 @@ export default function ProjectsPage() {
             </div>
 
             {filteredGithubRepos.length === 0 ? (
-              <div className="rounded-md border border-border-muted bg-panel p-10 text-center">
+              <div className="rounded-none border border-border-muted bg-panel p-10 text-center">
                 <p className="text-sm font-medium text-fg">
                   No GitHub repositories match your filter.
                 </p>
@@ -582,14 +708,14 @@ export default function ProjectsPage() {
                     setSearchQuery("");
                     setVisibilityFilter("all");
                   }}
-                  className="mt-4 inline-flex h-9 items-center rounded-sm bg-accent-emphasis px-4 text-xs font-semibold text-white hover:bg-accent cursor-pointer"
+                  className="mt-4 inline-flex h-9 items-center rounded-none bg-accent-emphasis px-4 text-xs font-semibold text-white hover:bg-accent cursor-pointer"
                 >
                   Reset filters
                 </button>
               </div>
             ) : (
               <>
-              <div className="divide-y divide-border-muted rounded-md border border-border-muted bg-panel">
+              <div className="divide-y divide-border-muted rounded-none border border-border-muted bg-panel">
                 {filteredGithubRepos.map((repo) => (
                   <Link key={repo.id} href={`/projects/${repo.id}`}>
                     <article
@@ -662,15 +788,19 @@ export default function ProjectsPage() {
 
                     <div className="flex items-center gap-2 shrink-0">
                       {repo.publishedOnGitFlow ? (
-                        <span className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-success-muted px-3 text-xs font-semibold text-success-fg">
+                        <span className="inline-flex h-9 items-center gap-1.5 rounded-none bg-success-muted px-3 text-xs font-semibold text-success-fg">
                           <Octicon name="check" className="h-3.5 w-3.5" />
                           Published on GitFlow
                         </span>
                       ) : (
                         <button
                           type="button"
-                          onClick={(e) => { e.preventDefault(); handlePublishFromGitHub(repo); }}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-accent-emphasis px-3.5 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer whitespace-nowrap"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handlePublishFromGitHub(repo);
+                          }}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-none bg-accent-emphasis px-3.5 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer whitespace-nowrap"
                         >
                           Publish to GitFlow
                         </button>
@@ -692,6 +822,388 @@ export default function ProjectsPage() {
           </section>
         )}
       </div>
+
+      {projectModal &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              modalForm.name.trim() ||
+              (projectModal.mode === "edit"
+                ? projectModal.project.name
+                : projectModal.repo.name)
+            }
+            className="fixed inset-0 z-[100] h-dvh w-screen overflow-hidden bg-bg"
+          >
+            <form
+              id="project-fullscreen-form"
+              onSubmit={handleSubmitProjectModal}
+              className="relative h-full w-full"
+            >
+              {/* Fixed Modal Navbar — full width, zero outer margin, centered title only, bottom border line */}
+              <header className="absolute inset-x-0 top-0 z-10 flex h-16 items-center justify-center border-b border-border-muted bg-panel px-6">
+                <h2 className="max-w-3xl truncate text-base font-semibold text-fg">
+                  {modalForm.name.trim() ||
+                    (projectModal.mode === "edit"
+                      ? projectModal.project.name
+                      : projectModal.repo.name)}
+                </h2>
+              </header>
+
+              {/* Internally Scrollable Content */}
+              <div className="primer-scrollbar absolute inset-x-0 top-16 bottom-16 overflow-y-auto px-6 py-8">
+                <div className="mx-auto w-full max-w-3xl space-y-6">
+                  {/* Basic Info */}
+                <div className="border border-border-muted bg-panel p-6 space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-fg">
+                      General information
+                    </h3>
+                    <p className="mt-0.5 text-xs text-fg-muted">
+                      Core details displayed on the project card and repository page.
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                        Project name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={modalForm.name}
+                        onChange={(e) =>
+                          setModalForm((prev) => ({
+                            ...prev,
+                            name: e.target.value,
+                          }))
+                        }
+                        placeholder="my-project"
+                        className="h-10 w-full border border-border bg-canvas-inset px-3 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                        Deployment URL
+                      </label>
+                      <input
+                        type="text"
+                        value={modalForm.deploymentUrl}
+                        onChange={(e) =>
+                          setModalForm((prev) => ({
+                            ...prev,
+                            deploymentUrl: e.target.value,
+                          }))
+                        }
+                        placeholder="gitflow.dev/owner/project"
+                        className="h-10 w-full border border-border bg-canvas-inset px-3 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                      Description
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={modalForm.description}
+                      onChange={(e) =>
+                        setModalForm((prev) => ({
+                          ...prev,
+                          description: e.target.value,
+                        }))
+                      }
+                      placeholder="Short summary of what this project does..."
+                      className="w-full border border-border bg-canvas-inset px-3 py-2.5 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                    />
+                  </div>
+                </div>
+
+                {/* Technical Metadata */}
+                <div className="border border-border-muted bg-panel p-6 space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-fg">
+                      Repository & stack
+                    </h3>
+                    <p className="mt-0.5 text-xs text-fg-muted">
+                      Mockup repository metadata synced with GitHub.
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                        Primary language
+                      </label>
+                      <input
+                        type="text"
+                        value={modalForm.language}
+                        onChange={(e) =>
+                          setModalForm((prev) => ({
+                            ...prev,
+                            language: e.target.value,
+                          }))
+                        }
+                        placeholder="TypeScript"
+                        className="h-10 w-full border border-border bg-canvas-inset px-3 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                        Default branch
+                      </label>
+                      <input
+                        type="text"
+                        value={modalForm.branch}
+                        onChange={(e) =>
+                          setModalForm((prev) => ({
+                            ...prev,
+                            branch: e.target.value,
+                          }))
+                        }
+                        placeholder="main"
+                        className="h-10 w-full border border-border bg-canvas-inset px-3 font-mono text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                        License
+                      </label>
+                      <select
+                        value={modalForm.license}
+                        onChange={(e) =>
+                          setModalForm((prev) => ({
+                            ...prev,
+                            license: e.target.value,
+                          }))
+                        }
+                        className="h-10 w-full border border-border bg-canvas-inset px-3 text-sm text-fg outline-none focus:border-accent"
+                      >
+                        <option value="MIT">MIT</option>
+                        <option value="Apache-2.0">Apache-2.0</option>
+                        <option value="GPL-3.0">GPL-3.0</option>
+                        <option value="BSD-3-Clause">BSD-3-Clause</option>
+                        <option value="Proprietary">Proprietary</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                        Category
+                      </label>
+                      <select
+                        value={modalForm.projectType}
+                        onChange={(e) =>
+                          setModalForm((prev) => ({
+                            ...prev,
+                            projectType: e.target.value,
+                          }))
+                        }
+                        className="h-10 w-full border border-border bg-canvas-inset px-3 text-sm text-fg outline-none focus:border-accent"
+                      >
+                        <option value="web">Web Application</option>
+                        <option value="mobile">Mobile App</option>
+                        <option value="api">API / Backend</option>
+                        <option value="library">Library / SDK</option>
+                        <option value="cli">CLI Tool</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                        Visibility
+                      </label>
+                      <div className="grid h-10 grid-cols-2 border border-border bg-canvas-inset">
+                        {(["public", "private"] as const).map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() =>
+                              setModalForm((prev) => ({
+                                ...prev,
+                                visibility: option,
+                              }))
+                            }
+                            className={cn(
+                              "text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer",
+                              modalForm.visibility === option
+                                ? "bg-accent-emphasis text-white"
+                                : "text-fg-muted hover:text-fg"
+                            )}
+                          >
+                            {option === "public" ? "Public" : "Private"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {modalForm.visibility === "private" && (
+                    <div className="border-t border-border-muted pt-4">
+                      <div className="max-w-xs">
+                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                          Project value (private)
+                        </label>
+                        <div className="flex h-10 border border-border bg-canvas-inset focus-within:border-accent">
+                          <span className="flex items-center border-r border-border px-3 font-mono text-xs text-fg-muted">
+                            R$
+                          </span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={modalForm.price}
+                            onChange={(e) =>
+                              setModalForm((prev) => ({
+                                ...prev,
+                                price: e.target.value,
+                              }))
+                            }
+                            placeholder="149.00"
+                            className="w-full bg-transparent px-3 font-mono text-sm text-fg placeholder:text-fg-subtle outline-none"
+                          />
+                        </div>
+                        <p className="mt-1.5 text-[11px] text-fg-subtle">
+                          Set a price to grant full repository access beyond preview files.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* VS Code Mockup File Tree & Preview Selector */}
+                <VSCodePreviewCard
+                  projectName={
+                    modalForm.name.trim() ||
+                    (projectModal.mode === "edit"
+                      ? projectModal.project.name
+                      : projectModal.repo.name)
+                  }
+                  language={modalForm.language}
+                  branch={modalForm.branch}
+                />
+
+                {/* Presentation & Discovery */}
+                <div className="border border-border-muted bg-panel p-6 space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-fg">
+                      Presentation & release notes
+                    </h3>
+                    <p className="mt-0.5 text-xs text-fg-muted">
+                      Optional visual cover, discovery tags, and initial release notes.
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                        Website preview URL{" "}
+                        <span className="font-normal normal-case tracking-normal text-fg-subtle">
+                          (optional)
+                        </span>
+                      </label>
+                      <input
+                        type="url"
+                        value={modalForm.previewUrl}
+                        onChange={(e) =>
+                          setModalForm((prev) => ({
+                            ...prev,
+                            previewUrl: e.target.value,
+                          }))
+                        }
+                        placeholder="https://preview.example.com"
+                        className="h-10 w-full border border-border bg-canvas-inset px-3 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                        Cover image URL
+                      </label>
+                      <input
+                        type="url"
+                        value={modalForm.coverImage}
+                        onChange={(e) =>
+                          setModalForm((prev) => ({
+                            ...prev,
+                            coverImage: e.target.value,
+                          }))
+                        }
+                        placeholder="https://images.unsplash.com/..."
+                        className="h-10 w-full border border-border bg-canvas-inset px-3 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                      Tags (comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={modalForm.tags}
+                      onChange={(e) =>
+                        setModalForm((prev) => ({
+                          ...prev,
+                          tags: e.target.value,
+                        }))
+                      }
+                      placeholder="react, typescript, architecture"
+                      className="h-10 w-full border border-border bg-canvas-inset px-3 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                      Release notes
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={modalForm.releaseNotes}
+                      onChange={(e) =>
+                        setModalForm((prev) => ({
+                          ...prev,
+                          releaseNotes: e.target.value,
+                        }))
+                      }
+                      placeholder="Highlights, architecture decisions, or changelog notes..."
+                      className="w-full border border-border bg-canvas-inset px-3 py-2.5 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+              {/* Fixed Modal Footer — same height as navbar, only Cancelar & Salvar/Publicar at bottom right */}
+              <footer className="absolute inset-x-0 bottom-0 z-10 flex h-16 items-center justify-end gap-3 border-t border-border-muted bg-panel px-6">
+                <button
+                  type="button"
+                  onClick={() => setProjectModal(null)}
+                  className="inline-flex h-9 items-center border border-border bg-transparent px-4 text-xs font-semibold text-fg-muted transition-colors hover:border-border-emphasis hover:bg-panel-hover hover:text-fg cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex h-9 items-center bg-accent-emphasis px-5 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer"
+                >
+                  {projectModal.mode === "edit" ? "Salvar" : "Publicar"}
+                </button>
+              </footer>
+            </form>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

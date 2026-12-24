@@ -681,7 +681,7 @@ function TaskDetailContent({
         </div>
 
         {/* Task Header Card */}
-        <section className="bg-panel rounded-lg border border-border-muted p-6 mb-6">
+        <section className="bg-panel rounded-none border border-border-muted p-6 mb-6">
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
             <div className="flex-1 min-w-0">
               {/* Unboxed Metadata Row */}
@@ -826,7 +826,7 @@ function TaskDetailContent({
           {/* Left Main Column */}
           <div className="space-y-6 min-w-0">
             {/* Description & Acceptance Checklist */}
-            <section className="bg-panel rounded-lg border border-border-muted overflow-hidden">
+            <section className="bg-panel rounded-none border border-border-muted overflow-hidden">
               <div className="p-6">
                 <h2 className="text-base font-semibold text-fg mb-2.5">
                   Description & Scope
@@ -853,7 +853,7 @@ function TaskDetailContent({
                   </span>
                 </div>
 
-                <div className="h-1.5 w-full rounded-full bg-canvas-inset overflow-hidden mb-4">
+                <div className="h-1.5 w-full rounded-none bg-canvas-inset overflow-hidden mb-4">
                   <div
                     className="h-full bg-accent-emphasis transition-all duration-200"
                     style={{ width: `${completionPercent}%` }}
@@ -865,7 +865,7 @@ function TaskDetailContent({
                     No acceptance checklist items added yet.
                   </p>
                 ) : (
-                  <ul className="divide-y divide-border-muted border border-border-muted rounded-md bg-canvas-inset/40">
+                  <ul className="divide-y divide-border-muted border border-border-muted rounded-none bg-canvas-inset/40">
                     {task.subtasks.map((subtask) => (
                       <li key={subtask.id}>
                         <label className="flex items-start gap-3 px-3.5 py-2.5 cursor-pointer hover:bg-panel-hover/40 transition-colors">
@@ -873,7 +873,7 @@ function TaskDetailContent({
                             type="checkbox"
                             checked={subtask.completed}
                             onChange={() => handleToggleSubtask(subtask.id)}
-                            className="mt-0.5 h-4 w-4 rounded border-border-muted accent-accent cursor-pointer shrink-0"
+                            className="mt-0.5 h-4 w-4 rounded-none border-border-muted accent-accent cursor-pointer shrink-0"
                           />
                           <span
                             className={cn(
@@ -900,7 +900,7 @@ function TaskDetailContent({
                     value={newSubtaskLabel}
                     onChange={(e) => setNewSubtaskLabel(e.target.value)}
                     placeholder="Add acceptance criterion..."
-                    className="flex-1 min-w-0 rounded-md border border-border-muted bg-canvas-inset px-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                    className="flex-1 min-w-0 rounded-none border border-border-muted bg-canvas-inset px-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
                   />
                   <Button
                     type="submit"
@@ -959,7 +959,7 @@ function TaskDetailContent({
                 {activeTab === "requests" && (
                   <div className="space-y-4">
                     {/* Requests Toolbar */}
-                    <div className="bg-panel rounded-lg border border-border-muted p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="bg-panel rounded-none border border-border-muted p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="relative flex-1 min-w-0">
                         <svg
                           viewBox="0 0 16 16"
@@ -976,7 +976,7 @@ function TaskDetailContent({
                           value={requestQuery}
                           onChange={(e) => setRequestQuery(e.target.value)}
                           placeholder="Search requests by PR, contributor, branch, or file..."
-                          className="w-full rounded-md border border-border-muted bg-canvas-inset pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                          className="w-full rounded-none border border-border-muted bg-canvas-inset pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
                         />
                       </div>
 
@@ -995,7 +995,7 @@ function TaskDetailContent({
                             type="button"
                             onClick={() => setRequestFilter(item.id)}
                             className={cn(
-                              "px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0",
+                              "px-3 py-1.5 text-xs font-medium rounded-none transition-colors cursor-pointer whitespace-nowrap shrink-0",
                               requestFilter === item.id
                                 ? "bg-accent-emphasis text-white"
                                 : "text-fg-muted bg-canvas-inset border border-border-muted hover:text-fg hover:bg-panel-hover"
@@ -1008,7 +1008,7 @@ function TaskDetailContent({
                     </div>
 
                     {task.requests.length === 0 ? (
-                      <div className="bg-panel rounded-lg border border-border-muted p-10 text-center">
+                      <div className="bg-panel rounded-none border border-border-muted p-10 text-center">
                         <Octicon
                           name="gitPullRequest"
                           className="h-8 w-8 text-fg-subtle mx-auto mb-2.5"
@@ -1026,7 +1026,7 @@ function TaskDetailContent({
                         </p>
                       </div>
                     ) : filteredRequests.length === 0 ? (
-                      <div className="bg-panel rounded-lg border border-border-muted p-8 text-center">
+                      <div className="bg-panel rounded-none border border-border-muted p-8 text-center">
                         <p className="text-sm font-medium text-fg">
                           No requests match your filter
                         </p>
@@ -1048,7 +1048,7 @@ function TaskDetailContent({
                         {/* Submitted Requests Selector List */}
                         <div
                           className={cn(
-                            "bg-panel rounded-lg border border-border-muted divide-y divide-border-muted",
+                            "bg-panel rounded-none border border-border-muted divide-y divide-border-muted",
                             filteredRequests.length > 5 &&
                               "max-h-[372px] overflow-y-auto primer-scrollbar"
                           )}
@@ -1150,7 +1150,7 @@ function TaskDetailContent({
 
                         {/* Active Request Code Review Inspector */}
                         {activeRequest && (
-                          <div className="bg-panel rounded-lg border border-border-muted overflow-hidden">
+                          <div className="bg-panel rounded-none border border-border-muted overflow-hidden">
                             {/* Inspector Header */}
                             <div className="p-5 border-b border-border-muted">
                               <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
@@ -1201,7 +1201,7 @@ function TaskDetailContent({
 
                                 <Link
                                   href={`/profile?developer=${activeRequest.author.username}&from=${encodeURIComponent(taskBackPath)}`}
-                                  className="flex items-center gap-2.5 p-2.5 rounded-md border border-border-muted bg-canvas-inset hover:border-accent/50 transition-colors shrink-0"
+                                  className="flex items-center gap-2.5 p-2.5 rounded-none border border-border-muted bg-canvas-inset hover:border-accent/50 transition-colors shrink-0"
                                 >
                                   <div className="h-9 w-9 rounded-full overflow-hidden border border-border-muted bg-panel flex items-center justify-center shrink-0">
                                     {activeRequest.author.avatar ? (
@@ -1312,7 +1312,7 @@ function TaskDetailContent({
                                     type="button"
                                     onClick={() => setDiffMode("unified")}
                                     className={cn(
-                                      "px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap",
+                                      "px-2.5 py-1 text-xs font-medium rounded-none transition-colors cursor-pointer whitespace-nowrap",
                                       diffMode === "unified"
                                         ? "bg-accent-emphasis text-white"
                                         : "text-fg-muted hover:text-fg"
@@ -1324,7 +1324,7 @@ function TaskDetailContent({
                                     type="button"
                                     onClick={() => setDiffMode("split")}
                                     className={cn(
-                                      "px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap",
+                                      "px-2.5 py-1 text-xs font-medium rounded-none transition-colors cursor-pointer whitespace-nowrap",
                                       diffMode === "split"
                                         ? "bg-accent-emphasis text-white"
                                         : "text-fg-muted hover:text-fg"
@@ -1346,7 +1346,7 @@ function TaskDetailContent({
                                       type="button"
                                       onClick={() => setSelectedFilePath("all")}
                                       className={cn(
-                                        "px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap",
+                                        "px-2.5 py-1 text-xs font-medium rounded-none transition-colors cursor-pointer whitespace-nowrap",
                                         selectedFilePath === "all"
                                           ? "bg-accent-emphasis text-white"
                                           : "bg-canvas-inset border border-border-muted text-fg-muted hover:text-fg"
@@ -1360,7 +1360,7 @@ function TaskDetailContent({
                                         type="button"
                                         onClick={() => setSelectedFilePath(file.path)}
                                         className={cn(
-                                          "px-2.5 py-1 text-xs font-mono rounded-md transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5",
+                                          "px-2.5 py-1 text-xs font-mono rounded-none transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5",
                                           selectedFilePath === file.path
                                             ? "bg-accent-emphasis text-white"
                                             : "bg-canvas-inset border border-border-muted text-fg-muted hover:text-fg"
@@ -1384,7 +1384,7 @@ function TaskDetailContent({
                                       return (
                                         <div
                                           key={file.path}
-                                          className="rounded-md border border-border-muted overflow-hidden bg-canvas-inset"
+                                          className="rounded-none border border-border-muted overflow-hidden bg-canvas-inset"
                                         >
                                           {/* File Header */}
                                           <div className="px-3.5 py-2.5 bg-panel-hover/40 border-b border-border-muted flex flex-wrap items-center justify-between gap-2">
@@ -1583,7 +1583,7 @@ function TaskDetailContent({
                                                                       )
                                                                     }
                                                                     placeholder="Write feedback for this line..."
-                                                                    className="w-full rounded-md border border-border-muted bg-canvas-inset px-3 py-2 text-xs text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                                                                    className="w-full rounded-none border border-border-muted bg-canvas-inset px-3 py-2 text-xs text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
                                                                   />
                                                                   <div className="flex justify-end gap-2">
                                                                     <Button
@@ -1675,7 +1675,7 @@ function TaskDetailContent({
                               )}
 
                               {inspectorTab === "commits" && (
-                                <div className="rounded-md border border-border-muted bg-canvas-inset divide-y divide-border-muted">
+                                <div className="rounded-none border border-border-muted bg-canvas-inset divide-y divide-border-muted">
                                   {activeRequest.commits.map((commit) => (
                                     <div
                                       key={commit.sha}
@@ -1705,7 +1705,7 @@ function TaskDetailContent({
                               )}
 
                               {inspectorTab === "reviews" && (
-                                <div className="rounded-md border border-border-muted bg-canvas-inset divide-y divide-border-muted">
+                                <div className="rounded-none border border-border-muted bg-canvas-inset divide-y divide-border-muted">
                                   {activeRequest.reviews.length === 0 ? (
                                     <div className="p-6 text-center text-xs text-fg-muted">
                                       No owner reviews recorded on this request yet.
@@ -1796,7 +1796,7 @@ function TaskDetailContent({
                                     ? "Write review notes, requested adjustments, or approval summary..."
                                     : "Leave a code review comment on this submission..."
                                 }
-                                className="w-full rounded-md border border-border-muted bg-panel px-3 py-2.5 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent resize-y"
+                                className="w-full rounded-none border border-border-muted bg-panel px-3 py-2.5 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent resize-y"
                               />
 
                               {reviewFeedbackNotice && (
@@ -1814,7 +1814,7 @@ function TaskDetailContent({
                                       onChange={(e) =>
                                         setCompleteOnApprove(e.target.checked)
                                       }
-                                      className="h-4 w-4 rounded border-border-muted accent-accent cursor-pointer"
+                                      className="h-4 w-4 rounded-none border-border-muted accent-accent cursor-pointer"
                                     />
                                     <span>
                                       Mark task as Completed upon approval
@@ -1896,7 +1896,7 @@ function TaskDetailContent({
 
                 {activeTab === "discussion" && (
                   <div className="space-y-4">
-                    <div className="bg-panel rounded-lg border border-border-muted divide-y divide-border-muted">
+                    <div className="bg-panel rounded-none border border-border-muted divide-y divide-border-muted">
                       {task.comments.length === 0 ? (
                         <div className="p-8 text-center">
                           <Octicon
@@ -1955,7 +1955,7 @@ function TaskDetailContent({
 
                     <form
                       onSubmit={handlePostComment}
-                      className="bg-panel rounded-lg border border-border-muted p-4 space-y-3"
+                      className="bg-panel rounded-none border border-border-muted p-4 space-y-3"
                     >
                       <label
                         htmlFor="task-comment-input"
@@ -1969,7 +1969,7 @@ function TaskDetailContent({
                         value={newComment}
                         onChange={(e) => setNewComment(e.target.value)}
                         placeholder="Write guidance or feedback on this task..."
-                        className="w-full rounded-md border border-border-muted bg-canvas-inset px-3 py-2.5 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent resize-y"
+                        className="w-full rounded-none border border-border-muted bg-canvas-inset px-3 py-2.5 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent resize-y"
                       />
                       <div className="flex justify-end">
                         <Button
@@ -1988,10 +1988,10 @@ function TaskDetailContent({
                 )}
 
                 {activeTab === "activity" && (
-                  <div className="bg-panel rounded-lg border border-border-muted divide-y divide-border-muted">
+                  <div className="bg-panel rounded-none border border-border-muted divide-y divide-border-muted">
                     {task.activities.map((activity) => (
                       <div key={activity.id} className="flex items-start gap-3.5 p-4">
-                        <div className="h-8 w-8 shrink-0 rounded-md bg-canvas-inset border border-border-muted flex items-center justify-center mt-0.5">
+                        <div className="h-8 w-8 shrink-0 rounded-none bg-canvas-inset border border-border-muted flex items-center justify-center mt-0.5">
                           <Octicon
                             name={getActivityIcon(activity.type)}
                             className={cn(
@@ -2033,7 +2033,7 @@ function TaskDetailContent({
           {/* Right Sidebar */}
           <aside className="space-y-4">
             {/* Owner Controls & Details */}
-            <div className="bg-panel rounded-lg border border-border-muted p-4 space-y-3">
+            <div className="bg-panel rounded-none border border-border-muted p-4 space-y-3">
               <h2 className="text-sm font-semibold text-fg">Task Settings</h2>
 
               <dl className="space-y-3 text-xs">
@@ -2049,7 +2049,7 @@ function TaskDetailContent({
                         onChange={(e) =>
                           handleStatusChange(e.target.value as TaskStatus)
                         }
-                        className="rounded-md border border-border-muted bg-canvas-inset px-2.5 py-1 text-xs font-medium text-fg outline-none focus:border-accent cursor-pointer"
+                        className="rounded-none border border-border-muted bg-canvas-inset px-2.5 py-1 text-xs font-medium text-fg outline-none focus:border-accent cursor-pointer"
                       >
                         <option value="available">Open</option>
                         <option value="in_progress">In Progress</option>
@@ -2075,7 +2075,7 @@ function TaskDetailContent({
                         onChange={(e) =>
                           handlePriorityChange(e.target.value as TaskPriority)
                         }
-                        className="rounded-md border border-border-muted bg-canvas-inset px-2.5 py-1 text-xs font-medium text-fg outline-none focus:border-accent cursor-pointer"
+                        className="rounded-none border border-border-muted bg-canvas-inset px-2.5 py-1 text-xs font-medium text-fg outline-none focus:border-accent cursor-pointer"
                       >
                         <option value="low">Low</option>
                         <option value="medium">Medium</option>
@@ -2099,7 +2099,7 @@ function TaskDetailContent({
                         id="task-repo-select"
                         value={task.projectId}
                         onChange={(e) => handleRepositoryChange(e.target.value)}
-                        className="w-full rounded-md border border-border-muted bg-canvas-inset px-2.5 py-1 text-xs font-medium text-fg outline-none focus:border-accent cursor-pointer"
+                        className="w-full rounded-none border border-border-muted bg-canvas-inset px-2.5 py-1 text-xs font-medium text-fg outline-none focus:border-accent cursor-pointer"
                       >
                         {WORKSPACE_REPOSITORIES.map((repo) => (
                           <option key={repo.id} value={repo.id}>
@@ -2140,7 +2140,7 @@ function TaskDetailContent({
             </div>
 
             {/* Owner, Contributors & Labels */}
-            <div className="bg-panel rounded-lg border border-border-muted p-4 space-y-4">
+            <div className="bg-panel rounded-none border border-border-muted p-4 space-y-4">
               <div>
                 <h2 className="text-sm font-semibold text-fg mb-2.5">
                   Owner & Contributors
@@ -2238,7 +2238,7 @@ function TaskDetailContent({
                     task.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="inline-flex items-center gap-1 rounded-md bg-canvas-inset border border-border-muted px-2.5 py-1 text-xs text-fg-muted"
+                        className="inline-flex items-center gap-1 rounded-none bg-canvas-inset border border-border-muted px-2.5 py-1 text-xs text-fg-muted"
                       >
                         <Octicon name="tag" className="h-3 w-3 text-fg-subtle" />
                         {tag}
@@ -2250,7 +2250,7 @@ function TaskDetailContent({
             </div>
 
             {/* Timeline */}
-            <div className="bg-panel rounded-lg border border-border-muted p-4 space-y-3">
+            <div className="bg-panel rounded-none border border-border-muted p-4 space-y-3">
               <h2 className="text-sm font-semibold text-fg">Timeline</h2>
               <div className="space-y-3 text-xs">
                 <div className="flex items-start gap-2.5">
@@ -2299,7 +2299,7 @@ function TaskDetailContent({
             </div>
 
             {/* Other Tasks */}
-            <div className="bg-panel rounded-lg border border-border-muted p-4">
+            <div className="bg-panel rounded-none border border-border-muted p-4">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold text-fg">Other tasks</h2>
                 <Link href="/tasks" className="text-xs text-accent hover:underline">
@@ -2332,7 +2332,7 @@ function TaskDetailContent({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <form
             onSubmit={handleSubmitContributionRequest}
-            className="w-full max-w-xl rounded-lg border border-border-muted bg-panel p-6 flex flex-col gap-4 shadow-xl"
+            className="w-full max-w-xl rounded-none border border-border-muted bg-panel p-6 flex flex-col gap-4 shadow-xl"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -2346,7 +2346,7 @@ function TaskDetailContent({
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
-                className="p-1.5 rounded-md text-fg-muted hover:text-fg hover:bg-panel-hover cursor-pointer"
+                className="p-1.5 rounded-none text-fg-muted hover:text-fg hover:bg-panel-hover cursor-pointer"
                 aria-label="Close modal"
               >
                 <Octicon name="x" size={16} />
@@ -2367,7 +2367,7 @@ function TaskDetailContent({
                 onChange={(e) => setPrForm({ ...prForm, title: e.target.value })}
                 placeholder="e.g., feat(auth): implement password reset flow"
                 required
-                className="w-full rounded-md border border-border-muted bg-canvas-inset px-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                className="w-full rounded-none border border-border-muted bg-canvas-inset px-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
               />
             </div>
 
@@ -2386,7 +2386,7 @@ function TaskDetailContent({
                   onChange={(e) =>
                     setPrForm({ ...prForm, branch: e.target.value })
                   }
-                  className="w-full rounded-md border border-border-muted bg-canvas-inset px-3 py-2 text-sm font-mono text-fg outline-none focus:border-accent"
+                  className="w-full rounded-none border border-border-muted bg-canvas-inset px-3 py-2 text-sm font-mono text-fg outline-none focus:border-accent"
                 />
               </div>
               <div>
@@ -2403,7 +2403,7 @@ function TaskDetailContent({
                   onChange={(e) =>
                     setPrForm({ ...prForm, filePath: e.target.value })
                   }
-                  className="w-full rounded-md border border-border-muted bg-canvas-inset px-3 py-2 text-sm font-mono text-fg outline-none focus:border-accent"
+                  className="w-full rounded-none border border-border-muted bg-canvas-inset px-3 py-2 text-sm font-mono text-fg outline-none focus:border-accent"
                 />
               </div>
             </div>
@@ -2424,7 +2424,7 @@ function TaskDetailContent({
                 }
                 placeholder="Explain how your changes solve the task..."
                 required
-                className="w-full rounded-md border border-border-muted bg-canvas-inset px-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
+                className="w-full rounded-none border border-border-muted bg-canvas-inset px-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent"
               />
             </div>
 
@@ -2442,7 +2442,7 @@ function TaskDetailContent({
                 onChange={(e) =>
                   setPrForm({ ...prForm, codeSnippet: e.target.value })
                 }
-                className="w-full rounded-md border border-border-muted bg-canvas-inset px-3 py-2 text-xs font-mono text-fg outline-none focus:border-accent"
+                className="w-full rounded-none border border-border-muted bg-canvas-inset px-3 py-2 text-xs font-mono text-fg outline-none focus:border-accent"
               />
             </div>
 

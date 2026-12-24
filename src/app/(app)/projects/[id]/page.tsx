@@ -195,7 +195,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               </Link>
 
               {/* Author Card */}
-              <div className="rounded-lg border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
+              <div className="rounded-none border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
                 <div className="flex items-center gap-3 mb-3">
                   <img
                     src={AUTHOR_DATA.avatar}
@@ -221,7 +221,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               </div>
 
               {/* Contributors */}
-              <div className="rounded-lg border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
+              <div className="rounded-none border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
                 <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#8B949E" }}>
                   Contributors
                 </h3>
@@ -272,7 +272,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               </div>
 
               {/* Cover Image */}
-              <div className="relative rounded-xl overflow-hidden mb-8 border" style={{ borderColor: "#30363D" }}>
+              <div className="relative rounded-none overflow-hidden mb-8 border" style={{ borderColor: "#30363D" }}>
                 <img
                   src={PROJECT_DATA.coverImage}
                   alt={PROJECT_DATA.name}
@@ -290,7 +290,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                   maxWidth: "68ch"
                 }}
               >
-                <div className="space-y-6" dangerouslySetInnerHTML={{ __html: PROJECT_DATA.description.replace(/\n/g, '<br>').replace(/###/g, '<h3>').replace(/##/g, '<h2>').replace(/#/g, '<h1>').replace(/`{3}([\s\S]*?)`{3}/g, '<pre class="rounded-lg p-4 text-sm overflow-x-auto" style="background-color: #161B22; border: 1px solid #30363D; border-radius: 8px;"><code>$1</code></pre>').replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded text-sm" style="background-color: #161B22; color: #58A6FF;">$1</code>') }} />
+                <div className="space-y-6" dangerouslySetInnerHTML={{ __html: PROJECT_DATA.description.replace(/\n/g, '<br>').replace(/###/g, '<h3>').replace(/##/g, '<h2>').replace(/#/g, '<h1>').replace(/`{3}([\s\S]*?)`{3}/g, '<pre class="rounded-none p-4 text-sm overflow-x-auto" style="background-color: #161B22; border: 1px solid #30363D; border-radius: 0px;"><code>$1</code></pre>').replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded-none text-sm" style="background-color: #161B22; color: #58A6FF;">$1</code>') }} />
               </div>
 
               {/* Reaction Bar */}
@@ -339,7 +339,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
                       placeholder="Leave a comment or technical feedback..."
-                      className="w-full rounded-lg border p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#2F81F7]"
+                      className="w-full rounded-none border p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#2F81F7]"
                       rows={3}
                       style={{ backgroundColor: "#0D1117", borderColor: "#30363D", color: "#C9D1D9" }}
                     />
@@ -392,7 +392,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           <aside className="hidden lg:block">
             <div className="sticky top-20 space-y-4" style={{ height: "fit-content" }}>
               {/* Quick Actions */}
-              <div className="rounded-lg border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
+              <div className="rounded-none border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
                 <div className="space-y-2">
                   <Button
                     variant={isStarred ? "primary" : "secondary"}
@@ -413,7 +413,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               </div>
 
               {/* Links */}
-              <div className="rounded-lg border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
+              <div className="rounded-none border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
                 <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#8B949E" }}>
                   Links
                 </h3>
@@ -444,7 +444,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               </div>
 
               {/* Metadata */}
-              <div className="rounded-lg border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
+              <div className="rounded-none border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
                 <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#8B949E" }}>
                   Details
                 </h3>
@@ -479,7 +479,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               </div>
 
               {/* Table of Contents */}
-              <div className="rounded-lg border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
+              <div className="rounded-none border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
                 <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#8B949E" }}>
                   Table of Contents
                 </h3>
@@ -502,7 +502,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
 
         {/* Mobile Author Card (visible only on mobile/tablet) */}
         <div className="lg:hidden mt-8 space-y-4">
-          <div className="rounded-lg border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
+          <div className="rounded-none border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
             <div className="flex items-center gap-3 mb-3">
               <img
                 src={AUTHOR_DATA.avatar}
@@ -524,7 +524,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           </div>
 
           {/* Mobile Links & Details */}
-          <div className="rounded-lg border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
+          <div className="rounded-none border p-4" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
             <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#8B949E" }}>
               Quick Links
             </h3>

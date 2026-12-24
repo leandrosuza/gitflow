@@ -17,7 +17,7 @@ export function LoginForm() {
     return (
       <div className="flex flex-col gap-5">
         {recoverySent ? (
-          <div className="space-y-4 rounded-lg bg-bg-muted p-4">
+          <div className="space-y-4 rounded-none bg-bg-muted p-4">
             <div className="flex items-start gap-3">
               <Octicon
                 name="check"
@@ -41,7 +41,7 @@ export function LoginForm() {
                 setRecoverySent(false);
                 setRecoveryEmail("");
               }}
-              className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-accent-emphasis px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent cursor-pointer"
+              className="inline-flex h-10 w-full items-center justify-center rounded-none bg-accent-emphasis px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent cursor-pointer"
             >
               Return to sign in
             </button>
@@ -73,13 +73,13 @@ export function LoginForm() {
               <button
                 type="button"
                 onClick={() => setRecoveryMode(false)}
-                className="inline-flex h-11 flex-1 items-center justify-center rounded-lg border border-border bg-bg px-4 text-sm font-medium text-fg transition-colors duration-150 hover:bg-panel-hover cursor-pointer"
+                className="inline-flex h-11 flex-1 items-center justify-center rounded-none border border-border bg-bg px-4 text-sm font-medium text-fg transition-colors duration-150 hover:bg-panel-hover cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-accent-emphasis px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent cursor-pointer"
+                className="inline-flex h-11 flex-1 items-center justify-center rounded-none bg-accent-emphasis px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent cursor-pointer"
               >
                 Send reset link
               </button>
@@ -112,7 +112,7 @@ export function LoginForm() {
           <button
             type="button"
             onClick={() => setRecoveryMode(true)}
-            className="text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+            className="text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-none"
           >
             Forgot password?
           </button>
@@ -123,7 +123,7 @@ export function LoginForm() {
         <input
           type="checkbox"
           name="remember"
-          className="h-4 w-4 rounded border-border bg-canvas-inset accent-accent-emphasis cursor-pointer"
+          className="h-4 w-4 rounded-none border-border bg-canvas-inset accent-accent-emphasis cursor-pointer"
         />
         <span className="text-xs text-fg-muted">
           Keep me signed in for 7 days

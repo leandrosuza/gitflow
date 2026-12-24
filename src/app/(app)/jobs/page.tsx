@@ -68,7 +68,7 @@ function JobCard({ job }: { job: Job }) {
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-canvas-inset text-sm font-bold text-accent">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-none border border-border bg-canvas-inset text-sm font-bold text-accent">
             {job.company.slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0">
@@ -111,7 +111,7 @@ function JobCard({ job }: { job: Job }) {
 
       <div className="flex flex-wrap gap-1.5">
         {job.tags.slice(0, 4).map((tag) => (
-          <Badge key={tag} className="rounded-sm border border-border bg-canvas-inset px-2 py-0.5 text-[10px]">
+          <Badge key={tag} className="rounded-none border border-border bg-canvas-inset px-2 py-0.5 text-[10px]">
             {tag}
           </Badge>
         ))}
@@ -127,7 +127,7 @@ function JobCard({ job }: { job: Job }) {
             onClick={handleSave}
             aria-label={saved ? "Unsave job" : "Save job"}
             className={cn(
-              "inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors cursor-pointer",
+              "inline-flex h-8 w-8 items-center justify-center rounded-none border transition-colors cursor-pointer",
               saved
                 ? "border-accent/50 bg-accent/10 text-accent"
                 : "border-border bg-panel text-fg-muted hover:border-border-emphasis hover:text-fg"

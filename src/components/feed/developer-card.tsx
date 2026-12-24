@@ -66,7 +66,7 @@ export function DeveloperCard({
   return (
     <div
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-xl border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
+        "group relative flex flex-col overflow-hidden rounded-none border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
         "hover:border-border-emphasis",
         "min-h-[360px]",
         className,
@@ -152,9 +152,9 @@ export function DeveloperCard({
               {xpProgress.current.toLocaleString("en-US")} / {xpProgress.max.toLocaleString("en-US")}
             </span>
           </div>
-          <div className="h-2 w-full bg-border/50 rounded-full overflow-hidden">
+          <div className="h-2 w-full bg-border/50 rounded-none overflow-hidden">
             <div
-              className="h-full rounded-full bg-success-fg transition-all duration-500"
+              className="h-full rounded-none bg-success-fg transition-all duration-500"
               style={{ width: `${xpProgress.percentage}%` }}
             />
           </div>

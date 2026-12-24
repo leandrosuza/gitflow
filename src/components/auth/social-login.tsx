@@ -31,7 +31,7 @@ export function SocialLogin({ className }: SocialLoginProps) {
         type="button"
         onClick={handleGitHubSignIn}
         disabled={isPending}
-        className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-border bg-bg px-4 text-sm font-medium text-fg transition-all duration-300 hover:border-border-emphasis hover:bg-panel-hover hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer whitespace-nowrap"
+        className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-none border border-border bg-bg px-4 text-sm font-medium text-fg transition-all duration-300 hover:border-border-emphasis hover:bg-panel-hover hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer whitespace-nowrap"
       >
         {isPending ? (
           <>

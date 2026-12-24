@@ -24,7 +24,7 @@ export function AuthSubmitButton({
       type="submit"
       disabled={isDisabled}
       className={cn(
-        "inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent-emphasis px-4 text-sm font-semibold text-white transition-all duration-300 ease-out hover:bg-accent hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer",
+        "inline-flex h-11 w-full items-center justify-center gap-2 rounded-none bg-accent-emphasis px-4 text-sm font-semibold text-white transition-all duration-300 ease-out hover:bg-accent hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer",
         className
       )}
     >

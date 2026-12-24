@@ -40,14 +40,14 @@ export default function AccountSettingsPage() {
 
             <div className="flex items-center gap-2">
               {emailVerified ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-success-muted px-2.5 py-1 text-xs font-medium text-success-fg">
+                <span className="inline-flex items-center gap-1.5 rounded-none bg-success-muted px-2.5 py-1 text-xs font-medium text-success-fg">
                   <Octicon name="check" className="h-3.5 w-3.5" />
                   Verified
                 </span>
               ) : (
                 <button
                   type="button"
-                  className="h-8 rounded-md border border-border px-3 text-xs font-medium text-fg transition-colors hover:bg-panel-hover cursor-pointer"
+                  className="h-8 rounded-none border border-border px-3 text-xs font-medium text-fg transition-colors hover:bg-panel-hover cursor-pointer"
                 >
                   Verify email
                 </button>
@@ -103,7 +103,7 @@ export default function AccountSettingsPage() {
         >
           <button
             type="button"
-            className="h-9 rounded-md border border-danger-border px-4 text-xs font-medium text-danger-fg transition-colors hover:bg-danger-muted cursor-pointer"
+            className="h-9 rounded-none border border-danger-border px-4 text-xs font-medium text-danger-fg transition-colors hover:bg-danger-muted cursor-pointer"
           >
             Delete account
           </button>

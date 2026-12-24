@@ -85,7 +85,7 @@ export function SettingsField({
 }
 
 const inputClass =
-  "h-10 w-full rounded-md bg-canvas-inset px-3 text-sm text-fg outline-none transition-shadow focus:ring-2 focus:ring-accent";
+  "h-10 w-full rounded-none bg-canvas-inset px-3 text-sm text-fg outline-none transition-shadow focus:ring-2 focus:ring-accent";
 
 export function SettingsInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cn(inputClass, props.className)} />;

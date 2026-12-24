@@ -4,9 +4,9 @@ import type { HTMLAttributes } from "react";
 type CardVariant = "default" | "auth" | "bordered";
 
 const variants: Record<CardVariant, string> = {
-  default: "rounded-lg border border-border bg-panel",
-  auth: "rounded-xl border border-border bg-panel p-8 shadow-2xl lg:p-0 lg:border-none lg:bg-transparent lg:shadow-none",
-  bordered: "rounded-lg border-2 border-border bg-panel",
+  default: "rounded-none border border-border bg-panel",
+  auth: "rounded-none border border-border bg-panel p-8 shadow-2xl lg:p-0 lg:border-none lg:bg-transparent lg:shadow-none",
+  bordered: "rounded-none border-2 border-border bg-panel",
 };
 
 export function Card({

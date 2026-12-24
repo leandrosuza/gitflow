@@ -289,7 +289,7 @@ export default function TasksPage() {
 
         {/* Tasks Grid */}
         {filteredTasks.length === 0 ? (
-          <div className="p-12 text-center rounded-lg border border-border bg-panel">
+          <div className="p-12 text-center rounded-none border border-border bg-panel">
             <p className="text-fg-muted">No tasks found matching the current filters.</p>
           </div>
         ) : (
@@ -297,7 +297,7 @@ export default function TasksPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filteredTasks.map((task) => (
               <Link key={task.id} href={`/tasks/${task.id}`}>
-                <div className="rounded-lg border border-border bg-panel p-4 flex flex-col gap-3 hover:border-accent transition-colors cursor-pointer">
+                <div className="rounded-none border border-border bg-panel p-4 flex flex-col gap-3 hover:border-accent transition-colors cursor-pointer">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="text-lg font-semibold text-fg">{task.title}</h3>
                     <Badge tone={statusTones[task.status]}>{statusLabels[task.status]}</Badge>
@@ -365,7 +365,7 @@ export default function TasksPage() {
       {/* Create Task Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-lg border border-border bg-panel p-6 flex flex-col gap-4">
+          <div className="w-full max-w-lg rounded-none border border-border bg-panel p-6 flex flex-col gap-4">
             <h2 className="text-xl font-semibold text-fg">Create New Task</h2>
 
             <div>
@@ -387,7 +387,7 @@ export default function TasksPage() {
                 value={newTask.description}
                 onChange={(e) => setNewTask({ ...newTask, description: e.target.value })}
                 placeholder="Describe the task in detail"
-                className="w-full rounded-md border border-border bg-canvas-inset px-3 py-2.5 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent min-h-[100px]"
+                className="w-full rounded-none border border-border bg-canvas-inset px-3 py-2.5 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent min-h-[100px]"
               />
             </div>
 
@@ -398,7 +398,7 @@ export default function TasksPage() {
               <select
                 value={newTask.priority}
                 onChange={(e) => setNewTask({ ...newTask, priority: e.target.value as TaskPriority })}
-                className="w-full rounded-md border border-border bg-canvas-inset px-3 py-2.5 text-sm text-fg outline-none focus:border-accent"
+                className="w-full rounded-none border border-border bg-canvas-inset px-3 py-2.5 text-sm text-fg outline-none focus:border-accent"
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>

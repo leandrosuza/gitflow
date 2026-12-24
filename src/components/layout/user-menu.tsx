@@ -9,7 +9,7 @@ import { signOut } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
 
 const menuItemClass =
-  "flex w-full items-center gap-2.5 rounded-sm px-3 py-2 text-left text-sm text-fg-muted transition-colors duration-150 hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:bg-panel-hover focus-visible:text-fg cursor-pointer";
+  "flex w-full items-center gap-2.5 rounded-none px-3 py-2 text-left text-sm text-fg-muted transition-colors duration-150 hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:bg-panel-hover focus-visible:text-fg cursor-pointer";
 
 const LEVEL_BADGE_CLASSES: Record<DeveloperLevel, string> = {
   Aprendiz: "bg-panel-hover text-fg-muted border-border-muted",
@@ -50,11 +50,11 @@ export function UserMenu() {
       <Link
         href="/profile"
         className={cn(
-          "flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors duration-150",
+          "flex items-center gap-2.5 rounded-none px-2 py-1.5 transition-colors duration-150",
           "hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         )}
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent-emphasis text-xs font-bold text-white">
+        <span className="flex h-7 w-7 items-center justify-center rounded-none bg-accent-emphasis text-xs font-bold text-white">
           {username.slice(0, 2).toUpperCase()}
         </span>
         <span className="hidden text-sm font-medium text-fg sm:inline">
@@ -69,7 +69,7 @@ export function UserMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         className={cn(
-          "flex items-center justify-center rounded-md p-1.5 transition-colors duration-150 cursor-pointer",
+          "flex items-center justify-center rounded-none p-1.5 transition-colors duration-150 cursor-pointer",
           "hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
           open && "bg-panel-hover"
         )}
@@ -90,7 +90,7 @@ export function UserMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-lg border border-border-muted bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
+          className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-none border border-border-muted bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
         >
           <div className="px-3.5 py-3 space-y-2">
             <div className="flex items-center justify-between">
@@ -99,7 +99,7 @@ export function UserMenu() {
               </p>
               <span
                 className={cn(
-                  "rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                  "rounded-none border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
                   LEVEL_BADGE_CLASSES[levelInfo.level]
                 )}
               >
@@ -119,9 +119,9 @@ export function UserMenu() {
                     : "Top rank"}
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-border-muted">
+              <div className="h-1.5 w-full overflow-hidden rounded-none bg-border-muted">
                 <div
-                  className="h-full rounded-full bg-success-fg transition-all duration-300"
+                  className="h-full rounded-none bg-success-fg transition-all duration-300"
                   style={{ width: `${levelInfo.percentage}%` }}
                 />
               </div>

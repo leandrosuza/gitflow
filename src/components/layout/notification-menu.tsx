@@ -83,7 +83,7 @@ export function NotificationMenu() {
             : "Notifications"
         }
         className={cn(
-          "relative flex h-9 w-9 items-center justify-center rounded-md text-fg-muted transition-colors duration-150 cursor-pointer",
+          "relative flex h-9 w-9 items-center justify-center rounded-none text-fg-muted transition-colors duration-150 cursor-pointer",
           "hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
           open && "bg-panel-hover text-fg"
         )}
@@ -97,7 +97,7 @@ export function NotificationMenu() {
         </svg>
 
         {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-sm bg-accent-emphasis px-1 font-mono text-[10px] font-bold text-white tabular-nums">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-none bg-accent-emphasis px-1 font-mono text-[10px] font-bold text-white tabular-nums">
             {unreadCount}
           </span>
         )}
@@ -106,7 +106,7 @@ export function NotificationMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-3 w-80 overflow-hidden rounded-lg border border-border-muted bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
+          className="absolute right-0 top-full z-50 mt-3 w-80 overflow-hidden rounded-none border border-border-muted bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
         >
           <div className="flex items-center justify-between px-4 py-3.5">
             <span className="text-sm font-semibold text-fg">

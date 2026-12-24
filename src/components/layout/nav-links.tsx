@@ -17,7 +17,7 @@ export function NavLinks() {
             key={item.href}
             href={item.href}
             className={cn(
-              "rounded-md px-4 py-2 text-sm font-semibold uppercase tracking-wider transition-colors",
+              "rounded-none px-4 py-2 text-sm font-semibold uppercase tracking-wider transition-colors",
               active
                 ? "text-fg"
                 : "text-fg-muted hover:text-fg",

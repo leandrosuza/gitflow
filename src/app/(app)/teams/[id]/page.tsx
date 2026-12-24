@@ -121,7 +121,7 @@ function TeamProfileContent({
           {/* Main Column */}
           <div className="space-y-6 min-w-0">
             {/* Team Header Card */}
-            <section className="bg-panel rounded-lg border border-border-muted overflow-hidden">
+            <section className="bg-panel rounded-none border border-border-muted overflow-hidden">
               <div className="relative h-44 sm:h-52 overflow-hidden border-b border-border-muted bg-gradient-to-br from-accent-emphasis/25 via-canvas-inset to-panel">
                 {team.coverImage && (
                   <img
@@ -136,7 +136,7 @@ function TeamProfileContent({
 
               <div className="px-6 pb-6 pt-4">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5">
-                  <div className="relative z-10 shrink-0 self-start -mt-14 sm:-mt-16 h-24 w-24 sm:h-28 sm:w-28 rounded-xl border-4 border-panel bg-canvas-inset overflow-hidden shadow-lg flex items-center justify-center">
+                  <div className="relative z-10 shrink-0 self-start -mt-14 sm:-mt-16 h-24 w-24 sm:h-28 sm:w-28 rounded-none border-4 border-panel bg-canvas-inset overflow-hidden shadow-lg flex items-center justify-center">
                     {team.avatar ? (
                       <img
                         src={team.avatar}
@@ -201,7 +201,7 @@ function TeamProfileContent({
                     type="button"
                     variant={isMember ? "secondary" : "primary"}
                     onClick={() => setIsMember((prev) => !prev)}
-                    className="h-9 px-4 text-sm font-medium rounded-md whitespace-nowrap shrink-0"
+                    className="h-9 px-4 text-sm font-medium rounded-none whitespace-nowrap shrink-0"
                   >
                     <Octicon
                       name={isMember ? "check" : "plus"}
@@ -215,7 +215,7 @@ function TeamProfileContent({
                       href={team.website}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center h-9 px-4 text-sm font-medium rounded-md border border-border-muted bg-canvas-inset text-fg hover:bg-panel-hover transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center justify-center h-9 px-4 text-sm font-medium rounded-none border border-border-muted bg-canvas-inset text-fg hover:bg-panel-hover transition-colors whitespace-nowrap shrink-0"
                     >
                       <Octicon name="link" className="h-4 w-4 mr-1.5 text-fg-muted" />
                       Website
@@ -226,7 +226,7 @@ function TeamProfileContent({
                     type="button"
                     variant="secondary"
                     onClick={handleShare}
-                    className="h-9 px-4 text-sm font-medium rounded-md whitespace-nowrap shrink-0"
+                    className="h-9 px-4 text-sm font-medium rounded-none whitespace-nowrap shrink-0"
                   >
                     <Octicon
                       name={copiedShare ? "check" : "share"}
@@ -239,7 +239,7 @@ function TeamProfileContent({
             </section>
 
             {/* Team Metrics Strip */}
-            <section className="bg-panel rounded-lg border border-border-muted grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border-muted">
+            <section className="bg-panel rounded-none border border-border-muted grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border-muted">
               <div className="p-4">
                 <div className="flex items-center gap-1.5 text-xs text-fg-muted">
                   <Octicon name="people" className="h-3.5 w-3.5 text-fg-subtle" />
@@ -327,7 +327,7 @@ function TeamProfileContent({
                 {activeTab === "projects" && (
                   <div className="space-y-4">
                     {/* Projects Toolbar */}
-                    <div className="bg-panel rounded-lg border border-border-muted p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="bg-panel rounded-none border border-border-muted p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <SearchInput
                         placeholder="Filter repositories..."
                         value={projectQuery}
@@ -343,7 +343,7 @@ function TeamProfileContent({
                     </div>
 
                     {filteredProjects.length === 0 ? (
-                      <div className="bg-panel rounded-lg border border-border-muted p-8 text-center">
+                      <div className="bg-panel rounded-none border border-border-muted p-8 text-center">
                         <Octicon name="repo" className="h-8 w-8 text-fg-subtle mx-auto mb-2" />
                         <p className="text-sm font-medium text-fg">
                           No matching repositories
@@ -370,7 +370,7 @@ function TeamProfileContent({
                           <Link
                             key={project.id}
                             href={`/projects/${project.id}`}
-                            className="group bg-panel rounded-lg border border-border-muted hover:border-accent/50 transition-colors overflow-hidden flex flex-col"
+                            className="group bg-panel rounded-none border border-border-muted hover:border-accent/50 transition-colors overflow-hidden flex flex-col"
                           >
                             <div className="relative h-28 overflow-hidden border-b border-border-muted bg-gradient-to-br from-accent-emphasis/15 via-canvas-inset to-panel">
                               {project.coverImage && (
@@ -439,7 +439,7 @@ function TeamProfileContent({
                 {activeTab === "members" && (
                   <div className="space-y-4">
                     {/* Members Toolbar */}
-                    <div className="bg-panel rounded-lg border border-border-muted p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="bg-panel rounded-none border border-border-muted p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <SearchInput
                         placeholder="Search team members..."
                         value={memberQuery}
@@ -455,7 +455,7 @@ function TeamProfileContent({
                     </div>
 
                     {filteredMembers.length === 0 ? (
-                      <div className="bg-panel rounded-lg border border-border-muted p-8 text-center">
+                      <div className="bg-panel rounded-none border border-border-muted p-8 text-center">
                         <Octicon name="people" className="h-8 w-8 text-fg-subtle mx-auto mb-2" />
                         <p className="text-sm font-medium text-fg">
                           No members match your filter
@@ -465,7 +465,7 @@ function TeamProfileContent({
                         </p>
                       </div>
                     ) : (
-                      <div className="bg-panel rounded-lg border border-border-muted divide-y divide-border-muted">
+                      <div className="bg-panel rounded-none border border-border-muted divide-y divide-border-muted">
                         {filteredMembers.map((member) => (
                           <div
                             key={member.id}
@@ -514,7 +514,7 @@ function TeamProfileContent({
 
                             <Link
                               href={`/profile?developer=${member.username}&from=${encodeURIComponent(teamBackPath)}`}
-                              className="inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-md border border-border-muted bg-canvas-inset text-fg hover:bg-panel-hover transition-colors whitespace-nowrap shrink-0"
+                              className="inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-none border border-border-muted bg-canvas-inset text-fg hover:bg-panel-hover transition-colors whitespace-nowrap shrink-0"
                             >
                               View Profile
                             </Link>
@@ -526,7 +526,7 @@ function TeamProfileContent({
                 )}
 
                 {activeTab === "activity" && (
-                  <div className="bg-panel rounded-lg border border-border-muted divide-y divide-border-muted">
+                  <div className="bg-panel rounded-none border border-border-muted divide-y divide-border-muted">
                     {team.activities.length === 0 ? (
                       <div className="p-8 text-center">
                         <Octicon name="gitCommit" className="h-8 w-8 text-fg-subtle mx-auto mb-2" />
@@ -538,7 +538,7 @@ function TeamProfileContent({
                     ) : (
                       team.activities.map((activity) => (
                         <div key={activity.id} className="flex items-start gap-3.5 p-4">
-                          <div className="h-8 w-8 shrink-0 rounded-md bg-canvas-inset border border-border-muted flex items-center justify-center mt-0.5">
+                          <div className="h-8 w-8 shrink-0 rounded-none bg-canvas-inset border border-border-muted flex items-center justify-center mt-0.5">
                             <Octicon
                               name={
                                 activity.type === "project"
@@ -579,18 +579,18 @@ function TeamProfileContent({
 
                 {activeTab === "about" && (
                   <div className="space-y-4">
-                    <div className="bg-panel rounded-lg border border-border-muted p-5">
+                    <div className="bg-panel rounded-none border border-border-muted p-5">
                       <h2 className="text-base font-semibold text-fg mb-2">Mission</h2>
                       <p className="text-sm text-fg-muted leading-relaxed">{team.mission}</p>
                     </div>
 
-                    <div className="bg-panel rounded-lg border border-border-muted p-5">
+                    <div className="bg-panel rounded-none border border-border-muted p-5">
                       <h2 className="text-base font-semibold text-fg mb-3">Focus Topics</h2>
                       <div className="flex flex-wrap gap-2">
                         {team.topics.map((topic) => (
                           <span
                             key={topic}
-                            className="inline-flex items-center gap-1.5 rounded-md bg-canvas-inset border border-border-muted px-2.5 py-1 text-xs font-medium text-fg-muted"
+                            className="inline-flex items-center gap-1.5 rounded-none bg-canvas-inset border border-border-muted px-2.5 py-1 text-xs font-medium text-fg-muted"
                           >
                             <Octicon name="tag" className="h-3 w-3 text-fg-subtle" />
                             {topic}
@@ -599,7 +599,7 @@ function TeamProfileContent({
                       </div>
                     </div>
 
-                    <div className="bg-panel rounded-lg border border-border-muted p-5">
+                    <div className="bg-panel rounded-none border border-border-muted p-5">
                       <h2 className="text-base font-semibold text-fg mb-2">
                         Collaboration Guidelines
                       </h2>
@@ -617,10 +617,10 @@ function TeamProfileContent({
           {/* Right Sidebar */}
           <aside className="space-y-4">
             {/* Organization Details */}
-            <div className="bg-panel rounded-lg border border-border-muted p-4 space-y-3">
+            <div className="bg-panel rounded-none border border-border-muted p-4 space-y-3">
               <h2 className="text-sm font-semibold text-fg">Team details</h2>
 
-              <div className="p-2.5 rounded-md border border-border-muted bg-canvas-inset">
+              <div className="p-2.5 rounded-none border border-border-muted bg-canvas-inset">
                 <p className="text-[11px] uppercase tracking-wider text-fg-subtle mb-0.5">
                   Team URL
                 </p>
@@ -657,7 +657,7 @@ function TeamProfileContent({
             </div>
 
             {/* Leads & Maintainers */}
-            <div className="bg-panel rounded-lg border border-border-muted p-4">
+            <div className="bg-panel rounded-none border border-border-muted p-4">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold text-fg">Leads & Maintainers</h2>
                 <button
@@ -696,7 +696,7 @@ function TeamProfileContent({
             </div>
 
             {/* Other Teams */}
-            <div className="bg-panel rounded-lg border border-border-muted p-4">
+            <div className="bg-panel rounded-none border border-border-muted p-4">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold text-fg">More teams</h2>
                 <Link href="/teams" className="text-xs text-accent hover:underline">
@@ -715,7 +715,7 @@ function TeamProfileContent({
                       src={other.avatar}
                       alt={other.name}
                       referrerPolicy="no-referrer"
-                      className="h-10 w-10 rounded-lg border border-border-muted object-cover shrink-0 bg-canvas-inset"
+                      className="h-10 w-10 rounded-none border border-border-muted object-cover shrink-0 bg-canvas-inset"
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-fg group-hover:text-accent transition-colors truncate">

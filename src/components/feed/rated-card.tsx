@@ -43,7 +43,7 @@ export function RatedCard({
   return (
     <div
       className={cn(
-        "group relative flex w-full flex-col overflow-hidden rounded-xl border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
+        "group relative flex w-full flex-col overflow-hidden rounded-none border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
         "hover:border-border-emphasis",
         "min-h-[320px]",
         className,

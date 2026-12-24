@@ -124,7 +124,7 @@ function ProfileExperienceTab({
     return (
       <div ref={tabTopRef} className="space-y-4">
         {/* Flat Minimalist Header */}
-        <div className="bg-panel rounded-lg border border-border-muted p-4 sm:p-5 flex items-start justify-between">
+        <div className="bg-panel rounded-none border border-border-muted p-4 sm:p-5 flex items-start justify-between">
           <div>
             <button
               type="button"
@@ -146,7 +146,7 @@ function ProfileExperienceTab({
           <button
             type="button"
             onClick={() => setEditorMode("list")}
-            className="p-1.5 text-fg-muted hover:text-fg hover:bg-panel-hover rounded-md transition-colors cursor-pointer"
+            className="p-1.5 text-fg-muted hover:text-fg hover:bg-panel-hover rounded-none transition-colors cursor-pointer"
             title="Cancel and close"
             aria-label="Cancel and close"
           >
@@ -158,7 +158,7 @@ function ProfileExperienceTab({
         <form
           id="experience-form"
           onSubmit={handleSave}
-          className="bg-panel rounded-lg border border-border-muted divide-y divide-border-muted"
+          className="bg-panel rounded-none border border-border-muted divide-y divide-border-muted"
         >
           {/* Section 1: Role & Company */}
           <div className="p-5 sm:p-6 space-y-4">
@@ -173,7 +173,7 @@ function ProfileExperienceTab({
                   placeholder="e.g. Senior Full-Stack Engineer"
                   value={formState.role}
                   onChange={(e) => setFormState({ ...formState, role: e.target.value })}
-                  className="w-full h-9 px-3 rounded-md border border-border-muted bg-canvas-inset text-sm text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors placeholder:text-fg-subtle"
+                  className="w-full h-9 px-3 rounded-none border border-border-muted bg-canvas-inset text-sm text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors placeholder:text-fg-subtle"
                 />
                 <p className="text-[11px] text-fg-subtle mt-1.5">
                   Your primary title or engineering specialization.
@@ -190,7 +190,7 @@ function ProfileExperienceTab({
                   placeholder="e.g. GitFlow Labs or Acme Corp"
                   value={formState.company}
                   onChange={(e) => setFormState({ ...formState, company: e.target.value })}
-                  className="w-full h-9 px-3 rounded-md border border-border-muted bg-canvas-inset text-sm text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors placeholder:text-fg-subtle"
+                  className="w-full h-9 px-3 rounded-none border border-border-muted bg-canvas-inset text-sm text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors placeholder:text-fg-subtle"
                 />
                 <p className="text-[11px] text-fg-subtle mt-1.5">
                   The organization, startup, or open-source community.
@@ -209,7 +209,7 @@ function ProfileExperienceTab({
               placeholder="e.g. 2022 - Present or Jan 2021 - Mar 2023"
               value={formState.period}
               onChange={(e) => setFormState({ ...formState, period: e.target.value })}
-              className="w-full h-9 px-3 rounded-md border border-border-muted bg-canvas-inset text-sm text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors placeholder:text-fg-subtle"
+              className="w-full h-9 px-3 rounded-none border border-border-muted bg-canvas-inset text-sm text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors placeholder:text-fg-subtle"
             />
             <p className="text-[11px] text-fg-subtle mt-1.5">
               Specify your dates of employment, or indicate if currently active.
@@ -226,7 +226,7 @@ function ProfileExperienceTab({
               placeholder="Describe your core responsibilities, key features delivered, architecture decisions, and tech stack..."
               value={formState.description}
               onChange={(e) => setFormState({ ...formState, description: e.target.value })}
-              className="w-full p-3 rounded-md border border-border-muted bg-canvas-inset text-sm text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-none leading-relaxed placeholder:text-fg-subtle"
+              className="w-full p-3 rounded-none border border-border-muted bg-canvas-inset text-sm text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-none leading-relaxed placeholder:text-fg-subtle"
             />
             <p className="text-[11px] text-fg-subtle mt-1.5">
               Highlight the impact and technologies used in this position.
@@ -234,7 +234,7 @@ function ProfileExperienceTab({
           </div>
 
           {/* Section 4: Single Action Footer */}
-          <div className="p-4 bg-canvas-inset/40 rounded-b-lg flex items-center justify-between gap-3">
+          <div className="p-4 bg-canvas-inset/40 rounded-none flex items-center justify-between gap-3">
             <span className="text-xs text-fg-muted">
               Changes reflect on your profile immediately.
             </span>
@@ -267,9 +267,9 @@ function ProfileExperienceTab({
   return (
     <div ref={tabTopRef} className="space-y-4">
         {isOwnProfile && (
-          <div className="flex items-center justify-between bg-panel rounded-lg border border-border-muted p-4">
+          <div className="flex items-center justify-between bg-panel rounded-none border border-border-muted p-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-md bg-canvas-inset border border-border-muted flex items-center justify-center text-accent">
+              <div className="w-9 h-9 rounded-none bg-canvas-inset border border-border-muted flex items-center justify-center text-accent">
                 <Octicon name="briefcase" className="h-4 w-4" />
               </div>
               <div>
@@ -285,7 +285,7 @@ function ProfileExperienceTab({
         )}
 
         {experiences.length === 0 ? (
-          <div className="rounded-lg border border-border-muted bg-panel p-12 text-center">
+          <div className="rounded-none border border-border-muted bg-panel p-12 text-center">
             <div className="w-12 h-12 rounded-full bg-canvas-inset border border-border-muted flex items-center justify-center mx-auto mb-3 text-fg-muted">
               <Octicon name="briefcase" className="h-6 w-6" />
             </div>
@@ -304,10 +304,10 @@ function ProfileExperienceTab({
           experiences.map((exp) => (
             <div
               key={exp.id}
-              className="bg-panel rounded-lg border border-border-muted p-5 relative group transition-colors hover:border-border"
+              className="bg-panel rounded-none border border-border-muted p-5 relative group transition-colors hover:border-border"
             >
               <div className="flex items-start gap-4">
-                <div className="shrink-0 w-11 h-11 rounded-lg bg-accent-emphasis/15 border border-accent/20 flex items-center justify-center text-accent">
+                <div className="shrink-0 w-11 h-11 rounded-none bg-accent-emphasis/15 border border-accent/20 flex items-center justify-center text-accent">
                   <Octicon name="briefcase" className="h-5 w-5" />
                 </div>
                 <div className="flex-1 min-w-0 pr-16">
@@ -336,7 +336,7 @@ function ProfileExperienceTab({
                     <button
                       type="button"
                       onClick={() => handleOpenEdit(exp)}
-                      className="p-1.5 rounded-md hover:bg-panel-hover text-fg-muted hover:text-accent transition-colors cursor-pointer"
+                      className="p-1.5 rounded-none hover:bg-panel-hover text-fg-muted hover:text-accent transition-colors cursor-pointer"
                       title="Edit experience"
                       aria-label="Edit experience"
                     >
@@ -345,7 +345,7 @@ function ProfileExperienceTab({
                     <button
                       type="button"
                       onClick={() => setDeleteConfirmId(exp.id)}
-                      className="p-1.5 rounded-md hover:bg-danger-muted text-fg-muted hover:text-danger-fg transition-colors cursor-pointer"
+                      className="p-1.5 rounded-none hover:bg-danger-muted text-fg-muted hover:text-danger-fg transition-colors cursor-pointer"
                       title="Delete experience"
                       aria-label="Delete experience"
                     >
@@ -356,7 +356,7 @@ function ProfileExperienceTab({
               </div>
 
               {deleteConfirmId === exp.id && (
-                <div className="mt-4 pt-4 border-t border-border-muted flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-canvas-inset/80 p-3.5 rounded-lg border border-danger/30">
+                <div className="mt-4 pt-4 border-t border-border-muted flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-canvas-inset/80 p-3.5 rounded-none border border-danger/30">
                   <div className="flex items-center gap-2">
                     <Octicon name="trash" className="h-4 w-4 text-danger-fg shrink-0" />
                     <p className="text-xs font-medium text-fg">
@@ -493,7 +493,7 @@ function ProfileAboutTab({
       {/* About Card */}
       <div
         className={cn(
-          "bg-panel rounded-xl border transition-all duration-200 overflow-hidden",
+          "bg-panel rounded-none border transition-all duration-200 overflow-hidden",
           isEditingBio
             ? "border-accent/60 shadow-[0_0_0_1px_rgba(68,147,248,0.18)]"
             : "border-border-muted hover:border-border"
@@ -501,14 +501,14 @@ function ProfileAboutTab({
       >
         <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-3.5 border-b border-border-muted/70">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="h-9 w-9 shrink-0 rounded-lg bg-canvas-inset border border-border-muted flex items-center justify-center text-accent">
+            <div className="h-9 w-9 shrink-0 rounded-none bg-canvas-inset border border-border-muted flex items-center justify-center text-accent">
               <Octicon name="person" className="h-4 w-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-fg tracking-tight">About</h2>
                 {bioSavedNotice && !isEditingBio && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-success-muted border border-success-border px-2 py-0.5 text-[11px] font-medium text-success-fg">
+                  <span className="inline-flex items-center gap-1 rounded-none bg-success-muted border border-success-border px-2 py-0.5 text-[11px] font-medium text-success-fg">
                     <Octicon name="check" className="h-3 w-3" />
                     Saved
                   </span>
@@ -524,7 +524,7 @@ function ProfileAboutTab({
             <button
               type="button"
               onClick={handleStartEditBio}
-              className="shrink-0 h-8 w-8 inline-flex items-center justify-center rounded-lg border border-transparent text-fg-muted hover:border-border-muted hover:bg-panel-hover hover:text-accent transition-colors cursor-pointer"
+              className="shrink-0 h-8 w-8 inline-flex items-center justify-center rounded-none border border-transparent text-fg-muted hover:border-border-muted hover:bg-panel-hover hover:text-accent transition-colors cursor-pointer"
               title="Edit about"
               aria-label="Edit about"
             >
@@ -550,7 +550,7 @@ function ProfileAboutTab({
                   }
                 }}
                 placeholder="Write a concise summary about your work, technologies, and what you enjoy building..."
-                className="w-full rounded-lg border border-border-muted bg-canvas-inset px-3.5 py-3 text-sm text-fg leading-relaxed placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-none"
+                className="w-full rounded-none border border-border-muted bg-canvas-inset px-3.5 py-3 text-sm text-fg leading-relaxed placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-none"
               />
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-2 text-[11px] text-fg-subtle tabular-nums">
@@ -599,7 +599,7 @@ function ProfileAboutTab({
       {/* Skills Card */}
       <div
         className={cn(
-          "bg-panel rounded-xl border transition-all duration-200 overflow-hidden",
+          "bg-panel rounded-none border transition-all duration-200 overflow-hidden",
           isEditingSkills
             ? "border-accent/60 shadow-[0_0_0_1px_rgba(68,147,248,0.18)]"
             : "border-border-muted hover:border-border"
@@ -607,17 +607,17 @@ function ProfileAboutTab({
       >
         <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-3.5 border-b border-border-muted/70">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="h-9 w-9 shrink-0 rounded-lg bg-canvas-inset border border-border-muted flex items-center justify-center text-accent">
+            <div className="h-9 w-9 shrink-0 rounded-none bg-canvas-inset border border-border-muted flex items-center justify-center text-accent">
               <Octicon name="tag" className="h-4 w-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-fg tracking-tight">Skills</h2>
-                <span className="inline-flex items-center rounded-full bg-canvas-inset border border-border-muted px-2 py-0.5 text-[11px] font-medium text-fg-muted tabular-nums">
+                <span className="inline-flex items-center rounded-none bg-canvas-inset border border-border-muted px-2 py-0.5 text-[11px] font-medium text-fg-muted tabular-nums">
                   {(isEditingSkills ? skillsDraft : skills).length}
                 </span>
                 {skillsSavedNotice && !isEditingSkills && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-success-muted border border-success-border px-2 py-0.5 text-[11px] font-medium text-success-fg">
+                  <span className="inline-flex items-center gap-1 rounded-none bg-success-muted border border-success-border px-2 py-0.5 text-[11px] font-medium text-success-fg">
                     <Octicon name="check" className="h-3 w-3" />
                     Saved
                   </span>
@@ -633,7 +633,7 @@ function ProfileAboutTab({
             <button
               type="button"
               onClick={handleStartEditSkills}
-              className="shrink-0 h-8 w-8 inline-flex items-center justify-center rounded-lg border border-transparent text-fg-muted hover:border-border-muted hover:bg-panel-hover hover:text-accent transition-colors cursor-pointer"
+              className="shrink-0 h-8 w-8 inline-flex items-center justify-center rounded-none border border-transparent text-fg-muted hover:border-border-muted hover:bg-panel-hover hover:text-accent transition-colors cursor-pointer"
               title="Edit skills"
               aria-label="Edit skills"
             >
@@ -646,19 +646,19 @@ function ProfileAboutTab({
           {isEditingSkills ? (
             <div className="space-y-4">
               {/* Editable chips */}
-              <div className="min-h-[44px] rounded-lg border border-border-muted bg-canvas-inset/60 p-3 flex flex-wrap gap-2">
+              <div className="min-h-[44px] rounded-none border border-border-muted bg-canvas-inset/60 p-3 flex flex-wrap gap-2">
                 {skillsDraft.length > 0 ? (
                   skillsDraft.map((skill) => (
                     <span
                       key={skill}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-accent-border bg-accent-subtle px-2.5 py-1 text-xs font-medium text-accent transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-none border border-accent-border bg-accent-subtle px-2.5 py-1 text-xs font-medium text-accent transition-colors"
                     >
                       <span>{skill}</span>
                       <button
                         type="button"
                         onClick={() => handleRemoveSkill(skill)}
                         aria-label={`Remove ${skill}`}
-                        className="rounded-sm p-0.5 text-accent/80 hover:bg-accent/20 hover:text-fg transition-colors cursor-pointer"
+                        className="rounded-none p-0.5 text-accent/80 hover:bg-accent/20 hover:text-fg transition-colors cursor-pointer"
                       >
                         <Octicon name="x" className="h-3 w-3" />
                       </button>
@@ -687,7 +687,7 @@ function ProfileAboutTab({
                     }
                   }}
                   placeholder="Add a skill (e.g. TypeScript, Docker, GraphQL)..."
-                  className="flex-1 h-9 rounded-lg border border-border-muted bg-canvas-inset px-3 text-xs text-fg placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
+                  className="flex-1 h-9 rounded-none border border-border-muted bg-canvas-inset px-3 text-xs text-fg placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
                 />
                 <Button
                   type="button"
@@ -713,7 +713,7 @@ function ProfileAboutTab({
                       key={suggestion}
                       type="button"
                       onClick={() => handleAddSkill(suggestion)}
-                      className="inline-flex items-center gap-1 rounded-md border border-border-muted bg-canvas-inset/40 px-2 py-0.5 text-[11px] text-fg-muted hover:border-accent/50 hover:text-accent hover:bg-accent-subtle/40 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-none border border-border-muted bg-canvas-inset/40 px-2 py-0.5 text-[11px] text-fg-muted hover:border-accent/50 hover:text-accent hover:bg-accent-subtle/40 transition-colors cursor-pointer"
                     >
                       <Octicon name="plus" className="h-2.5 w-2.5" />
                       {suggestion}
@@ -751,7 +751,7 @@ function ProfileAboutTab({
               {skills.map((skill) => (
                 <span
                   key={skill}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border-muted bg-canvas-inset/70 px-3 py-1.5 text-xs font-medium text-fg/90 hover:border-accent/50 hover:bg-accent-subtle/30 hover:text-accent transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-none border border-border-muted bg-canvas-inset/70 px-3 py-1.5 text-xs font-medium text-fg/90 hover:border-accent/50 hover:bg-accent-subtle/30 hover:text-accent transition-colors"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-accent/70" aria-hidden="true" />
                   {skill}
@@ -852,7 +852,7 @@ function ProfileView({
           {/* Main Column (~70%) */}
           <div className="space-y-6">
             {/* Profile Header Card */}
-            <div className="bg-panel rounded-lg border border-border-muted overflow-hidden">
+            <div className="bg-panel rounded-none border border-border-muted overflow-hidden">
               {/* Banner with geometric detail */}
               <div className="relative h-44 sm:h-52 overflow-hidden border-b border-border-muted">
                 <img src={profile.coverImage} alt="" className="h-full w-full object-cover" />
@@ -860,7 +860,7 @@ function ProfileView({
                 {isOwnProfile && (
                   <button
                     type="button"
-                    className="absolute top-3 right-3 z-10 px-3 py-1.5 bg-panel/90 backdrop-blur-sm rounded-md text-sm font-medium text-fg hover:bg-panel-hover transition-colors border border-border-muted cursor-pointer"
+                    className="absolute top-3 right-3 z-10 px-3 py-1.5 bg-panel/90 backdrop-blur-sm rounded-none text-sm font-medium text-fg hover:bg-panel-hover transition-colors border border-border-muted cursor-pointer"
                   >
                     <Octicon name="pencil" className="h-4 w-4" />
                   </button>
@@ -923,14 +923,14 @@ function ProfileView({
                 <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border-muted">
                   {isOwnProfile ? (
                     <>
-                      <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-md">
+                      <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-none">
                         <Octicon name="pencil" className="h-4 w-4 mr-2" />
                         Edit profile
                       </Button>
-                      <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-md">
+                      <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
                         Add section
                       </Button>
-                      <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-md">
+                      <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
                         Add custom button
                       </Button>
                     </>
@@ -939,23 +939,23 @@ function ProfileView({
                       <Button
                         variant={isFollowing ? "secondary" : "primary"}
                         onClick={() => setIsFollowing((prev) => !prev)}
-                        className="h-9 px-4 text-sm font-medium rounded-md"
+                        className="h-9 px-4 text-sm font-medium rounded-none"
                       >
                         <Octicon name={isFollowing ? "check" : "plus"} className="h-4 w-4 mr-2" />
                         {isFollowing ? "Following" : "Follow"}
                       </Button>
-                      <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-md">
+                      <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
                         <Octicon name="mail" className="h-4 w-4 mr-2" />
                         Message
                       </Button>
-                      <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-md">
+                      <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
                         Connect
                       </Button>
                     </>
                   )}
                   <button
                     type="button"
-                    className="p-2 hover:bg-panel-hover rounded-md text-fg-muted cursor-pointer"
+                    className="p-2 hover:bg-panel-hover rounded-none text-fg-muted cursor-pointer"
                   >
                     <Octicon name="kebabHorizontal" className="h-5 w-5" />
                   </button>
@@ -963,7 +963,7 @@ function ProfileView({
 
                 {/* Open to Work Callout (owner only) */}
                 {isOwnProfile && profile.openToWork && (
-                  <div className="mt-4 p-4 rounded-lg bg-accent-subtle border border-accent-border">
+                  <div className="mt-4 p-4 rounded-none bg-accent-subtle border border-accent-border">
                     <div className="flex items-start justify-between">
                       <div>
                         <p className="text-sm font-semibold text-fg">Open to work</p>
@@ -974,7 +974,7 @@ function ProfileView({
                           View details
                         </Link>
                       </div>
-                      <button type="button" className="p-1 hover:bg-accent-subtle rounded cursor-pointer">
+                      <button type="button" className="p-1 hover:bg-accent-subtle rounded-none cursor-pointer">
                         <Octicon name="pencil" className="h-4 w-4 text-fg-muted" />
                       </button>
                     </div>
@@ -985,7 +985,7 @@ function ProfileView({
 
             {/* Analytics Card (owner only) */}
             {isOwnProfile && (
-              <div className="bg-panel rounded-lg border border-border-muted p-4">
+              <div className="bg-panel rounded-none border border-border-muted p-4">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-sm font-semibold text-fg">Analytics</h3>
                   <span className="text-xs text-fg-muted flex items-center gap-1">
@@ -1046,7 +1046,7 @@ function ProfileView({
               <div className="pt-5">
                 {activeTab === "classification" && (
                   <div className="space-y-4">
-                    <div className="bg-panel rounded-lg border border-border-muted p-6 space-y-5">
+                    <div className="bg-panel rounded-none border border-border-muted p-6 space-y-5">
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border-muted pb-4">
                         <div>
                           <h2 className="text-base font-semibold text-fg">
@@ -1056,7 +1056,7 @@ function ProfileView({
                             Track rank tiers, total earned XP, and progress milestones across the platform.
                           </p>
                         </div>
-                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-canvas-inset border border-border-muted">
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-none bg-canvas-inset border border-border-muted">
                           <span className="text-xs text-fg-muted">Current Rank:</span>
                           <Badge tone={LEVEL_TONES[levelInfo.level]} className="text-xs font-bold">
                             {levelInfo.level}
@@ -1064,7 +1064,7 @@ function ProfileView({
                         </div>
                       </div>
 
-                      <div className="rounded-lg border border-border-muted bg-canvas-inset/60 p-4 space-y-3">
+                      <div className="rounded-none border border-border-muted bg-canvas-inset/60 p-4 space-y-3">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold text-fg">
                             Progress to {levelInfo.nextLevel ?? "Max Rank"}
@@ -1073,9 +1073,9 @@ function ProfileView({
                             {profile.xp.toLocaleString("en-US")} / {levelInfo.nextLevel ? (LEVEL_THRESHOLDS[levelInfo.nextLevel] ?? profile.xp).toLocaleString("en-US") : profile.xp.toLocaleString("en-US")} XP
                           </span>
                         </div>
-                        <div className="h-3 w-full overflow-hidden rounded-full border border-border-muted bg-panel p-0.5">
+                        <div className="h-3 w-full overflow-hidden rounded-none border border-border-muted bg-panel p-0.5">
                           <div
-                            className="h-full rounded-full bg-success-fg transition-all duration-500 shadow-sm"
+                            className="h-full rounded-none bg-success-fg transition-all duration-500 shadow-sm"
                             style={{ width: `${levelInfo.percentage}%` }}
                           />
                         </div>
@@ -1103,7 +1103,7 @@ function ProfileView({
                               <div
                                 key={tier}
                                 className={cn(
-                                  "rounded-lg border p-4 flex flex-col gap-2 transition-colors",
+                                  "rounded-none border p-4 flex flex-col gap-2 transition-colors",
                                   isCurrent
                                     ? "border-accent bg-accent-subtle/30"
                                     : isUnlocked
@@ -1115,7 +1115,7 @@ function ProfileView({
                                   <span className="text-sm font-semibold text-fg flex items-center gap-2">
                                     {tier}
                                     {isCurrent && (
-                                      <span className="rounded bg-accent text-white text-[10px] font-bold px-1.5 py-0.2 uppercase">
+                                      <span className="rounded-none bg-accent text-white text-[10px] font-bold px-1.5 py-0.2 uppercase">
                                         Current
                                       </span>
                                     )}
@@ -1149,13 +1149,13 @@ function ProfileView({
 
                 {activeTab === "posts" && (
                   <div className="space-y-4">
-                    <div className="bg-panel rounded-lg border border-border-muted p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="bg-panel rounded-none border border-border-muted p-4 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => setActiveFilter("all")}
                           className={cn(
-                            "px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer",
+                            "px-3.5 py-1.5 text-xs font-semibold rounded-none transition-colors cursor-pointer",
                             activeFilter === "all"
                               ? "bg-accent-emphasis text-white"
                               : "text-fg-muted hover:bg-panel-hover hover:text-fg"
@@ -1167,7 +1167,7 @@ function ProfileView({
                           type="button"
                           onClick={() => setActiveFilter("media")}
                           className={cn(
-                            "px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer",
+                            "px-3.5 py-1.5 text-xs font-semibold rounded-none transition-colors cursor-pointer",
                             activeFilter === "media"
                               ? "bg-accent-emphasis text-white"
                               : "text-fg-muted hover:bg-panel-hover hover:text-fg"
@@ -1177,7 +1177,7 @@ function ProfileView({
                         </button>
                       </div>
                       {isOwnProfile && (
-                        <Button variant="primary" size="sm" className="rounded-md">
+                        <Button variant="primary" size="sm" className="rounded-none">
                           <Octicon name="plus" className="h-4 w-4 mr-1.5" />
                           Create post
                         </Button>
@@ -1194,7 +1194,7 @@ function ProfileView({
                           <Link
                             key={post.id}
                             href={post.projectId ? `/projects/${post.projectId}` : "#"}
-                            className="block bg-panel rounded-lg border border-border-muted p-4 hover:border-border-emphasis transition-colors cursor-pointer"
+                            className="block bg-panel rounded-none border border-border-muted p-4 hover:border-border-emphasis transition-colors cursor-pointer"
                           >
                             <div className="flex items-start gap-3">
                               <img
@@ -1214,7 +1214,7 @@ function ProfileView({
                               <button
                                 type="button"
                                 onClick={(e) => e.preventDefault()}
-                                className="p-1.5 hover:bg-panel-hover rounded-md text-fg-muted cursor-pointer"
+                                className="p-1.5 hover:bg-panel-hover rounded-none text-fg-muted cursor-pointer"
                               >
                                 <Octicon name="kebabHorizontal" className="h-4 w-4" />
                               </button>
@@ -1222,13 +1222,13 @@ function ProfileView({
 
                             {post.media && (
                               <div className="mt-4 relative">
-                                <div className="relative aspect-video max-h-48 w-full rounded-lg overflow-hidden border border-border-muted">
+                                <div className="relative aspect-video max-h-48 w-full rounded-none overflow-hidden border border-border-muted">
                                   <img
                                     src={post.media.image}
                                     alt=""
                                     className="h-full w-full object-cover"
                                   />
-                                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-canvas-inset/85 border border-border-muted rounded-full text-xs text-fg">
+                                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-canvas-inset/85 border border-border-muted rounded-none text-xs text-fg">
                                     {post.media.current} / {post.media.total}
                                   </div>
                                 </div>
@@ -1337,7 +1337,7 @@ function ProfileView({
                       <Link
                         key={project.id}
                         href={`/projects/${project.id}`}
-                        className="block bg-panel rounded-lg border border-border-muted p-5 hover:border-border-emphasis transition-colors cursor-pointer"
+                        className="block bg-panel rounded-none border border-border-muted p-5 hover:border-border-emphasis transition-colors cursor-pointer"
                       >
                         <div className="flex items-start justify-between gap-4">
                           <div className="flex-1 min-w-0">
@@ -1376,7 +1376,7 @@ function ProfileView({
                     {profile.activity.map((item, index) => (
                       <div
                         key={index}
-                        className="bg-panel rounded-lg border border-border-muted p-4"
+                        className="bg-panel rounded-none border border-border-muted p-4"
                       >
                         <div className="flex items-start gap-3">
                           <div className="shrink-0 mt-0.5">
@@ -1411,11 +1411,11 @@ function ProfileView({
           {/* Right Sidebar (~30%) */}
           <div className="space-y-4">
             {/* Language Card */}
-            <div className="bg-panel rounded-lg border border-border-muted p-4">
+            <div className="bg-panel rounded-none border border-border-muted p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-fg">Profile language</h3>
                 {isOwnProfile && (
-                  <button type="button" className="p-1 hover:bg-panel-hover rounded text-fg-muted cursor-pointer">
+                  <button type="button" className="p-1 hover:bg-panel-hover rounded-none text-fg-muted cursor-pointer">
                     <Octicon name="pencil" className="h-4 w-4" />
                   </button>
                 )}
@@ -1424,22 +1424,22 @@ function ProfileView({
             </div>
 
             {/* Public Profile URL Card */}
-            <div className="bg-panel rounded-lg border border-border-muted p-4">
+            <div className="bg-panel rounded-none border border-border-muted p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-fg">Public profile & URL</h3>
                 {isOwnProfile && (
-                  <button type="button" className="p-1 hover:bg-panel-hover rounded text-fg-muted cursor-pointer">
+                  <button type="button" className="p-1 hover:bg-panel-hover rounded-none text-fg-muted cursor-pointer">
                     <Octicon name="pencil" className="h-4 w-4" />
                   </button>
                 )}
               </div>
-              <div className="mt-2 p-2 rounded border border-border-muted bg-canvas-inset">
+              <div className="mt-2 p-2 rounded-none border border-border-muted bg-canvas-inset">
                 <p className="text-xs text-fg-muted truncate">gitflow.dev/in/{profile.username}</p>
               </div>
             </div>
 
             {/* People Also Viewed */}
-            <div className="bg-panel rounded-lg border border-border-muted p-4">
+            <div className="bg-panel rounded-none border border-border-muted p-4">
               <h3 className="text-sm font-semibold text-fg mb-3">People also viewed</h3>
               <div className="space-y-3">
                 {suggestedConnections.slice(0, 2).map((person) => (
@@ -1466,7 +1466,7 @@ function ProfileView({
             </div>
 
             {/* People You May Know */}
-            <div className="bg-panel rounded-lg border border-border-muted p-4">
+            <div className="bg-panel rounded-none border border-border-muted p-4">
               <h3 className="text-sm font-semibold text-fg mb-3">People you may know</h3>
               <div className="space-y-4">
                 {suggestedConnections.map((person) => (
@@ -1487,7 +1487,7 @@ function ProfileView({
                       </Link>
                       <p className="text-xs text-fg-muted line-clamp-2">{person.headline}</p>
                       <span className="text-xs text-fg-subtle">{person.degree}</span>
-                      <Button variant="secondary" className="mt-2 h-8 px-3 text-xs font-medium rounded-md w-full">
+                      <Button variant="secondary" className="mt-2 h-8 px-3 text-xs font-medium rounded-none w-full">
                         <Octicon name="plus" className="h-3 w-3 mr-1" />
                         Connect
                       </Button>
@@ -1498,7 +1498,7 @@ function ProfileView({
             </div>
 
             {/* Pages You May Like */}
-            <div className="bg-panel rounded-lg border border-border-muted p-4">
+            <div className="bg-panel rounded-none border border-border-muted p-4">
               <h3 className="text-sm font-semibold text-fg mb-3">Pages you may like</h3>
               <div className="space-y-3">
                 {suggestedPages.map((page) => (
@@ -1506,12 +1506,12 @@ function ProfileView({
                     <img
                       src={page.avatar}
                       alt=""
-                      className="h-12 w-12 rounded-lg border border-border-muted object-cover"
+                      className="h-12 w-12 rounded-none border border-border-muted object-cover"
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-fg truncate">{page.name}</p>
                       <p className="text-xs text-fg-subtle">{page.followers} followers</p>
-                      <Button variant="secondary" className="mt-2 h-8 px-3 text-xs font-medium rounded-md w-full">
+                      <Button variant="secondary" className="mt-2 h-8 px-3 text-xs font-medium rounded-none w-full">
                         Follow
                       </Button>
                     </div>
@@ -1521,7 +1521,7 @@ function ProfileView({
             </div>
 
             {/* Promotional Banner */}
-            <div className="bg-panel rounded-lg border border-border-muted overflow-hidden">
+            <div className="bg-panel rounded-none border border-border-muted overflow-hidden">
               <div className="relative h-48 bg-gradient-to-br from-accent-emphasis/25 via-done-emphasis/15 to-panel flex items-center justify-center">
                 <div className="text-center px-4">
                   <Octicon name="briefcase" className="h-8 w-8 mx-auto mb-2 text-accent" />

@@ -774,7 +774,7 @@ export function MessagesDock() {
             <path d="M1.75 1h12.5c.966 0 1.75.784 1.75 1.75v8.5A1.75 1.75 0 0 1 14.25 13H8.061l-2.574 2.573A1.458 1.458 0 0 1 3 14.543V13H1.75A1.75 1.75 0 0 1 0 11.25v-8.5C0 1.784.784 1 1.75 1ZM1.5 2.75v8.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h6.5a.25.25 0 0 0 .25-.25v-8.5a.25.25 0 0 0-.25-.25H1.75a.25.25 0 0 0-.25.25Z" />
           </svg>
           {totalUnread > 0 && (
-            <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 font-mono text-[10px] font-bold text-white tabular-nums ring-2 ring-bg">
+            <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-none bg-danger px-1.5 font-mono text-[10px] font-bold text-white tabular-nums ring-2 ring-bg">
               {totalUnread}
             </span>
           )}
@@ -784,7 +784,7 @@ export function MessagesDock() {
         <div
           aria-hidden={!expanded}
           className={cn(
-            "absolute bottom-0 right-0 flex h-[min(560px,calc(100vh-4rem))] w-[min(380px,calc(100vw-2.5rem))] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-border bg-panel shadow-xl transition-all duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]",
+            "absolute bottom-0 right-0 flex h-[min(560px,calc(100vh-4rem))] w-[min(380px,calc(100vw-2.5rem))] origin-bottom-right flex-col overflow-hidden rounded-none border border-border bg-panel shadow-xl transition-all duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]",
             expanded
               ? "scale-100 opacity-100"
               : "pointer-events-none invisible scale-50 opacity-0"
@@ -801,7 +801,7 @@ export function MessagesDock() {
                   Messages
                 </span>
                 {totalUnread > 0 && (
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-accent-emphasis px-1 font-mono text-[10px] font-bold text-white tabular-nums">
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-none bg-accent-emphasis px-1 font-mono text-[10px] font-bold text-white tabular-nums">
                     {totalUnread}
                   </span>
                 )}
@@ -811,7 +811,7 @@ export function MessagesDock() {
                 type="button"
                 onClick={() => setExpanded(false)}
                 aria-label="Close messages"
-                className="flex h-7 w-7 items-center justify-center rounded-sm text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center rounded-none text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
               >
                 <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-current" aria-hidden>
                   <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z" />
@@ -832,14 +832,14 @@ export function MessagesDock() {
                         setActiveTab(activeConversation.type);
                       }}
                       aria-label="Back to conversations"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg cursor-pointer"
                     >
                       <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-current" aria-hidden>
                         <path d="M7.78 12.53a.75.75 0 0 1-1.06 0L2.47 8.28a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L4.81 7h7.44a.75.75 0 0 1 0 1.5H4.81l2.97 2.97a.75.75 0 0 1 0 1.06Z" />
                       </svg>
                     </button>
                     <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-[11px] font-bold text-white"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none text-[11px] font-bold text-white"
                       style={{ backgroundColor: activeConversation.color }}
                     >
                       {activeConversation.initials}
@@ -889,7 +889,7 @@ export function MessagesDock() {
                             )}
                             <div
                               className={cn(
-                                "rounded-sm px-3 py-2 text-xs leading-relaxed",
+                                "rounded-none px-3 py-2 text-xs leading-relaxed",
                                 msg.sender === "me"
                                   ? "bg-accent-emphasis text-white"
                                   : "bg-canvas-inset text-fg"
@@ -909,7 +909,7 @@ export function MessagesDock() {
                     })}
                     {typingFor === activeConversation.id && (
                       <div className="mr-auto flex max-w-[82%] flex-col items-start gap-1 animate-msg-in">
-                        <div className="rounded-sm bg-canvas-inset px-3 py-2.5">
+                        <div className="rounded-none bg-canvas-inset px-3 py-2.5">
                           <TypingDots />
                         </div>
                       </div>
@@ -933,12 +933,12 @@ export function MessagesDock() {
                           ? "Comment on this task..."
                           : "Write a message..."
                       }
-                      className="h-9 flex-1 rounded-sm bg-canvas-inset px-3 text-xs text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-accent"
+                      className="h-9 flex-1 rounded-none bg-canvas-inset px-3 text-xs text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-accent"
                     />
                     <button
                       type="submit"
                       disabled={!draft.trim() || !!typingFor}
-                      className="inline-flex h-9 items-center justify-center rounded-sm bg-accent-emphasis px-3 text-xs font-semibold text-white transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                      className="inline-flex h-9 items-center justify-center rounded-none bg-accent-emphasis px-3 text-xs font-semibold text-white transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     >
                       Send
                     </button>
@@ -959,7 +959,7 @@ export function MessagesDock() {
                           ? "Search groups..."
                           : "Search tasks..."
                       }
-                      className="h-8 w-full rounded-sm bg-canvas-inset px-2.5 text-xs text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-accent"
+                      className="h-8 w-full rounded-none bg-canvas-inset px-2.5 text-xs text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-accent"
                     />
                   </div>
 
@@ -1001,7 +1001,7 @@ export function MessagesDock() {
                           )}
                         >
                           <span
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-[11px] font-bold text-white"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none text-[11px] font-bold text-white"
                             style={{ backgroundColor: conv.color }}
                           >
                             {conv.initials}
@@ -1022,7 +1022,7 @@ export function MessagesDock() {
                             </p>
                           </div>
                           {conv.unread > 0 && (
-                            <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-sm bg-accent-emphasis px-1 font-mono text-[10px] font-bold text-white tabular-nums">
+                            <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-none bg-accent-emphasis px-1 font-mono text-[10px] font-bold text-white tabular-nums">
                               {conv.unread}
                             </span>
                           )}

@@ -28,7 +28,7 @@ export function ShortCard({
   return (
     <article
       className={cn(
-        "group relative flex w-full aspect-[9/16] flex-col overflow-hidden rounded-xl border border-border-muted bg-panel select-none",
+        "group relative flex w-full aspect-[9/16] flex-col overflow-hidden rounded-none border border-border-muted bg-panel select-none",
         "transition-all duration-200 hover:border-accent/60",
         className
       )}
@@ -53,7 +53,7 @@ export function ShortCard({
 
       {/* Top bar: duration icon + timestamp */}
       <div className="pointer-events-none relative z-20 flex items-center justify-end p-3">
-        <span className="inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-1 font-mono text-[11px] font-medium text-white/95 tabular-nums backdrop-blur-sm">
+        <span className="inline-flex items-center gap-1 rounded-none bg-black/60 px-2 py-1 font-mono text-[11px] font-medium text-white/95 tabular-nums backdrop-blur-sm">
           <svg
             viewBox="0 0 16 16"
             className="h-3 w-3 fill-current text-white/80"
@@ -115,7 +115,7 @@ export function ShortCard({
               aria-label={liked ? "Unlike short" : "Like short"}
               aria-pressed={liked}
               className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150 hover:bg-white/15 cursor-pointer",
+                "flex h-8 w-8 items-center justify-center rounded-none transition-colors duration-150 hover:bg-white/15 cursor-pointer",
                 liked ? "text-danger-fg" : "text-white/80 hover:text-white"
               )}
             >
@@ -134,7 +134,7 @@ export function ShortCard({
               aria-label={saved ? "Remove bookmark" : "Bookmark short"}
               aria-pressed={saved}
               className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150 hover:bg-white/15 cursor-pointer",
+                "flex h-8 w-8 items-center justify-center rounded-none transition-colors duration-150 hover:bg-white/15 cursor-pointer",
                 saved ? "text-accent" : "text-white/80 hover:text-white"
               )}
             >

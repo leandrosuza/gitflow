@@ -122,7 +122,7 @@ export default function JobDetailPage({
             </ButtonLink>
 
             <div className="flex items-start gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-border bg-canvas-inset text-lg font-bold text-accent">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-none border border-border bg-canvas-inset text-lg font-bold text-accent">
                 {job.company.slice(0, 2).toUpperCase()}
               </div>
               <div className="min-w-0">
@@ -151,7 +151,7 @@ export default function JobDetailPage({
             </div>
 
             {restricted && (
-              <div className="flex items-start gap-3 rounded-lg border border-danger/40 bg-danger/10 p-4">
+              <div className="flex items-start gap-3 rounded-none border border-danger/40 bg-danger/10 p-4">
                 <Octicon name="lock" className="mt-0.5 h-5 w-5 shrink-0 text-danger-fg" />
                 <div>
                   <p className="text-sm font-semibold text-danger-fg">
@@ -193,7 +193,7 @@ export default function JobDetailPage({
             {job.tags.map((tag) => (
               <Badge
                 key={tag}
-                className="rounded-sm border border-border bg-canvas-inset px-2.5 py-1 text-[11px] text-fg"
+                className="rounded-none border border-border bg-canvas-inset px-2.5 py-1 text-[11px] text-fg"
               >
                 {tag}
               </Badge>
@@ -235,7 +235,7 @@ export default function JobDetailPage({
                 {job.benefits.map((benefit) => (
                   <Badge
                     key={benefit}
-                    className="rounded-sm border border-border bg-panel px-2.5 py-1 text-[11px] text-fg"
+                    className="rounded-none border border-border bg-panel px-2.5 py-1 text-[11px] text-fg"
                   >
                     {benefit}
                   </Badge>

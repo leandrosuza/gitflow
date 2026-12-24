@@ -75,7 +75,7 @@ export function Toaster() {
           <div
             key={t.id}
             className={cn(
-              "pointer-events-auto flex animate-page-enter items-start gap-2.5 rounded-lg border bg-panel px-4 py-3 shadow-[0_10px_30px_rgba(1,4,9,0.7)]",
+              "pointer-events-auto flex animate-page-enter items-start gap-2.5 rounded-none border bg-panel px-4 py-3 shadow-[0_10px_30px_rgba(1,4,9,0.7)]",
               style.border
             )}
           >

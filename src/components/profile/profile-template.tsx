@@ -127,13 +127,13 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
           {/* Main Column (~70%) */}
           <div className="space-y-6">
             {/* Profile Header Card */}
-            <div className="bg-panel rounded-lg border overflow-hidden">
+            <div className="bg-panel rounded-none border overflow-hidden">
               {/* Banner with geometric detail */}
               <div className="relative h-48 overflow-hidden">
                 <img src={user.coverImage} alt="" className="h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-panel/60 to-transparent" />
                 {isOwnProfile && (
-                  <button className="absolute top-3 right-3 px-3 py-1.5 bg-panel/90 backdrop-blur-sm rounded-md text-sm font-medium text-fg hover:bg-panel transition-colors border border-border/50">
+                  <button className="absolute top-3 right-3 px-3 py-1.5 bg-panel/90 backdrop-blur-sm rounded-none text-sm font-medium text-fg hover:bg-panel transition-colors border border-border/50">
                     <Octicon name="pencil" className="h-4 w-4" />
                   </button>
                 )}
@@ -181,17 +181,17 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
                 {/* CTAs */}
                 {isOwnProfile && (
                   <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border-muted">
-                    <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-md">
+                    <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-none">
                       <Octicon name="pencil" className="h-4 w-4 mr-2" />
                       Editar perfil
                     </Button>
-                    <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-md">
+                    <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
                       Adicionar seção
                     </Button>
-                    <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-md">
+                    <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
                       Adicionar botão personalizado
                     </Button>
-                    <button className="p-2 hover:bg-panel-hover rounded-md text-fg-muted">
+                    <button className="p-2 hover:bg-panel-hover rounded-none text-fg-muted">
                       <Octicon name="kebabHorizontal" className="h-5 w-5" />
                     </button>
                   </div>
@@ -199,11 +199,11 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
 
                 {!isOwnProfile && (
                   <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border-muted">
-                    <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-md">
+                    <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-none">
                       <Octicon name="plus" className="h-4 w-4 mr-2" />
                       Seguir
                     </Button>
-                    <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-md">
+                    <Button variant="secondary" className="h-9 px-4 text-sm font-medium rounded-none">
                       <Octicon name="mail" className="h-4 w-4" />
                     </Button>
                   </div>
@@ -211,7 +211,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
 
                 {/* Open to Work Callout */}
                 {user.openToWork && (
-                  <div className="mt-4 p-4 rounded-lg bg-accent-subtle/30 border border-accent/20">
+                  <div className="mt-4 p-4 rounded-none bg-accent-subtle/30 border border-accent/20">
                     <div className="flex items-start justify-between">
                       <div>
                         <p className="text-sm font-semibold text-fg">Buscando emprego</p>
@@ -219,7 +219,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
                         <Link href="#" className="text-xs text-accent hover:underline mt-1 inline-block">Exibir detalhes</Link>
                       </div>
                       {isOwnProfile && (
-                        <button className="p-1 hover:bg-accent/10 rounded">
+                        <button className="p-1 hover:bg-accent/10 rounded-none">
                           <Octicon name="pencil" className="h-4 w-4 text-fg-muted" />
                         </button>
                       )}
@@ -230,7 +230,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
             </div>
 
             {/* Skills */}
-            <div className="bg-panel rounded-lg border p-4">
+            <div className="bg-panel rounded-none border p-4">
               <h3 className="text-sm font-semibold text-fg mb-3">Skills</h3>
               <div className="flex flex-wrap gap-2">
                 {user.skills.map((skill) => (
@@ -242,19 +242,19 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
             </div>
 
             {/* About */}
-            <div className="bg-panel rounded-lg border p-4">
+            <div className="bg-panel rounded-none border p-4">
               <h3 className="text-sm font-semibold text-fg mb-3">About</h3>
               <p className="text-sm text-fg-muted leading-relaxed">{user.bio}</p>
             </div>
 
             {/* Experience */}
             {user.experience.length > 0 && (
-              <div className="bg-panel rounded-lg border p-4">
+              <div className="bg-panel rounded-none border p-4">
                 <h3 className="text-sm font-semibold text-fg mb-3">Experience</h3>
                 <div className="space-y-4">
                   {user.experience.map((exp, index) => (
                     <div key={index} className="flex items-start gap-3">
-                      <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-accent-emphasis flex items-center justify-center">
+                      <div className="flex-shrink-0 w-10 h-10 rounded-none bg-accent-emphasis flex items-center justify-center">
                         <Octicon name="repo" className="h-5 w-5 text-white" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -271,7 +271,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
 
             {/* Suggestions / Upsell Card */}
             {isOwnProfile && (
-              <div className="bg-panel rounded-lg border p-4">
+              <div className="bg-panel rounded-none border p-4">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-semibold text-fg">Sugestões para você</h3>
                   <span className="text-xs text-fg-muted flex items-center gap-1">
@@ -279,7 +279,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
                     Exibido apenas a você
                   </span>
                 </div>
-                <div className="flex items-start gap-3 p-3 rounded-lg hover:bg-panel-hover cursor-pointer bg-canvas-inset">
+                <div className="flex items-start gap-3 p-3 rounded-none hover:bg-panel-hover cursor-pointer bg-canvas-inset">
                   <div className="p-2 rounded-full bg-accent/10">
                     <Octicon name="sparkle" className="h-5 w-5 text-accent" />
                   </div>
@@ -287,7 +287,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
                     <p className="text-sm font-medium text-fg">Destaque seu perfil com IA</p>
                     <p className="text-xs text-fg-muted mt-0.5">Aumente sua visibilidade com sugestões personalizadas</p>
                   </div>
-                  <Button variant="primary" className="h-8 px-3 text-xs font-medium rounded-md">
+                  <Button variant="primary" className="h-8 px-3 text-xs font-medium rounded-none">
                     Experimentar
                   </Button>
                 </div>
@@ -296,7 +296,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
 
             {/* Analytics Card */}
             {isOwnProfile && (
-              <div className="bg-panel rounded-lg border p-4">
+              <div className="bg-panel rounded-none border p-4">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-sm font-semibold text-fg">Analytics</h3>
                   <span className="text-xs text-fg-muted flex items-center gap-1">
@@ -328,7 +328,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
             )}
 
             {/* Activity / Feed Card */}
-            <div className="bg-panel rounded-lg border overflow-hidden">
+            <div className="bg-panel rounded-none border overflow-hidden">
               <div className="p-4 border-b border-border-muted">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-4">
@@ -339,10 +339,10 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
                   </div>
                   {isOwnProfile && (
                     <div className="flex items-center gap-2">
-                      <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-md">
+                      <Button variant="primary" className="h-9 px-4 text-sm font-medium rounded-none">
                         Criar publicação
                       </Button>
-                      <button className="p-2 hover:bg-panel-hover rounded-md text-fg-muted">
+                      <button className="p-2 hover:bg-panel-hover rounded-none text-fg-muted">
                         <Octicon name="pencil" className="h-4 w-4" />
                       </button>
                     </div>
@@ -354,7 +354,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
                     type="button"
                     onClick={() => setActiveFilter("posts")}
                     className={cn(
-                      "px-4 py-2 text-sm font-medium rounded-full transition-colors",
+                      "px-4 py-2 text-sm font-medium rounded-none transition-colors",
                       activeFilter === "posts"
                         ? "bg-accent-emphasis text-white"
                         : "text-fg-muted hover:bg-panel-hover"
@@ -366,7 +366,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
                     type="button"
                     onClick={() => setActiveFilter("images")}
                     className={cn(
-                      "px-4 py-2 text-sm font-medium rounded-full transition-colors",
+                      "px-4 py-2 text-sm font-medium rounded-none transition-colors",
                       activeFilter === "images"
                         ? "bg-accent-emphasis text-white"
                         : "text-fg-muted hover:bg-panel-hover"
@@ -391,7 +391,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
                         </div>
                         <p className="text-sm text-fg-muted mt-1 line-clamp-3">{post.content}</p>
                       </div>
-                      <button className="p-1 hover:bg-panel-hover rounded text-fg-muted">
+                      <button className="p-1 hover:bg-panel-hover rounded-none text-fg-muted">
                         <Octicon name="kebabHorizontal" className="h-4 w-4" />
                       </button>
                     </div>
@@ -399,9 +399,9 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
                     {/* Media Carousel */}
                     {post.media && (
                       <div className="mt-4 relative">
-                        <div className="relative h-64 rounded-lg overflow-hidden border border-border-muted">
+                        <div className="relative h-64 rounded-none overflow-hidden border border-border-muted">
                           <img src={post.media.image} alt="" className="h-full w-full object-cover" />
-                          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-1 bg-black/60 rounded-full text-xs text-white">
+                          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-1 bg-black/60 rounded-none text-xs text-white">
                             {post.media.current} / {post.media.total}
                           </div>
                         </div>
@@ -455,11 +455,11 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
           {/* Right Sidebar (~30%) */}
           <div className="space-y-4">
             {/* Language Card */}
-            <div className="bg-panel rounded-lg border p-4">
+            <div className="bg-panel rounded-none border p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-fg">Idioma do perfil</h3>
                 {isOwnProfile && (
-                  <button className="p-1 hover:bg-panel-hover rounded text-fg-muted">
+                  <button className="p-1 hover:bg-panel-hover rounded-none text-fg-muted">
                     <Octicon name="pencil" className="h-4 w-4" />
                   </button>
                 )}
@@ -468,22 +468,22 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
             </div>
 
             {/* Public Profile URL Card */}
-            <div className="bg-panel rounded-lg border p-4">
+            <div className="bg-panel rounded-none border p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-fg">Perfil público e URL</h3>
                 {isOwnProfile && (
-                  <button className="p-1 hover:bg-panel-hover rounded text-fg-muted">
+                  <button className="p-1 hover:bg-panel-hover rounded-none text-fg-muted">
                     <Octicon name="pencil" className="h-4 w-4" />
                   </button>
                 )}
               </div>
-              <div className="mt-2 p-2 rounded bg-canvas-inset">
+              <div className="mt-2 p-2 rounded-none bg-canvas-inset">
                 <p className="text-xs text-fg-muted truncate">gitflow.dev/in/{user.username}</p>
               </div>
             </div>
 
             {/* People Also Viewed */}
-            <div className="bg-panel rounded-lg border p-4">
+            <div className="bg-panel rounded-none border p-4">
               <h3 className="text-sm font-semibold text-fg mb-3">Quem seus visitantes também viram</h3>
               <div className="space-y-3">
                 {suggestedConnections.slice(0, 2).map((person) => (
@@ -500,7 +500,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
             </div>
 
             {/* People You May Know */}
-            <div className="bg-panel rounded-lg border p-4">
+            <div className="bg-panel rounded-none border p-4">
               <h3 className="text-sm font-semibold text-fg mb-3">Pessoas que talvez você conheça</h3>
               <div className="space-y-4">
                 {suggestedConnections.map((person) => (
@@ -510,7 +510,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
                       <p className="text-sm font-medium text-fg truncate">{person.name}</p>
                       <p className="text-xs text-fg-muted line-clamp-2">{person.headline}</p>
                       <span className="text-xs text-fg-subtle">{person.degree}</span>
-                      <Button variant="secondary" className="mt-2 h-8 px-3 text-xs font-medium rounded-md w-full">
+                      <Button variant="secondary" className="mt-2 h-8 px-3 text-xs font-medium rounded-none w-full">
                         <Octicon name="plus" className="h-3 w-3 mr-1" />
                         Conectar
                       </Button>
@@ -521,16 +521,16 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
             </div>
 
             {/* Pages You May Like */}
-            <div className="bg-panel rounded-lg border p-4">
+            <div className="bg-panel rounded-none border p-4">
               <h3 className="text-sm font-semibold text-fg mb-3">Você talvez goste</h3>
               <div className="space-y-3">
                 {suggestedPages.map((page) => (
                   <div key={page.id} className="flex items-start gap-3">
-                    <img src={page.avatar} alt="" className="h-12 w-12 rounded-lg" />
+                    <img src={page.avatar} alt="" className="h-12 w-12 rounded-none" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-fg truncate">{page.name}</p>
                       <p className="text-xs text-fg-subtle">{page.followers} seguidores</p>
-                      <Button variant="secondary" className="mt-2 h-8 px-3 text-xs font-medium rounded-md w-full">
+                      <Button variant="secondary" className="mt-2 h-8 px-3 text-xs font-medium rounded-none w-full">
                         Seguir
                       </Button>
                     </div>
@@ -540,7 +540,7 @@ export function ProfileTemplate({ user, isOwnProfile = false }: ProfileTemplateP
             </div>
 
             {/* Promotional Banner */}
-            <div className="bg-panel rounded-lg border overflow-hidden">
+            <div className="bg-panel rounded-none border overflow-hidden">
               <div className="h-48 bg-gradient-to-br from-accent-emphasis to-accent flex items-center justify-center">
                 <div className="text-center text-white px-4">
                   <Octicon name="briefcase" className="h-8 w-8 mx-auto mb-2" />

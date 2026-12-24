@@ -113,7 +113,7 @@ export function InfiniteScrollSentinel({
           <button
             type="button"
             onClick={triggerLoadMore}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border-muted bg-panel px-3 py-1.5 text-xs font-medium text-fg hover:border-accent hover:text-accent transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-none border border-border-muted bg-panel px-3 py-1.5 text-xs font-medium text-fg hover:border-accent hover:text-accent transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Octicon name="plus" size={12} />
             Load more {itemLabel}

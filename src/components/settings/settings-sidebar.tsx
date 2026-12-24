@@ -70,7 +70,7 @@ export function SettingsSidebar() {
                       href={item.href}
                       aria-current={isActive ? "page" : undefined}
                       className={cn(
-                        "block rounded-md border-l-2 px-3 py-2 text-sm transition-colors",
+                        "block rounded-none border-l-2 px-3 py-2 text-sm transition-colors",
                         isActive
                           ? "border-accent bg-panel-hover font-medium text-fg"
                           : "border-transparent text-fg-muted hover:border-border-emphasis hover:bg-panel-hover hover:text-fg"

@@ -39,7 +39,7 @@ export default function AppearanceSettingsPage() {
                 type="button"
                 onClick={() => setTheme(t)}
                 className={cn(
-                  "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors cursor-pointer",
+                  "flex flex-col items-center gap-2 rounded-none border p-4 transition-colors cursor-pointer",
                   theme === t
                     ? "border-accent bg-panel-hover"
                     : "border-border hover:border-border-emphasis"
@@ -77,7 +77,7 @@ export default function AppearanceSettingsPage() {
                 type="button"
                 onClick={() => setDensity(d)}
                 className={cn(
-                  "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors cursor-pointer",
+                  "flex flex-col items-center gap-2 rounded-none border p-4 transition-colors cursor-pointer",
                   density === d
                     ? "border-accent bg-panel-hover"
                     : "border-border hover:border-border-emphasis"
@@ -90,7 +90,7 @@ export default function AppearanceSettingsPage() {
                   ).map((size, i) => (
                     <div
                       key={i}
-                      className={cn("rounded bg-canvas-inset", size)}
+                      className={cn("rounded-none bg-canvas-inset", size)}
                     />
                   ))}
                 </div>

@@ -25,13 +25,13 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         <div className="relative z-10 flex items-center justify-between gap-6">
           <Link
             href="/"
-            className="inline-flex items-center transition-opacity duration-150 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-md"
+            className="inline-flex items-center transition-opacity duration-150 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-none"
           >
             <Logo className="text-xl" iconClassName="h-6 w-6" />
           </Link>
           <Link
             href="/"
-            className="text-xs font-medium text-fg-muted transition-colors duration-150 hover:text-fg whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+            className="text-xs font-medium text-fg-muted transition-colors duration-150 hover:text-fg whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-none"
           >
             Back to overview
           </Link>

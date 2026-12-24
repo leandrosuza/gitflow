@@ -55,7 +55,7 @@ export function RegisterForm() {
             type="checkbox"
             name="terms"
             required
-            className="mt-0.5 h-4 w-4 rounded border-border bg-canvas-inset accent-accent-emphasis cursor-pointer"
+            className="mt-0.5 h-4 w-4 rounded-none border-border bg-canvas-inset accent-accent-emphasis cursor-pointer"
           />
           <span className="text-xs leading-relaxed text-fg-muted">
             I agree to the{" "}
@@ -72,7 +72,7 @@ export function RegisterForm() {
         </label>
 
         {showTermsInfo && (
-          <p className="rounded-lg bg-bg-muted px-3.5 py-2.5 text-xs leading-relaxed text-fg-muted">
+          <p className="rounded-none bg-bg-muted px-3.5 py-2.5 text-xs leading-relaxed text-fg-muted">
             Your workspace session is stored locally in an HTTP-only cookie for
             authentication state only. No third-party tracking or external data
             sharing is performed.

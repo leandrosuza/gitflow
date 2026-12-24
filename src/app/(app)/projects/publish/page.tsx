@@ -161,7 +161,7 @@ export default function PublishProjectPage() {
               toggleFileSelection(node.path);
             }
           }}
-          className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm transition-colors hover:bg-panel-hover"
+          className="flex w-full items-center gap-2 rounded-none px-2 py-1.5 text-left text-sm transition-colors hover:bg-panel-hover"
           style={{ paddingLeft: `${level * 12 + 8}px` }}
         >
           <span className="w-4">
@@ -273,7 +273,7 @@ export default function PublishProjectPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., My Awesome Project"
-                className="h-11 w-full rounded-md border border-border bg-canvas-inset px-4 text-sm text-fg outline-none transition-shadow focus:ring-2 focus:ring-accent"
+                className="h-11 w-full rounded-none border border-border bg-canvas-inset px-4 text-sm text-fg outline-none transition-shadow focus:ring-2 focus:ring-accent"
                 required
               />
             </div>
@@ -288,7 +288,7 @@ export default function PublishProjectPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe your project in detail..."
-                className="w-full rounded-md border border-border bg-canvas-inset px-4 py-3 text-sm text-fg outline-none transition-shadow focus:ring-2 focus:ring-accent resize-none"
+                className="w-full rounded-none border border-border bg-canvas-inset px-4 py-3 text-sm text-fg outline-none transition-shadow focus:ring-2 focus:ring-accent resize-none"
                 required
               />
             </div>
@@ -301,7 +301,7 @@ export default function PublishProjectPage() {
                 id="type"
                 value={type}
                 onChange={(e) => setType(e.target.value as ProjectType)}
-                className="h-11 w-full rounded-md border border-border bg-canvas-inset px-4 text-sm text-fg outline-none transition-shadow focus:ring-2 focus:ring-accent"
+                className="h-11 w-full rounded-none border border-border bg-canvas-inset px-4 text-sm text-fg outline-none transition-shadow focus:ring-2 focus:ring-accent"
               >
                 {PROJECT_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -316,7 +316,7 @@ export default function PublishProjectPage() {
           <section className="space-y-4">
             <h2 className="text-xl font-semibold text-fg">Visibility & Pricing</h2>
 
-            <div className="flex flex-col gap-3 rounded-lg border border-border bg-panel p-4">
+            <div className="flex flex-col gap-3 rounded-none border border-border bg-panel p-4">
               <label className="flex items-center gap-3 cursor-pointer">
                 <input
                   type="radio"
@@ -368,7 +368,7 @@ export default function PublishProjectPage() {
                       value={price}
                       onChange={(e) => setPrice(e.target.value)}
                       placeholder="0.00"
-                      className="h-11 w-full rounded-md border border-border bg-canvas-inset pl-8 pr-4 text-sm text-fg outline-none transition-shadow focus:ring-2 focus:ring-accent"
+                      className="h-11 w-full rounded-none border border-border bg-canvas-inset pl-8 pr-4 text-sm text-fg outline-none transition-shadow focus:ring-2 focus:ring-accent"
                       required
                     />
                   </div>
@@ -389,7 +389,7 @@ export default function PublishProjectPage() {
                 id="repo"
                 value={selectedRepo}
                 onChange={(e) => setSelectedRepo(e.target.value)}
-                className="h-11 w-full rounded-md border border-border bg-canvas-inset px-4 text-sm text-fg outline-none transition-shadow focus:ring-2 focus:ring-accent"
+                className="h-11 w-full rounded-none border border-border bg-canvas-inset px-4 text-sm text-fg outline-none transition-shadow focus:ring-2 focus:ring-accent"
               >
                 <option value="">Select a repository...</option>
                 {INITIAL_GITHUB_REPOS.map((repo) => (
@@ -414,7 +414,7 @@ export default function PublishProjectPage() {
                     Clear selection
                   </button>
                 </div>
-                <div className="rounded-lg border border-border bg-canvas-inset p-2 max-h-96 overflow-y-auto primer-scrollbar">
+                <div className="rounded-none border border-border bg-canvas-inset p-2 max-h-96 overflow-y-auto primer-scrollbar">
                   {mockFileTree.map((node) => (
                     <FileTreeItem key={node.id} node={node} />
                   ))}
@@ -430,7 +430,7 @@ export default function PublishProjectPage() {
           <section className="space-y-4">
             <h2 className="text-xl font-semibold text-fg">Attachments</h2>
 
-            <div className="rounded-lg border-2 border-dashed border-border-muted bg-canvas-inset p-8 text-center">
+            <div className="rounded-none border-2 border-dashed border-border-muted bg-canvas-inset p-8 text-center">
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-panel">
                 <Octicon name="circle" className="h-6 w-6 text-fg-muted" />
               </div>
@@ -449,7 +449,7 @@ export default function PublishProjectPage() {
               />
               <label
                 htmlFor="file-upload"
-                className="mt-4 inline-flex h-9 items-center justify-center rounded-md bg-accent-emphasis px-4 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer"
+                className="mt-4 inline-flex h-9 items-center justify-center rounded-none bg-accent-emphasis px-4 text-xs font-semibold text-white transition-colors hover:bg-accent cursor-pointer"
               >
                 Browse files
               </label>
@@ -460,7 +460,7 @@ export default function PublishProjectPage() {
                 {attachments.map((url, i) => (
                   <div
                     key={i}
-                    className="relative h-20 w-20 overflow-hidden rounded-md border border-border"
+                    className="relative h-20 w-20 overflow-hidden rounded-none border border-border"
                   >
                     <img
                       src={url}
