@@ -1,14 +1,26 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { FilterPills, SearchInput } from "@/components/ui/filter-bar";
+import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/utils";
 import { findTeamById, TEAMS_DATA, type TeamDetail } from "@/lib/teams";
+import {
+  CURRENT_USER,
+  prependStoredTask,
+  updateStoredTask,
+  useTasksStore,
+  type TaskDetail,
+  type TaskPriority,
+  type TaskStatus,
+} from "@/lib/tasks";
 import {
   getTeamLevelProgress,
   TEAM_LEVEL_ORDER,
@@ -16,8 +28,101 @@ import {
   TEAM_LEVEL_TONES,
 } from "@/lib/levels";
 
-type TeamTab = "projects" | "members" | "activity" | "about" | "classification";
+type TeamTab = "projects" | "members" | "tasks" | "activity" | "about";
 type RoleFilter = "All" | "Lead" | "Core Member" | "Member";
+type TaskStatusFilter = "All" | "Available" | "In Progress" | "Completed";
+
+const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+  available: "Available",
+  in_progress: "In Progress",
+  completed: "Completed",
+};
+
+const TASK_STATUS_TONES: Record<TaskStatus, "default" | "attention" | "success"> = {
+  available: "default",
+  in_progress: "attention",
+  completed: "success",
+};
+
+const TASK_PRIORITY_CLASSES: Record<TaskPriority, string> = {
+  low: "text-fg-muted",
+  medium: "text-attention",
+  high: "text-danger-fg",
+};
+
+const TASK_FILTER_TO_STATUS: Record<Exclude<TaskStatusFilter, "All">, TaskStatus> = {
+  Available: "available",
+  "In Progress": "in_progress",
+  Completed: "completed",
+};
+
+function buildStarterTeamTasks(team: TeamDetail): TaskDetail[] {
+  const projects = team.teamProjects;
+  if (projects.length === 0) return [];
+  const lead = team.teamMembers[0];
+  const templates: Array<{
+    title: string;
+    description: string;
+    status: TaskStatus;
+    priority: TaskPriority;
+    estimate: string;
+    tags: string[];
+  }> = [
+    {
+      title: `Audit test coverage for ${projects[0].name}`,
+      description: `Add integration tests and verify CI stability across critical paths in ${projects[0].name}.`,
+      status: "available",
+      priority: "high",
+      estimate: "6h",
+      tags: [projects[0].language.toLowerCase(), "testing"],
+    },
+    {
+      title: `Update release docs for ${projects[Math.min(1, projects.length - 1)].name}`,
+      description: "Document breaking changes, migration steps, and typed usage examples for the next release.",
+      status: "in_progress",
+      priority: "medium",
+      estimate: "4h",
+      tags: ["docs", "release"],
+    },
+    {
+      title: `Improve performance benchmarks`,
+      description: `Profile hot paths and publish baseline metrics for ${projects[0].name} pull requests.`,
+      status: "completed",
+      priority: "low",
+      estimate: "5h",
+      tags: ["performance", "dx"],
+    },
+  ];
+
+  return templates.map((tpl, idx) => {
+    const project = projects[idx % projects.length];
+    return {
+      id: `${team.id}-task-${idx + 1}`,
+      title: tpl.title,
+      summary: tpl.description,
+      description: tpl.description,
+      status: tpl.status,
+      priority: tpl.priority,
+      assignee: tpl.status === "available" ? null : lead?.name ?? "Sarah Chen",
+      assigneeUsername: tpl.status === "available" ? undefined : lead?.username,
+      createdAt: "2025-02-10",
+      dueDate: "2025-03-01",
+      estimate: tpl.estimate,
+      repository: project.name,
+      projectId: project.id,
+      tags: tpl.tags,
+      createdBy: {
+        name: lead?.name ?? "Sarah Chen",
+        username: lead?.username ?? "sarahchen",
+        avatar: lead?.avatar,
+      },
+      subtasks: [],
+      comments: [],
+      activities: [],
+      requests: [],
+    };
+  });
+}
 
 function TeamProfileContent({
   team,
@@ -36,9 +141,167 @@ function TeamProfileContent({
   const [memberQuery, setMemberQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("All");
 
+  const storeTasks = useTasksStore();
+  const [starterOverrides, setStarterOverrides] = useState<Record<string, Partial<TaskDetail>>>({});
+  const [taskQuery, setTaskQuery] = useState("");
+  const [taskStatusFilter, setTaskStatusFilter] = useState<TaskStatusFilter>("All");
+  const [showCreateTaskModal, setShowCreateTaskModal] = useState(false);
+  const [newTask, setNewTask] = useState({
+    title: "",
+    description: "",
+    projectId: team.teamProjects[0]?.id ?? "",
+    priority: "medium" as TaskPriority,
+    estimate: "4h",
+    tags: "",
+  });
+
+  const isTeamAdmin = isMember && Boolean(team.isAdmin);
+
+  useEffect(() => {
+    if (!showCreateTaskModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowCreateTaskModal(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showCreateTaskModal]);
+
   const displayedMembersCount =
     team.members + (isMember !== team.isMember ? (isMember ? 1 : -1) : 0);
   const levelInfo = getTeamLevelProgress(team.xp);
+
+  const storedTaskIds = useMemo(
+    () => new Set(storeTasks.map((t) => t.id)),
+    [storeTasks]
+  );
+
+  const teamTasks = useMemo(() => {
+    const projectIds = new Set(team.teamProjects.map((p) => p.id));
+    const repoNames = new Set(team.teamProjects.map((p) => p.name));
+
+    const matchedFromStore = storeTasks.filter(
+      (task) => projectIds.has(task.projectId) || repoNames.has(task.repository)
+    );
+
+    const starter = buildStarterTeamTasks(team)
+      .filter((task) => !storedTaskIds.has(task.id))
+      .map((task) => ({
+        ...task,
+        ...(starterOverrides[task.id] ?? {}),
+      }));
+
+    if (matchedFromStore.length >= 3) return matchedFromStore;
+    const needed = 3 - matchedFromStore.length;
+    return [...matchedFromStore, ...starter.slice(0, needed)];
+  }, [starterOverrides, storeTasks, storedTaskIds, team]);
+
+  const filteredTeamTasks = useMemo(() => {
+    const q = taskQuery.trim().toLowerCase();
+    return teamTasks.filter((task) => {
+      const matchesStatus =
+        taskStatusFilter === "All" ||
+        task.status === TASK_FILTER_TO_STATUS[taskStatusFilter];
+      const matchesQuery =
+        !q ||
+        task.title.toLowerCase().includes(q) ||
+        task.description.toLowerCase().includes(q) ||
+        task.repository.toLowerCase().includes(q) ||
+        task.tags.some((tag) => tag.toLowerCase().includes(q));
+      return matchesStatus && matchesQuery;
+    });
+  }, [taskQuery, taskStatusFilter, teamTasks]);
+
+  const handleToggleMembership = () => {
+    setIsMember((prev) => {
+      const next = !prev;
+      if (!next && activeTab === "tasks") {
+        setActiveTab("projects");
+      }
+      return next;
+    });
+  };
+
+  const handleCreateTeamTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isTeamAdmin) return;
+    const title = newTask.title.trim();
+    const description = newTask.description.trim();
+    if (!title || !description) return;
+
+    const selectedProject =
+      team.teamProjects.find((p) => p.id === newTask.projectId) ??
+      team.teamProjects[0];
+
+    const today = new Date().toISOString().split("T")[0];
+    const created: TaskDetail = {
+      id: `${team.id}-${Date.now()}`,
+      title,
+      summary: description,
+      description,
+      status: "available",
+      priority: newTask.priority,
+      assignee: null,
+      createdAt: today,
+      dueDate: today,
+      estimate: newTask.estimate.trim() || "4h",
+      repository: selectedProject?.name ?? team.slug,
+      projectId: selectedProject?.id ?? team.id,
+      tags: newTask.tags
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+      createdBy: {
+        name: CURRENT_USER.name,
+        username: CURRENT_USER.username,
+        avatar: CURRENT_USER.avatar,
+      },
+      subtasks: [],
+      comments: [],
+      activities: [
+        {
+          id: `act-${Date.now()}`,
+          type: "created",
+          user: CURRENT_USER.username,
+          detail: `published for ${selectedProject?.name ?? team.name}`,
+          timestamp: "Just now",
+        },
+      ],
+      requests: [],
+    };
+
+    prependStoredTask(created);
+    setNewTask({
+      title: "",
+      description: "",
+      projectId: team.teamProjects[0]?.id ?? "",
+      priority: "medium",
+      estimate: "4h",
+      tags: "",
+    });
+    setShowCreateTaskModal(false);
+    toast("Task published for the team.");
+  };
+
+  const updateTeamTaskStatus = (
+    taskId: string,
+    patch: Partial<TaskDetail>,
+    successMessage: string
+  ) => {
+    if (storedTaskIds.has(taskId)) {
+      updateStoredTask(taskId, (task) => ({ ...task, ...patch }));
+    } else {
+      setStarterOverrides((prev) => ({
+        ...prev,
+        [taskId]: { ...(prev[taskId] ?? {}), ...patch },
+      }));
+    }
+    toast(successMessage);
+  };
 
   const totalStars = useMemo(
     () => team.teamProjects.reduce((sum, project) => sum + project.stars, 0),
@@ -177,6 +440,11 @@ function TeamProfileContent({
                           Member
                         </span>
                       )}
+                      {isTeamAdmin && (
+                        <Badge tone="accent" className="text-[11px] shrink-0">
+                          Admin
+                        </Badge>
+                      )}
                     </div>
 
                     <p className="text-sm text-fg-muted mt-2 leading-relaxed max-w-2xl">
@@ -214,7 +482,7 @@ function TeamProfileContent({
                   <Button
                     type="button"
                     variant={isMember ? "secondary" : "primary"}
-                    onClick={() => setIsMember((prev) => !prev)}
+                    onClick={handleToggleMembership}
                     className="h-9 px-4 text-sm font-medium rounded-none whitespace-nowrap shrink-0"
                   >
                     <Octicon
@@ -306,6 +574,15 @@ function TeamProfileContent({
                     label: "Members",
                     count: team.teamMembers.length,
                   },
+                  ...(isMember
+                    ? [
+                        {
+                          id: "tasks" as const,
+                          label: "Tasks",
+                          count: teamTasks.length,
+                        },
+                      ]
+                    : []),
                   {
                     id: "activity" as const,
                     label: "Activity",
@@ -314,10 +591,6 @@ function TeamProfileContent({
                   {
                     id: "about" as const,
                     label: "About",
-                  },
-                  {
-                    id: "classification" as const,
-                    label: "Classification",
                   },
                 ].map((tab) => (
                   <button
@@ -543,6 +816,241 @@ function TeamProfileContent({
                   </div>
                 )}
 
+                {activeTab === "tasks" && isMember && (
+                  <div className="space-y-4">
+                    {/* Tasks Toolbar */}
+                    <div className="bg-panel rounded-none border border-border-muted p-3.5 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <SearchInput
+                          placeholder="Filter team tasks..."
+                          value={taskQuery}
+                          onChange={setTaskQuery}
+                          className="sm:max-w-xs"
+                        />
+
+                        {isTeamAdmin ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setShowCreateTaskModal(true)}
+                            className="self-start sm:self-auto shrink-0"
+                          >
+                            <Octicon name="plus" className="h-4 w-4 shrink-0" />
+                            New Task
+                          </Button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-xs text-fg-subtle shrink-0">
+                            <Octicon name="lock" className="h-3.5 w-3.5 shrink-0" />
+                            Admins publish tasks
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border-muted/60">
+                        <FilterPills<TaskStatusFilter>
+                          options={["All", "Available", "In Progress", "Completed"]}
+                          value={taskStatusFilter}
+                          onChange={setTaskStatusFilter}
+                        />
+                        <span className="text-xs text-fg-muted tabular-nums">
+                          {filteredTeamTasks.length} task
+                          {filteredTeamTasks.length !== 1 ? "s" : ""}
+                        </span>
+                      </div>
+                    </div>
+
+                    {filteredTeamTasks.length === 0 ? (
+                      <div className="bg-panel rounded-none border border-border-muted p-8 text-center">
+                        <Octicon
+                          name="checklist"
+                          className="h-8 w-8 text-fg-subtle mx-auto mb-2"
+                        />
+                        <p className="text-sm font-medium text-fg">
+                          No matching team tasks
+                        </p>
+                        <p className="text-xs text-fg-muted mt-1">
+                          {isTeamAdmin
+                            ? "Adjust the filters or publish a new task for a team project."
+                            : "Adjust the filters to view other tasks from this team."}
+                        </p>
+                        {(taskQuery || taskStatusFilter !== "All") && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            className="mt-4"
+                            onClick={() => {
+                              setTaskQuery("");
+                              setTaskStatusFilter("All");
+                            }}
+                          >
+                            Reset filters
+                          </Button>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {filteredTeamTasks.map((task) => {
+                          const isStored = storedTaskIds.has(task.id);
+                          const isMine =
+                            task.assignee === CURRENT_USER.name ||
+                            task.assigneeUsername === CURRENT_USER.username;
+
+                          return (
+                            <article
+                              key={task.id}
+                              className="group flex h-full min-w-0 flex-col gap-3 rounded-none border border-border-muted bg-panel p-4 transition-colors hover:border-accent/50"
+                            >
+                              <div className="flex items-center justify-between gap-2 min-w-0">
+                                <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] text-fg-muted">
+                                  <Octicon
+                                    name="repo"
+                                    className="h-3.5 w-3.5 shrink-0 text-fg-subtle"
+                                  />
+                                  <span className="truncate">{task.repository}</span>
+                                </span>
+                                <Badge
+                                  tone={TASK_STATUS_TONES[task.status]}
+                                  className="text-[10px] shrink-0"
+                                >
+                                  {TASK_STATUS_LABELS[task.status]}
+                                </Badge>
+                              </div>
+
+                              <div className="min-w-0 flex-1 space-y-1.5">
+                                {isStored ? (
+                                  <Link
+                                    href={`/tasks/${task.id}`}
+                                    className="block text-sm font-semibold text-fg leading-snug line-clamp-2 group-hover:text-accent transition-colors"
+                                  >
+                                    {task.title}
+                                  </Link>
+                                ) : (
+                                  <h3 className="text-sm font-semibold text-fg leading-snug line-clamp-2">
+                                    {task.title}
+                                  </h3>
+                                )}
+                                <p className="text-xs text-fg-muted line-clamp-2 leading-relaxed">
+                                  {task.description}
+                                </p>
+                              </div>
+
+                              {task.tags.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {task.tags.slice(0, 2).map((tag) => (
+                                    <Badge
+                                      key={tag}
+                                      tone="default"
+                                      className="text-[10px]"
+                                    >
+                                      {tag}
+                                    </Badge>
+                                  ))}
+                                  {task.tags.length > 2 && (
+                                    <Badge tone="default" className="text-[10px]">
+                                      +{task.tags.length - 2}
+                                    </Badge>
+                                  )}
+                                </div>
+                              )}
+
+                              <div className="mt-auto flex items-center justify-between gap-2 border-t border-border-muted pt-3">
+                                <div className="flex min-w-0 flex-col gap-0.5 text-[11px]">
+                                  <span
+                                    className={cn(
+                                      "font-semibold uppercase tracking-wide",
+                                      TASK_PRIORITY_CLASSES[task.priority]
+                                    )}
+                                  >
+                                    {task.priority}
+                                  </span>
+                                  <span className="truncate text-fg-muted">
+                                    {task.assignee ?? "Unassigned"}
+                                  </span>
+                                </div>
+
+                                {task.status === "available" && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="secondary"
+                                    className="shrink-0"
+                                    onClick={() =>
+                                      updateTeamTaskStatus(
+                                        task.id,
+                                        {
+                                          status: "in_progress",
+                                          assignee: CURRENT_USER.name,
+                                          assigneeUsername: CURRENT_USER.username,
+                                          claimedAt: new Date()
+                                            .toISOString()
+                                            .split("T")[0],
+                                        },
+                                        "Task claimed."
+                                      )
+                                    }
+                                  >
+                                    Claim
+                                  </Button>
+                                )}
+
+                                {task.status === "in_progress" && isMine && (
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() =>
+                                        updateTeamTaskStatus(
+                                          task.id,
+                                          {
+                                            status: "available",
+                                            assignee: null,
+                                            assigneeUsername: undefined,
+                                            claimedAt: undefined,
+                                          },
+                                          "Task released."
+                                        )
+                                      }
+                                    >
+                                      Release
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="primary"
+                                      onClick={() =>
+                                        updateTeamTaskStatus(
+                                          task.id,
+                                          {
+                                            status: "completed",
+                                            completedAt: new Date()
+                                              .toISOString()
+                                              .split("T")[0],
+                                          },
+                                          "Task completed."
+                                        )
+                                      }
+                                    >
+                                      Done
+                                    </Button>
+                                  </div>
+                                )}
+
+                                {task.status === "completed" && (
+                                  <Badge tone="success" className="shrink-0">
+                                    <Octicon name="check" className="h-3 w-3" />
+                                  </Badge>
+                                )}
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {activeTab === "activity" && (
                   <div className="bg-panel rounded-none border border-border-muted divide-y divide-border-muted">
                     {team.activities.length === 0 ? (
@@ -628,180 +1136,6 @@ function TeamProfileContent({
                     </div>
                   </div>
                 )}
-
-                {activeTab === "classification" && (() => {
-                  const devXp = Math.round(team.xp * 0.4);
-                  const reviewXp = Math.round(team.xp * 0.25);
-                  const communityXp = Math.round(team.xp * 0.2);
-                  const growthXp = Math.max(0, team.xp - devXp - reviewXp - communityXp);
-                  const breakdown = [
-                    {
-                      label: "Projects & Releases",
-                      description: `${team.projects.toLocaleString("en-US")} repositories shipped`,
-                      xp: devXp,
-                      percent: 40,
-                    },
-                    {
-                      label: "Pull Requests & Reviews",
-                      description: `${team.teamProjects.reduce((sum, p) => sum + p.pullRequests, 0).toLocaleString("en-US")} active pull requests`,
-                      xp: reviewXp,
-                      percent: 25,
-                    },
-                    {
-                      label: "Community Impact",
-                      description: `${totalStars.toLocaleString("en-US")} stars · ${totalForks.toLocaleString("en-US")} forks`,
-                      xp: communityXp,
-                      percent: 20,
-                    },
-                    {
-                      label: "Member Collaboration",
-                      description: `${displayedMembersCount.toLocaleString("en-US")} team members`,
-                      xp: growthXp,
-                      percent: 15,
-                    },
-                  ];
-
-                  return (
-                    <div className="space-y-4">
-                      <div className="bg-panel rounded-none border border-border-muted p-6 space-y-5">
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border-muted pb-4">
-                          <div>
-                            <h2 className="text-base font-semibold text-fg">
-                              Team Classification &amp; XP Progression
-                            </h2>
-                            <p className="text-xs text-fg-muted mt-0.5">
-                              Track seniority tiers, collective development XP, and progress milestones across the platform.
-                            </p>
-                          </div>
-                          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-none bg-canvas-inset border border-border-muted self-start sm:self-auto shrink-0">
-                            <span className="text-xs text-fg-muted">Current Rank:</span>
-                            <Badge
-                              tone={TEAM_LEVEL_TONES[levelInfo.level]}
-                              className="text-xs font-bold"
-                            >
-                              {levelInfo.level}
-                            </Badge>
-                          </div>
-                        </div>
-
-                        <div className="rounded-none border border-border-muted bg-canvas-inset/60 p-4 space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="font-semibold text-fg">
-                              {levelInfo.nextLevel
-                                ? `Progress to ${levelInfo.nextLevel}`
-                                : "Senior Tier"}
-                            </span>
-                            <span className="font-mono font-semibold text-accent tabular-nums">
-                              XP: {team.xp.toLocaleString("en-US")} ·{" "}
-                              {levelInfo.currentInTier.toLocaleString("en-US")} /{" "}
-                              {levelInfo.neededForTier.toLocaleString("en-US")}
-                            </span>
-                          </div>
-                          <div className="h-3 w-full overflow-hidden rounded-none border border-border-muted bg-panel p-0.5">
-                            <div
-                              className="h-full rounded-none bg-success-fg transition-all duration-500 shadow-sm"
-                              style={{ width: `${levelInfo.percentage}%` }}
-                            />
-                          </div>
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
-                            <span className="tabular-nums">
-                              {levelInfo.currentInTier.toLocaleString("en-US")} XP in current tier
-                            </span>
-                            <span className="tabular-nums">
-                              {levelInfo.nextLevel
-                                ? `${levelInfo.xpToNext.toLocaleString("en-US")} XP remaining`
-                                : "Senior tier"}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="space-y-3">
-                          <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                            Development XP Breakdown
-                          </h3>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {breakdown.map((item) => (
-                              <div
-                                key={item.label}
-                                className="rounded-none border border-border-muted bg-canvas-inset/40 p-3.5 space-y-2"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-xs font-semibold text-fg">
-                                    {item.label}
-                                  </span>
-                                  <span className="font-mono text-xs font-semibold text-fg tabular-nums shrink-0">
-                                    {item.xp.toLocaleString("en-US")} XP
-                                  </span>
-                                </div>
-                                <div className="h-1.5 w-full rounded-none bg-border/50 overflow-hidden">
-                                  <div
-                                    className="h-full rounded-none bg-accent transition-all duration-500"
-                                    style={{ width: `${item.percent}%` }}
-                                  />
-                                </div>
-                                <div className="flex items-center justify-between gap-2 text-[11px] text-fg-muted tabular-nums">
-                                  <span className="truncate">{item.description}</span>
-                                  <span className="font-mono shrink-0">{item.percent}%</span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="space-y-3">
-                          <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                            Rank Tier Requirements
-                          </h3>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {TEAM_LEVEL_ORDER.map((tier) => {
-                              const threshold = TEAM_LEVEL_THRESHOLDS[tier];
-                              const isCurrent = tier === levelInfo.level;
-                              const isUnlocked = team.xp >= threshold;
-
-                              return (
-                                <div
-                                  key={tier}
-                                  className={cn(
-                                    "rounded-none border p-4 flex flex-col gap-2 transition-colors",
-                                    isCurrent
-                                      ? "border-accent bg-accent-subtle/30"
-                                      : isUnlocked
-                                      ? "border-border-muted bg-panel-hover/40"
-                                      : "border-border-muted/50 bg-panel opacity-70"
-                                  )}
-                                >
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-sm font-semibold text-fg flex items-center gap-2">
-                                      {tier}
-                                      {isCurrent && (
-                                        <span className="rounded-none bg-accent text-white text-[10px] font-bold px-1.5 py-0.2 uppercase">
-                                          Current
-                                        </span>
-                                      )}
-                                    </span>
-                                    <span className="font-mono text-xs font-semibold text-accent tabular-nums">
-                                      {threshold.toLocaleString("en-US")} XP+
-                                    </span>
-                                  </div>
-                                  <p className="text-xs text-fg-muted leading-relaxed">
-                                    {tier === "Nova" &&
-                                      "Starting tier for newly created teams collaborating on their first repositories."}
-                                    {tier === "Junior" &&
-                                      "Unlocked at 5,000 XP. Growing teams delivering active projects and pull requests."}
-                                    {tier === "Pleno" &&
-                                      "Unlocked at 20,000 XP. Established groups maintaining multi-project workflows and reviews."}
-                                    {tier === "Senior" &&
-                                      "Unlocked at 50,000+ XP. Leading teams driving core architecture and high-impact releases."}
-                                  </p>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
             </section>
           </div>
@@ -999,6 +1333,159 @@ function TeamProfileContent({
           </aside>
         </div>
       </div>
+
+      {/* Admin-only Create Team Task Modal */}
+      {showCreateTaskModal &&
+        isTeamAdmin &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            onClick={() => setShowCreateTaskModal(false)}
+          >
+            <form
+              onSubmit={handleCreateTeamTask}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-none border border-border bg-panel p-6 shadow-xl space-y-4"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-border-muted pb-3">
+                <div>
+                  <h2 className="text-base font-semibold text-fg">
+                    Create Team Task
+                  </h2>
+                  <p className="text-xs text-fg-muted mt-0.5">
+                    Publish a task linked to a {team.name} repository.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateTaskModal(false)}
+                  className="p-1 rounded-none text-fg-muted hover:bg-panel-hover hover:text-fg cursor-pointer"
+                  aria-label="Close modal"
+                >
+                  <Octicon name="x" className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  Title
+                </label>
+                <Input
+                  required
+                  value={newTask.title}
+                  onChange={(e) =>
+                    setNewTask((prev) => ({ ...prev, title: e.target.value }))
+                  }
+                  placeholder="Enter task title"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  Team Project
+                </label>
+                <select
+                  value={newTask.projectId}
+                  onChange={(e) =>
+                    setNewTask((prev) => ({
+                      ...prev,
+                      projectId: e.target.value,
+                    }))
+                  }
+                  className="h-10 w-full rounded-none border border-border bg-canvas-inset px-3 text-sm text-fg outline-none focus:border-accent"
+                >
+                  {team.teamProjects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  Description
+                </label>
+                <textarea
+                  required
+                  value={newTask.description}
+                  onChange={(e) =>
+                    setNewTask((prev) => ({
+                      ...prev,
+                      description: e.target.value,
+                    }))
+                  }
+                  placeholder="Describe the task requirements and expected outcome..."
+                  className="min-h-[96px] w-full rounded-none border border-border bg-canvas-inset px-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent resize-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                    Priority
+                  </label>
+                  <select
+                    value={newTask.priority}
+                    onChange={(e) =>
+                      setNewTask((prev) => ({
+                        ...prev,
+                        priority: e.target.value as TaskPriority,
+                      }))
+                    }
+                    className="h-10 w-full rounded-none border border-border bg-canvas-inset px-3 text-sm text-fg outline-none focus:border-accent"
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                    Estimate
+                  </label>
+                  <Input
+                    value={newTask.estimate}
+                    onChange={(e) =>
+                      setNewTask((prev) => ({
+                        ...prev,
+                        estimate: e.target.value,
+                      }))
+                    }
+                    placeholder="e.g., 4h"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  Tags (comma-separated)
+                </label>
+                <Input
+                  value={newTask.tags}
+                  onChange={(e) =>
+                    setNewTask((prev) => ({ ...prev, tags: e.target.value }))
+                  }
+                  placeholder="frontend, testing, performance..."
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border-muted">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setShowCreateTaskModal(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit">Publish Task</Button>
+              </div>
+            </form>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

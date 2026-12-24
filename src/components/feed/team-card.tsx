@@ -73,10 +73,10 @@ export function TeamCard({
         overlayClassName="bg-gradient-to-t from-panel/90 to-transparent"
       />
 
-      <div className="relative flex flex-1 flex-col p-6 -mt-8">
+      <div className="relative flex flex-1 flex-col gap-3.5 p-4 sm:p-5 -mt-8">
         {/* Avatar + Level */}
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div className="relative h-16 w-16 shrink-0 rounded-none border-2 border-border/50 bg-panel overflow-hidden">
+        <div className="flex items-end justify-between gap-3">
+          <div className="relative h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-none border-2 border-border/50 bg-panel overflow-hidden">
             {avatar ? (
               <img
                 src={avatar}
@@ -99,48 +99,52 @@ export function TeamCard({
           </Badge>
         </div>
 
-        <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-fg truncate group-hover:text-accent transition-colors">
-            {name}
-          </h3>
-          <Text variant="caption" className="text-fg-muted mb-3">
-            @{slug}
-          </Text>
+        <div className="flex-1 min-w-0 space-y-3">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-fg truncate group-hover:text-accent transition-colors">
+              {name}
+            </h3>
+            <Text variant="caption" className="block truncate text-fg-muted">
+              @{slug}
+            </Text>
+          </div>
 
           {/* Description */}
-          <Text variant="caption" className="line-clamp-2 leading-relaxed mb-4">
+          <Text variant="caption" className="line-clamp-2 leading-relaxed">
             {description}
           </Text>
 
-          {/* Location */}
-          {location && (
-            <div className="flex items-center gap-2 mb-3 text-xs text-fg-muted">
-              <Octicon name="location" className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{location}</span>
-            </div>
-          )}
-
-          {/* Website */}
-          {website && (
-            <div className="flex items-center gap-2 mb-4 text-xs text-fg-muted">
-              <Octicon name="link" className="h-3.5 w-3.5 shrink-0" />
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  window.open(website, '_blank', 'noopener,noreferrer');
-                }}
-                className="text-accent hover:underline truncate text-left bg-transparent border-0 p-0 cursor-pointer"
-              >
-                {website.replace(/^https?:\/\//, "")}
-              </button>
+          {/* Metadata: Location & Website */}
+          {(location || website) && (
+            <div className="space-y-1.5 min-w-0">
+              {location && (
+                <div className="flex min-w-0 items-center gap-2 text-xs text-fg-muted">
+                  <Octicon name="location" className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+                  <span className="truncate">{location}</span>
+                </div>
+              )}
+              {website && (
+                <div className="flex min-w-0 items-center gap-2 text-xs text-fg-muted">
+                  <Octicon name="link" className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      window.open(website, '_blank', 'noopener,noreferrer');
+                    }}
+                    className="text-accent hover:underline truncate text-left bg-transparent border-0 p-0 cursor-pointer"
+                  >
+                    {website.replace(/^https?:\/\//, "")}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
 
         {/* Team XP Progress */}
-        <div className="mb-4 space-y-1.5">
+        <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
             <span className="font-semibold uppercase tracking-wider text-fg-muted">
               XP: {xp.toLocaleString("en-US")}
@@ -158,17 +162,21 @@ export function TeamCard({
         </div>
 
         {/* Stats */}
-        <div className="flex items-center gap-6 text-xs text-fg-muted mb-4">
-          <span className="flex items-center gap-2">
-            <Octicon name="people" className="h-4 w-4 text-fg-muted" />
-            <span className="font-semibold text-fg tabular-nums">{members.toLocaleString("en-US")}</span>
-            <span>members</span>
-          </span>
-          <span className="flex items-center gap-2">
-            <Octicon name="repo" className="h-4 w-4 text-fg-muted" />
-            <span className="font-semibold text-fg tabular-nums">{projects.toLocaleString("en-US")}</span>
-            <span>projects</span>
-          </span>
+        <div className="grid grid-cols-2 gap-3 border-t border-border/50 pt-3.5 text-xs text-fg-muted">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
+              <Octicon name="people" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+              <span className="truncate">{members.toLocaleString("en-US")}</span>
+            </span>
+            <span className="truncate text-[11px] text-fg-subtle">members</span>
+          </div>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
+              <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+              <span className="truncate">{projects.toLocaleString("en-US")}</span>
+            </span>
+            <span className="truncate text-[11px] text-fg-subtle">projects</span>
+          </div>
         </div>
 
         {/* Action Button */}
@@ -176,7 +184,7 @@ export function TeamCard({
           variant={isMember ? "secondary" : "primary"}
           size="sm"
           onClick={handleJoinToggle}
-          className="w-full"
+          className="mt-auto w-full"
         >
           {isMember ? "Joined" : "Join Team"}
         </Button>

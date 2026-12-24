@@ -44,6 +44,7 @@ export interface TeamDetail {
   projects: number;
   xp: number;
   isMember: boolean;
+  isAdmin?: boolean;
   topics: string[];
   teamMembers: TeamMember[];
   teamProjects: TeamProject[];
@@ -206,6 +207,7 @@ export const TEAMS_DATA: TeamDetail[] = [
     projects: 23,
     xp: 3200,
     isMember: true,
+    isAdmin: true,
     topics: ["Python", "Embeddings", "Evaluation", "Inference", "TypeScript"],
     teamMembers: [SHARED_MEMBERS[1], SHARED_MEMBERS[0], SHARED_MEMBERS[3], SHARED_MEMBERS[4]],
     teamProjects: [
@@ -492,6 +494,7 @@ export const TEAMS_DATA: TeamDetail[] = [
     projects: 93,
     xp: 86200,
     isMember: true,
+    isAdmin: true,
     topics: ["AppSec", "SBOM", "Zero Trust", "Cryptography", "Audits"],
     teamMembers: SHARED_MEMBERS,
     teamProjects: [
@@ -580,6 +583,7 @@ export const TEAMS_DATA: TeamDetail[] = [
     projects: 52,
     xp: 38100,
     isMember: true,
+    isAdmin: true,
     topics: ["React Native", "Swift", "Kotlin", "Offline-First", "Animations"],
     teamMembers: [SHARED_MEMBERS[3], SHARED_MEMBERS[4], SHARED_MEMBERS[0]],
     teamProjects: [
