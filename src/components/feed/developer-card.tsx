@@ -66,76 +66,80 @@ export function DeveloperCard({
   return (
     <div
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-none border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
+        "group relative flex h-full flex-col overflow-hidden rounded-none border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
         "hover:border-border-emphasis",
-        "min-h-[360px]",
         className,
       )}
     >
       {/* Header with avatar */}
-      <div className="relative flex items-center gap-4 p-6 border-b border-border/50">
-        <div className="relative h-16 w-16 shrink-0">
-          {avatar ? (
-            <img
-              src={avatar}
-              alt={name}
-              className="h-full w-full rounded-full object-cover border-2 border-border/50"
-            />
-          ) : (
-            <div className="h-full w-full rounded-full bg-panel border-2 border-border/50 flex items-center justify-center">
-              <span className="text-2xl font-bold text-fg">
-                {name.charAt(0).toUpperCase()}
-              </span>
-            </div>
-          )}
+      <div className="relative flex flex-col gap-3 p-4 sm:p-5 border-b border-border/50">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="relative h-12 w-12 sm:h-14 sm:w-14 shrink-0">
+            {avatar ? (
+              <img
+                src={avatar}
+                alt={name}
+                className="h-full w-full rounded-full object-cover border-2 border-border/50"
+              />
+            ) : (
+              <div className="h-full w-full rounded-full bg-panel border-2 border-border/50 flex items-center justify-center">
+                <span className="text-lg sm:text-xl font-bold text-fg">
+                  {name.charAt(0).toUpperCase()}
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-sm font-semibold uppercase tracking-wider text-fg group-hover:text-accent transition-colors">
+              {name}
+            </h3>
+            <Text variant="caption" className="block truncate text-fg-muted">
+              @{username}
+            </Text>
+          </div>
         </div>
-        <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-fg truncate">
-            {name}
-          </h3>
-          <Text variant="caption" className="text-fg-muted">
-            @{username}
-          </Text>
-          <Badge tone="default" className="mt-2 text-xs">
+
+        <div className="flex items-center justify-between gap-2">
+          <Badge tone="default" className="text-[11px] shrink-0">
             {level}
           </Badge>
+          <Button
+            variant={isFollowing ? "secondary" : "primary"}
+            size="sm"
+            onClick={handleFollowToggle}
+            className="shrink-0"
+          >
+            {isFollowing ? "Following" : "Follow"}
+          </Button>
         </div>
-        <Button
-          variant={isFollowing ? "secondary" : "primary"}
-          size="sm"
-          onClick={handleFollowToggle}
-          className="shrink-0"
-        >
-          {isFollowing ? "Following" : "Follow"}
-        </Button>
       </div>
 
-      <div className="relative flex flex-1 flex-col p-6">
+      <div className="relative flex flex-1 flex-col gap-4 p-4 sm:p-5">
         {/* Bio */}
         {bio && (
-          <Text variant="caption" className="line-clamp-2 leading-relaxed mb-4">
+          <Text variant="caption" className="line-clamp-2 leading-relaxed">
             {bio}
           </Text>
         )}
 
         {/* Location */}
         {location && (
-          <div className="flex items-center gap-2 mb-4 text-xs text-fg-muted">
-            <Octicon name="repo" className="h-4 w-4" />
-            {location}
+          <div className="flex min-w-0 items-center gap-2 text-xs text-fg-muted">
+            <Octicon name="location" className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{location}</span>
           </div>
         )}
 
         {/* Languages */}
         {languages.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-4">
+          <div className="flex flex-wrap gap-1.5">
             {languages.slice(0, 3).map((lang) => (
-              <Badge key={lang} tone="default" className="text-xs">
+              <Badge key={lang} tone="default" className="text-[11px]">
                 {lang}
               </Badge>
             ))}
             {languages.length > 3 && (
-              <Badge tone="default" className="text-xs">
+              <Badge tone="default" className="text-[11px]">
                 +{languages.length - 3}
               </Badge>
             )}
@@ -143,12 +147,12 @@ export function DeveloperCard({
         )}
 
         {/* XP Progress Bar */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
+            <span className="font-semibold uppercase tracking-wider text-fg-muted">
               XP: {xp.toLocaleString("en-US")}
             </span>
-            <span className="text-xs text-fg-muted">
+            <span className="font-mono text-fg-muted">
               {xpProgress.current.toLocaleString("en-US")} / {xpProgress.max.toLocaleString("en-US")}
             </span>
           </div>
@@ -161,22 +165,28 @@ export function DeveloperCard({
         </div>
 
         {/* Stats */}
-        <div className="mt-auto flex items-center gap-6 text-xs text-fg-muted">
-          <span className="flex items-center gap-2">
-            <Octicon name="star" className="h-4 w-4 text-fg-muted" />
-            <span className="font-semibold text-fg">{followers.toLocaleString("en-US")}</span>
-            <span>followers</span>
-          </span>
-          <span className="flex items-center gap-2">
-            <Octicon name="heart" className="h-4 w-4 text-fg-muted" />
-            <span className="font-semibold text-fg">{following.toLocaleString("en-US")}</span>
-            <span>following</span>
-          </span>
-          <span className="flex items-center gap-2">
-            <Octicon name="repo" className="h-4 w-4 text-fg-muted" />
-            <span className="font-semibold text-fg">{repositories.toLocaleString("en-US")}</span>
-            <span>repos</span>
-          </span>
+        <div className="mt-auto grid grid-cols-3 gap-2 border-t border-border/50 pt-4 text-xs text-fg-muted">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
+              <Octicon name="star" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+              <span className="truncate">{followers.toLocaleString("en-US")}</span>
+            </span>
+            <span className="truncate text-[11px] text-fg-subtle">followers</span>
+          </div>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
+              <Octicon name="heart" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+              <span className="truncate">{following.toLocaleString("en-US")}</span>
+            </span>
+            <span className="truncate text-[11px] text-fg-subtle">following</span>
+          </div>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
+              <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+              <span className="truncate">{repositories.toLocaleString("en-US")}</span>
+            </span>
+            <span className="truncate text-[11px] text-fg-subtle">repos</span>
+          </div>
         </div>
       </div>
     </div>

@@ -185,9 +185,9 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           
           {/* Left Column - Floating Author Sidebar */}
           <aside className="hidden lg:block">
-            <div className="sticky top-20 space-y-4" style={{ height: "fit-content" }}>
+            <div className="sticky top-20 flex flex-col gap-4" style={{ height: "fit-content" }}>
               {/* Back Button */}
-              <Link href="/projects">
+              <Link href="/projects" className="block">
                 <Button variant="secondary" className="w-full justify-start" style={{ backgroundColor: "#161B22", borderColor: "#30363D" }}>
                   <Octicon name="arrowLeft" className="h-4 w-4 mr-2" />
                   Back to Projects

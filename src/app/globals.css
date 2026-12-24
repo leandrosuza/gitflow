@@ -224,3 +224,82 @@ body {
 .animate-msg-in {
   animation: msg-in 0.18s ease-out both;
 }
+
+@keyframes step-enter-next {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes step-enter-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-step-next {
+  animation: step-enter-next 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-step-prev {
+  animation: step-enter-prev 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes publish-tile-pulse {
+  0%, 100% {
+    opacity: 0.18;
+    transform: scale(0.86);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-publish-tile {
+  animation: publish-tile-pulse 1.15s ease-in-out infinite;
+}
+
+@keyframes publish-bar-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-publish-shimmer {
+  animation: publish-bar-shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes publish-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-publish-check {
+  animation: publish-check-pop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+
