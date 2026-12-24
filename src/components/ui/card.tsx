@@ -25,28 +25,3 @@ export function Card({
     />
   );
 }
-
-export function CardHeader({
-  className,
-  ...props
-}: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div className={cn("flex flex-col gap-2.5 text-center lg:text-left", className)} {...props} />
-  );
-}
-
-export function CardContent({
-  className,
-  ...props
-}: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("", className)} {...props} />;
-}
-
-export function CardFooter({
-  className,
-  ...props
-}: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div className={cn("mt-8 flex items-center justify-center text-center lg:text-left", className)} {...props} />
-  );
-}

@@ -39,7 +39,6 @@ export interface DeveloperCardProps {
 }
 
 export function DeveloperCard({
-  id,
   name,
   username,
   avatar,

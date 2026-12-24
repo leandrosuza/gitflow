@@ -6,12 +6,8 @@ export type VisibilityFilter = "all" | "public" | "private";
 export interface PublishedProject {
   id: string;
   name: string;
-  displayName: string;
-  description: string;
-  type: ProjectType;
-  visibility: ProjectVisibility;
-  price?: number;
   owner: string;
+  description: string;
   language: string;
   languageColor: string;
   stars: number;
@@ -21,10 +17,11 @@ export interface PublishedProject {
   branch: string;
   publishedAt: string;
   deploymentUrl: string;
+  previewUrl?: string;
   coverImage?: string;
-  attachments?: string[];
-  repoId?: string;
-  accessibleFiles?: string[];
+  type?: ProjectType;
+  visibility?: ProjectVisibility;
+  price?: number;
 }
 
 export interface GitHubRepo {
@@ -46,16 +43,71 @@ export interface GitHubRepo {
   files?: string[];
 }
 
+export type ProjectModalState =
+  | { mode: "edit"; project: PublishedProject }
+  | { mode: "publish"; repo: GitHubRepo };
+
+export interface ProjectModalForm {
+  name: string;
+  description: string;
+  language: string;
+  branch: string;
+  visibility: ProjectVisibility;
+  price: string;
+  projectType: string;
+  deploymentUrl: string;
+  previewUrl: string;
+  coverImage: string;
+  license: string;
+  tags: string;
+  releaseNotes: string;
+}
+
+export const WIZARD_STEPS = [
+  { id: "general", label: "General information" },
+  { id: "stack", label: "Repository & stack" },
+  { id: "preview-files", label: "Preview files" },
+  { id: "presentation", label: "Presentation & release" },
+  { id: "review", label: "Review" },
+] as const;
+
+export const PROJECT_CATEGORY_LABELS: Record<string, string> = {
+  web: "Web Application",
+  mobile: "Mobile App",
+  api: "API / Backend",
+  library: "Library / SDK",
+  cli: "CLI Tool",
+  other: "Other",
+};
+
+export const PUBLISH_STAGES = {
+  publish: [
+    { label: "Validating repository metadata", threshold: 0 },
+    { label: "Configuring preview file tree", threshold: 25 },
+    { label: "Syncing branch & deployment URL", threshold: 52 },
+    { label: "Publishing project to GitFlow", threshold: 78 },
+  ],
+  edit: [
+    { label: "Validating updated fields", threshold: 0 },
+    { label: "Updating preview configuration", threshold: 25 },
+    { label: "Syncing repository metadata", threshold: 52 },
+    { label: "Applying changes on GitFlow", threshold: 78 },
+  ],
+} as const;
+
+export const MATRIX_DELAYS_MS = [0, 110, 220, 110, 220, 330, 220, 330, 440];
+export const PUBLISH_DURATION_MS = 3800;
+export const PUBLISH_SUCCESS_HOLD_MS = 850;
+
 export const INITIAL_PUBLISHED: PublishedProject[] = [
   {
     id: "pub-1",
+    owner: "dev",
     name: "react-architecture",
-    displayName: "React Architecture",
     description:
       "Modular React 19 + Next.js application architecture with typed server actions and Primer design tokens.",
     type: "web",
     visibility: "public",
-    owner: "dev",
     language: "TypeScript",
     languageColor: "#3178c6",
     stars: 1240,
@@ -69,13 +121,12 @@ export const INITIAL_PUBLISHED: PublishedProject[] = [
   },
   {
     id: "pub-2",
+    owner: "dev",
     name: "ai-toolkit",
-    displayName: "AI Toolkit",
     description:
       "Composable utilities for embeddings, batch evaluation pipelines, and structured inference logging.",
     type: "library",
     visibility: "public",
-    owner: "dev",
     language: "Python",
     languageColor: "#3572a5",
     stars: 892,
@@ -89,13 +140,12 @@ export const INITIAL_PUBLISHED: PublishedProject[] = [
   },
   {
     id: "pub-3",
+    owner: "dev",
     name: "design-system",
-    displayName: "Design System",
     description:
       "Accessible component primitives built on Tailwind v4 tokens with zero-runtime CSS variables.",
     type: "library",
     visibility: "public",
-    owner: "dev",
     language: "CSS",
     languageColor: "#563d7c",
     stars: 2341,
@@ -109,13 +159,12 @@ export const INITIAL_PUBLISHED: PublishedProject[] = [
   },
   {
     id: "pub-4",
+    owner: "dev",
     name: "microservices-patterns",
-    displayName: "Microservices Patterns",
     description:
       "Production-ready Go patterns for distributed tracing, circuit breakers, and graceful shutdown.",
     type: "api",
     visibility: "public",
-    owner: "dev",
     language: "Go",
     languageColor: "#00add8",
     stars: 1567,
@@ -126,48 +175,6 @@ export const INITIAL_PUBLISHED: PublishedProject[] = [
     publishedAt: "Published 2w ago",
     deploymentUrl: "gitflow.dev/dev/microservices-patterns",
     coverImage: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&q=80",
-  },
-  {
-    id: "pub-5",
-    name: "ecommerce-core",
-    displayName: "E-commerce Core",
-    description:
-      "Monorepo with storefront, admin dashboard, and payment integration using Stripe + Next.js.",
-    type: "web",
-    visibility: "private",
-    price: 49.99,
-    owner: "dev",
-    language: "TypeScript",
-    languageColor: "#3178c6",
-    stars: 856,
-    forks: 123,
-    issues: 12,
-    pullRequests: 5,
-    branch: "main",
-    publishedAt: "Published 3d ago",
-    deploymentUrl: "gitflow.dev/dev/ecommerce-core",
-    coverImage: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&q=80",
-  },
-  {
-    id: "pub-6",
-    name: "fintech-api",
-    displayName: "Fintech API",
-    description:
-      "RESTful API for financial transactions with OAuth2, rate limiting, and audit logging.",
-    type: "api",
-    visibility: "private",
-    price: 79.99,
-    owner: "dev",
-    language: "Python",
-    languageColor: "#3572a5",
-    stars: 1245,
-    forks: 187,
-    issues: 8,
-    pullRequests: 3,
-    branch: "main",
-    publishedAt: "Published 1w ago",
-    deploymentUrl: "gitflow.dev/dev/fintech-api",
-    coverImage: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80",
   },
 ];
 
@@ -251,22 +258,37 @@ export const INITIAL_GITHUB_REPOS: GitHubRepo[] = [
   {
     id: "gh-5",
     owner: "dev",
-    name: "react-query-cache",
+    name: "internal-billing-ledger",
     description:
-      "Advanced caching strategies for React Query with stale-while-revalidate and prefetch hooks.",
+      "Idempotent invoice reconciliation worker and webhook signature verifier for Stripe events.",
+    isPrivate: true,
+    language: "Python",
+    languageColor: "#3572a5",
+    stars: 84,
+    forks: 12,
+    openIssues: 3,
+    openPullRequests: 1,
+    defaultBranch: "develop",
+    license: "Proprietary",
+    updatedAt: "Updated 4d ago",
+    publishedOnGitFlow: false,
+  },
+  {
+    id: "gh-6",
+    owner: "dev",
+    name: "react-architecture",
+    description:
+      "Modular React 19 + Next.js application architecture with typed server actions and Primer design tokens.",
     isPrivate: false,
     language: "TypeScript",
     languageColor: "#3178c6",
-    stars: 789,
-    forks: 134,
-    openIssues: 11,
-    openPullRequests: 4,
+    stars: 1240,
+    forks: 234,
+    openIssues: 18,
+    openPullRequests: 7,
     defaultBranch: "main",
     license: "MIT",
-    updatedAt: "Updated 6h ago",
-    publishedOnGitFlow: false,
-    files: ["src/cache.ts", "src/hooks.ts", "src/utils.ts", "package.json", "README.md"],
+    updatedAt: "Updated 2d ago",
+    publishedOnGitFlow: true,
   },
 ];
-
-export const PROJECT_TYPES: ProjectType[] = ["web", "mobile", "desktop", "api", "library", "other"];

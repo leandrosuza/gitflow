@@ -3,7 +3,6 @@
 import { useCallback, useRef, useState } from "react";
 import { PageBanner } from "@/components/layout/page-banner";
 import { Octicon } from "@/components/ui/octicon";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   FilterBar,
@@ -16,6 +15,10 @@ import { InfiniteScrollSentinel } from "@/components/ui/infinite-scroll-sentinel
 import { Carousel, CarouselItem } from "@/components/ui/carousel";
 import { Badge } from "@/components/ui/badge";
 import { Heading } from "@/components/ui/text";
+import {
+  CreateTeamModal,
+  type CreateTeamFormState,
+} from "@/components/teams/create-team-modal";
 import {
   getTeamLevelFromXP,
   TEAM_LEVEL_ORDER,
@@ -96,7 +99,7 @@ export default function TeamsPage() {
   const [memberFilter, setMemberFilter] = useState<MemberFilter>("all");
   const [levelFilter, setLevelFilter] = useState<TeamLevelFilter>("All");
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [newTeam, setNewTeam] = useState({
+  const [newTeam, setNewTeam] = useState<CreateTeamFormState>({
     name: "",
     slug: "",
     description: "",
@@ -201,97 +204,12 @@ export default function TeamsPage() {
 
         {/* Create Team Modal */}
         {showCreateModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-            <div className="w-full max-w-lg rounded-none border border-border bg-panel p-6 shadow-xl">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-semibold text-fg">Create New Team</h2>
-                <button
-                  onClick={() => setShowCreateModal(false)}
-                  className="p-1 rounded-none hover:bg-panel-hover text-fg-muted hover:text-fg cursor-pointer"
-                >
-                  <Octicon name="x" className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-medium text-fg mb-1.5">
-                    Team Name
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="e.g., React Architecture"
-                    value={newTeam.name}
-                    onChange={(e) => setNewTeam({ ...newTeam, name: e.target.value })}
-                    className="h-10 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-fg mb-1.5">
-                    Slug
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="e.g., react-architecture"
-                    value={newTeam.slug}
-                    onChange={(e) => setNewTeam({ ...newTeam, slug: e.target.value.toLowerCase().replace(/\s+/g, "-") })}
-                    className="h-10 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-fg mb-1.5">
-                    Description
-                  </label>
-                  <textarea
-                    placeholder="Describe your team's mission..."
-                    value={newTeam.description}
-                    onChange={(e) => setNewTeam({ ...newTeam, description: e.target.value })}
-                    className="w-full min-h-[80px] rounded-none border border-border bg-canvas px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-border-emphasis focus:outline-none focus:ring-1 focus:ring-border-emphasis resize-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-fg mb-1.5">
-                    Location (optional)
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="e.g., San Francisco, CA"
-                    value={newTeam.location}
-                    onChange={(e) => setNewTeam({ ...newTeam, location: e.target.value })}
-                    className="h-10 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-fg mb-1.5">
-                    Website (optional)
-                  </label>
-                  <Input
-                    type="url"
-                    placeholder="https://example.com"
-                    value={newTeam.website}
-                    onChange={(e) => setNewTeam({ ...newTeam, website: e.target.value })}
-                    className="h-10 text-sm"
-                  />
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-4">
-                  <Button
-                    variant="secondary"
-                    onClick={() => setShowCreateModal(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button onClick={handleCreateTeam}>
-                    Create Team
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <CreateTeamModal
+            form={newTeam}
+            setForm={setNewTeam}
+            onClose={() => setShowCreateModal(false)}
+            onCreate={handleCreateTeam}
+          />
         )}
 
         {/* Teams by Category Carousels or Filtered Grid */}

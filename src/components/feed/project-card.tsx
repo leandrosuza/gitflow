@@ -136,7 +136,7 @@ export function ProjectCard({
               className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded-none border px-2.5 text-xs font-medium tabular-nums transition-colors cursor-pointer",
                 starred
-                  ? "border-attention-fg/50 bg-attention-muted text-attention-fg"
+                  ? "border-attention/50 bg-attention-muted text-attention"
                   : "border-border-muted bg-canvas-inset text-fg-muted hover:border-border-emphasis hover:text-fg"
               )}
             >
@@ -144,7 +144,7 @@ export function ProjectCard({
                 name="star"
                 className={cn(
                   "h-3.5 w-3.5 shrink-0 transition-colors",
-                  starred ? "text-attention-fg" : "text-fg-muted"
+                  starred ? "text-attention" : "text-fg-muted"
                 )}
               />
               <span>{displayedStars.toLocaleString("en-US")}</span>

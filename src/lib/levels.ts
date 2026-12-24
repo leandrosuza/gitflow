@@ -3,8 +3,7 @@ import { OWN_PROFILE } from "@/lib/developers";
 export type Level = "Aprendiz" | "Junior" | "Pleno" | "Senior";
 export type DeveloperLevel = Level;
 
-export const LEVELS: Level[] = ["Aprendiz", "Junior", "Pleno", "Senior"];
-export const LEVEL_ORDER: Level[] = LEVELS;
+export const LEVEL_ORDER: Level[] = ["Aprendiz", "Junior", "Pleno", "Senior"];
 
 export const LEVEL_THRESHOLDS: Record<Level, number> = {
   Aprendiz: 0,
@@ -57,9 +56,6 @@ export function getLevelProgress(xp: number): LevelProgress {
   };
 }
 
-export function levelRank(level: Level): number {
-  return LEVELS.indexOf(level);
-}
 
 export function formatLevels(levels: Level[]): string {
   if (levels.length === 1) return levels[0];

@@ -25,9 +25,3 @@ export function Input({
 }: InputHTMLAttributes<HTMLInputElement> & { state?: "default" | "error" | "success" }) {
   return <input className={inputClass({ state, className })} {...props} />;
 }
-
-export const labelClass =
-  "text-xs font-semibold uppercase tracking-widest text-fg-muted transition-colors";
-
-export const inputErrorClass =
-  "mt-1.5 text-xs uppercase tracking-wider text-danger font-semibold";
