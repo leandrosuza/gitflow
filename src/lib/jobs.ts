@@ -10,7 +10,6 @@ export interface Job {
   employmentType: "Full-time" | "Part-time" | "Contract" | "Internship";
   salaryRange: string;
   seniority: "Junior" | "Mid" | "Senior" | "Staff";
-  // Publication rule: when set, only these classifications may apply
   allowedLevels?: Level[];
   tags: string[];
   postedAt: string;

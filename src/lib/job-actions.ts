@@ -4,7 +4,6 @@ import { useSyncExternalStore } from "react";
 
 const EMPTY: ReadonlySet<string> = new Set();
 
-// In-memory only — mock state resets on reload, nothing is persisted.
 let savedIds: Set<string> = new Set();
 let appliedIds: Set<string> = new Set();
 

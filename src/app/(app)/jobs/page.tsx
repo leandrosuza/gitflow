@@ -215,7 +215,6 @@ export default function JobsPage() {
       />
 
       <div className="mx-auto max-w-7xl space-y-8 px-6 py-8">
-        {/* Search + filters toolbar */}
         <FilterBar>
           <SearchInput
             placeholder="Search jobs, companies, skills..."
@@ -266,7 +265,6 @@ export default function JobsPage() {
           />
         </FilterBar>
 
-        {/* Results */}
         <div className="flex items-center justify-between border-b border-border-muted pb-3">
           <h2 className="text-base font-semibold text-fg">
             {view === "saved"

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MOCK_USER } from "@/lib/mock/data";
 import { OWN_PROFILE } from "@/lib/developers";
 import { getLevelProgress, type DeveloperLevel } from "@/lib/levels";
 import { signOut } from "@/lib/actions/auth";
@@ -20,24 +19,28 @@ const LEVEL_BADGE_CLASSES: Record<DeveloperLevel, string> = {
 
 export function UserMenu() {
   const [open, setOpen] = useState(false);
-  const [displayName] = useState(MOCK_USER.name);
-  const [username] = useState(MOCK_USER.username);
+  const displayName = OWN_PROFILE.name;
+  const username = OWN_PROFILE.username;
   const levelInfo = getLevelProgress(OWN_PROFILE.xp);
 
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
+
     const onClickOutside = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
+
     const onEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
+
     document.addEventListener("mousedown", onClickOutside);
     document.addEventListener("keydown", onEscape);
+
     return () => {
       document.removeEventListener("mousedown", onClickOutside);
       document.removeEventListener("keydown", onEscape);
@@ -52,7 +55,6 @@ export function UserMenu() {
           open && "border-border"
         )}
       >
-        {/* Avatar Link */}
         <Link
           href="/profile"
           className="flex h-full items-center gap-2 pl-1.5 pr-2.5 text-sm font-medium text-fg transition-colors duration-150 hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent whitespace-nowrap"
@@ -67,7 +69,6 @@ export function UserMenu() {
 
         <span aria-hidden="true" className="h-4 w-px bg-border-muted" />
 
-        {/* Dropdown trigger */}
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -93,27 +94,28 @@ export function UserMenu() {
         </button>
       </div>
 
-      {/* Square, borderless dropdown list */}
       {open && (
         <div
           role="menu"
           className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-none border border-border-muted bg-panel shadow-[0_14px_36px_rgba(1,4,9,0.85)] divide-y divide-border-muted/60"
         >
           <div className="px-3.5 py-3 space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <p className="truncate text-sm font-semibold text-fg">
                 {displayName}
               </p>
               <span
                 className={cn(
-                  "rounded-none border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                  "rounded-none border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide shrink-0",
                   LEVEL_BADGE_CLASSES[levelInfo.level]
                 )}
               >
                 {levelInfo.level}
               </span>
             </div>
-            <p className="truncate text-xs text-fg-muted">{MOCK_USER.email}</p>
+            <p className="truncate font-mono text-xs text-fg-muted">
+              @{username}
+            </p>
 
             <div className="pt-1 space-y-1">
               <div className="flex items-center justify-between text-[11px] text-fg-muted">

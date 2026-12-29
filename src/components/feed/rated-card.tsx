@@ -49,7 +49,6 @@ export function RatedCard({
         className,
       )}
     >
-      {/* Cover */}
       <CardCover
         image={image}
         className="w-full shrink-0 aspect-[16/9]"

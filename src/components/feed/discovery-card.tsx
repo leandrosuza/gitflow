@@ -30,14 +30,12 @@ export function DiscoveryCard({
         className,
       )}
     >
-      {/* Image */}
       <CardCover
         image={image}
         className="w-full shrink-0 aspect-[4/3]"
         overlayClassName="bg-gradient-to-t from-panel via-panel/50 to-transparent"
       />
 
-      {/* Content */}
       <div className="relative flex flex-1 flex-col p-6 -mt-12">
         <div className="flex items-start justify-between gap-3 mb-3">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-fg group-hover:text-accent transition-colors flex-1 min-w-0 truncate">

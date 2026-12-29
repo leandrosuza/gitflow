@@ -11,7 +11,7 @@ import {
 import { Octicon } from "@/components/ui/octicon";
 
 export default function AccountSettingsPage() {
-  const [email, setEmail] = useState("alex@example.com");
+  const [email, setEmail] = useState("");
   const [emailVerified] = useState(true);
   const [saved, setSaved] = useState(false);
 
@@ -35,6 +35,7 @@ export default function AccountSettingsPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@domain.com"
               />
             </SettingsField>
 

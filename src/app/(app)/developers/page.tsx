@@ -244,7 +244,6 @@ export default function DevelopersPage() {
       />
 
       <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-        {/* Search + filters toolbar */}
         <FilterBar>
           <SearchInput
             placeholder="Search developers by name or @username..."
@@ -266,14 +265,12 @@ export default function DevelopersPage() {
           />
         </FilterBar>
 
-        {/* Results count */}
         <div className="flex items-center justify-between">
           <Heading variant="h3">
             {filteredDevelopers.length} Developer{filteredDevelopers.length !== 1 ? "s" : ""}
           </Heading>
         </div>
 
-        {/* Developers Grid */}
         {filteredDevelopers.length > 0 ? (
           <>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

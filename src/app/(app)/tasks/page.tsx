@@ -35,7 +35,7 @@ interface Task {
   completedAt?: string;
 }
 
-const mockTasks: Task[] = [
+const INITIAL_TASKS: Task[] = [
   {
     id: "1",
     title: "Implement authentication system",
@@ -152,7 +152,7 @@ const PRIORITY_FILTERS = [
 ] as const;
 
 export default function TasksPage() {
-  const [tasks, setTasks] = useState<Task[]>(mockTasks);
+  const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
   const batchRef = useRef(1);
   const [hasMore, setHasMore] = useState(true);
   const MAX_BATCHES = 4;
@@ -163,7 +163,7 @@ export default function TasksPage() {
     if (nextBatch >= MAX_BATCHES) setHasMore(false);
     setTasks((curr) => [
       ...curr,
-      ...mockTasks.map((t, idx) => ({
+      ...INITIAL_TASKS.map((t, idx) => ({
         ...t,
         id: `${t.id}-batch-${nextBatch}-${idx}`,
       })),
@@ -258,7 +258,6 @@ export default function TasksPage() {
       />
 
       <div className="w-full px-6 py-8">
-        {/* Search + filters + create */}
         <FilterBar className="mb-8">
           <SearchInput
             placeholder="Search tasks, tags..."
@@ -287,7 +286,6 @@ export default function TasksPage() {
           </Button>
         </FilterBar>
 
-        {/* Tasks Grid */}
         {filteredTasks.length === 0 ? (
           <div className="p-12 text-center rounded-none border border-border bg-panel">
             <p className="text-fg-muted">No tasks found matching the current filters.</p>
@@ -362,7 +360,6 @@ export default function TasksPage() {
         )}
       </div>
 
-      {/* Create Task Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-none border border-border bg-panel p-6 flex flex-col gap-4">

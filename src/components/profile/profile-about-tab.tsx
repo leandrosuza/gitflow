@@ -104,7 +104,6 @@ export function ProfileAboutTab({
 
   return (
     <div className="space-y-4">
-      {/* About Card */}
       <div
         className={cn(
           "bg-panel rounded-none border transition-all duration-200 overflow-hidden",
@@ -214,7 +213,6 @@ export function ProfileAboutTab({
         </div>
       </div>
 
-      {/* Skills Card */}
       <div
         className={cn(
           "bg-panel rounded-none border transition-all duration-200 overflow-hidden",

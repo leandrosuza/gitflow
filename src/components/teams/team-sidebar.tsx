@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { cn, safeExternalUrl } from "@/lib/utils";
 import type { TeamDetail, TeamMember } from "@/lib/teams";
 import {
   TEAM_LEVEL_ORDER,
@@ -28,15 +28,16 @@ export function TeamSidebar({
   teamBackPath,
   onViewAllMembers,
 }: TeamSidebarProps) {
+  const safeWebsite = safeExternalUrl(team.website);
+
   return (
     <aside className="space-y-5">
-      {/* Team XP & Seniority */}
-      <div className="bg-panel rounded-none border border-border-muted p-5 space-y-4">
+      <div className="space-y-4 rounded-none border border-border-muted bg-panel p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-fg">Seniority & XP</h2>
           <Badge
             tone={TEAM_LEVEL_TONES[levelInfo.level]}
-            className="text-[11px] shrink-0"
+            className="shrink-0 text-[11px]"
           >
             {levelInfo.level}
           </Badge>
@@ -53,7 +54,7 @@ export function TeamSidebar({
               {levelInfo.neededForTier.toLocaleString("en-US")}
             </span>
           </div>
-          <div className="h-2 w-full rounded-none bg-canvas-inset border border-border-muted overflow-hidden">
+          <div className="h-2 w-full overflow-hidden rounded-none border border-border-muted bg-canvas-inset">
             <div
               className="h-full rounded-none bg-success-fg transition-all duration-500"
               style={{ width: `${levelInfo.percentage}%` }}
@@ -70,13 +71,14 @@ export function TeamSidebar({
           {TEAM_LEVEL_ORDER.map((tier) => {
             const isCurrent = tier === levelInfo.level;
             const isReached = team.xp >= TEAM_LEVEL_THRESHOLDS[tier];
+
             return (
               <div
                 key={tier}
                 className={cn(
                   "flex items-center justify-between gap-2 rounded-none border px-2.5 py-1.5 text-[11px]",
                   isCurrent
-                    ? "border-accent/60 bg-accent/10 text-fg font-semibold"
+                    ? "border-accent/60 bg-accent/10 font-semibold text-fg"
                     : isReached
                       ? "border-border-muted bg-canvas-inset text-fg-muted"
                       : "border-border-muted bg-transparent text-fg-subtle"
@@ -94,15 +96,14 @@ export function TeamSidebar({
         </div>
       </div>
 
-      {/* Team Details */}
-      <div className="bg-panel rounded-none border border-border-muted p-5 space-y-3.5">
+      <div className="space-y-3.5 rounded-none border border-border-muted bg-panel p-5">
         <h2 className="text-sm font-semibold text-fg">Team details</h2>
 
-        <div className="p-2.5 rounded-none border border-border-muted bg-canvas-inset">
-          <p className="text-[11px] uppercase tracking-wider text-fg-subtle mb-0.5">
+        <div className="rounded-none border border-border-muted bg-canvas-inset p-2.5">
+          <p className="mb-0.5 text-[11px] uppercase tracking-wider text-fg-subtle">
             Team URL
           </p>
-          <p className="text-xs text-fg-muted truncate">
+          <p className="truncate text-xs text-fg-muted">
             gitflow.dev/teams/{team.slug}
           </p>
         </div>
@@ -110,33 +111,33 @@ export function TeamSidebar({
         <dl className="space-y-2.5 text-xs">
           <div className="flex items-center justify-between gap-2">
             <dt className="text-fg-muted">Seniority</dt>
-            <dd className="text-fg font-medium text-right">{levelInfo.level}</dd>
+            <dd className="text-right font-medium text-fg">{levelInfo.level}</dd>
           </div>
           <div className="flex items-center justify-between gap-2">
             <dt className="text-fg-muted">Team XP</dt>
-            <dd className="text-fg font-medium font-mono tabular-nums text-right">
+            <dd className="text-right font-mono font-medium text-fg tabular-nums">
               {team.xp.toLocaleString("en-US")} XP
             </dd>
           </div>
           <div className="flex items-center justify-between gap-2">
             <dt className="text-fg-muted">Location</dt>
-            <dd className="text-fg font-medium text-right">{team.location}</dd>
+            <dd className="text-right font-medium text-fg">{team.location}</dd>
           </div>
           <div className="flex items-center justify-between gap-2">
             <dt className="text-fg-muted">Founded</dt>
-            <dd className="text-fg font-medium text-right">{team.createdAt}</dd>
+            <dd className="text-right font-medium text-fg">{team.createdAt}</dd>
           </div>
-          {team.website && (
+          {safeWebsite && (
             <div className="flex items-center justify-between gap-2">
               <dt className="text-fg-muted">Website</dt>
-              <dd className="text-right truncate max-w-[180px]">
+              <dd className="max-w-[180px] truncate text-right">
                 <a
-                  href={team.website}
+                  href={safeWebsite}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-accent hover:underline"
                 >
-                  {team.website.replace(/^https?:\/\//, "")}
+                  {safeWebsite.replace(/^https?:\/\//, "")}
                 </a>
               </dd>
             </div>
@@ -144,14 +145,13 @@ export function TeamSidebar({
         </dl>
       </div>
 
-      {/* Leads & Maintainers */}
-      <div className="bg-panel rounded-none border border-border-muted p-5 space-y-3.5">
+      <div className="space-y-3.5 rounded-none border border-border-muted bg-panel p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-fg">Leads & Maintainers</h2>
           <button
             type="button"
             onClick={onViewAllMembers}
-            className="text-xs text-accent hover:underline cursor-pointer"
+            className="cursor-pointer text-xs text-accent hover:underline"
           >
             View all
           </button>
@@ -162,19 +162,19 @@ export function TeamSidebar({
             <Link
               key={member.id}
               href={`/profile?developer=${member.username}&from=${encodeURIComponent(teamBackPath)}`}
-              className="flex items-center gap-3 group"
+              className="group flex items-center gap-3"
             >
               <img
                 src={member.avatar}
                 alt={member.name}
                 referrerPolicy="no-referrer"
-                className="h-10 w-10 rounded-full border border-border-muted object-cover shrink-0 bg-canvas-inset"
+                className="h-10 w-10 shrink-0 rounded-full border border-border-muted bg-canvas-inset object-cover"
               />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-fg group-hover:text-accent transition-colors truncate">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-fg transition-colors group-hover:text-accent">
                   {member.name}
                 </p>
-                <p className="text-xs text-fg-muted truncate">
+                <p className="truncate text-xs text-fg-muted">
                   @{member.username} · {member.role}
                 </p>
               </div>
@@ -183,8 +183,7 @@ export function TeamSidebar({
         </div>
       </div>
 
-      {/* More Teams */}
-      <div className="bg-panel rounded-none border border-border-muted p-5 space-y-3.5">
+      <div className="space-y-3.5 rounded-none border border-border-muted bg-panel p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-fg">More teams</h2>
           <Link href="/teams" className="text-xs text-accent hover:underline">
@@ -197,19 +196,19 @@ export function TeamSidebar({
             <Link
               key={other.id}
               href={`/teams/${other.id}`}
-              className="flex items-center gap-3 group"
+              className="group flex items-center gap-3"
             >
               <img
                 src={other.avatar}
                 alt={other.name}
                 referrerPolicy="no-referrer"
-                className="h-10 w-10 rounded-none border border-border-muted object-cover shrink-0 bg-canvas-inset"
+                className="h-10 w-10 shrink-0 rounded-none border border-border-muted bg-canvas-inset object-cover"
               />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-fg group-hover:text-accent transition-colors truncate">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-fg transition-colors group-hover:text-accent">
                   {other.name}
                 </p>
-                <p className="text-xs text-fg-muted tabular-nums truncate">
+                <p className="truncate text-xs text-fg-muted tabular-nums">
                   {other.members.toLocaleString("en-US")} members ·{" "}
                   {other.projects.toLocaleString("en-US")} projects
                 </p>

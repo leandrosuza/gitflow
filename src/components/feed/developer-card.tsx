@@ -70,7 +70,6 @@ export function DeveloperCard({
         className,
       )}
     >
-      {/* Header with avatar */}
       <div className="relative flex flex-col gap-3 p-4 sm:p-5 border-b border-border/50">
         <div className="flex min-w-0 items-center gap-3">
           <div className="relative h-12 w-12 sm:h-14 sm:w-14 shrink-0">
@@ -114,14 +113,12 @@ export function DeveloperCard({
       </div>
 
       <div className="relative flex flex-1 flex-col gap-4 p-4 sm:p-5">
-        {/* Bio */}
         {bio && (
           <Text variant="caption" className="line-clamp-2 leading-relaxed">
             {bio}
           </Text>
         )}
 
-        {/* Location */}
         {location && (
           <div className="flex min-w-0 items-center gap-2 text-xs text-fg-muted">
             <Octicon name="location" className="h-3.5 w-3.5 shrink-0" />
@@ -129,7 +126,6 @@ export function DeveloperCard({
           </div>
         )}
 
-        {/* Languages */}
         {languages.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {languages.slice(0, 3).map((lang) => (
@@ -145,7 +141,6 @@ export function DeveloperCard({
           </div>
         )}
 
-        {/* XP Progress Bar */}
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
             <span className="font-semibold uppercase tracking-wider text-fg-muted">
@@ -163,7 +158,6 @@ export function DeveloperCard({
           </div>
         </div>
 
-        {/* Stats */}
         <div className="mt-auto grid grid-cols-3 gap-2 border-t border-border/50 pt-4 text-xs text-fg-muted">
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">

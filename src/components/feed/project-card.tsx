@@ -78,7 +78,7 @@ export function ProjectCard({
         await navigator.clipboard.writeText(urlToCopy);
       }
     } catch {
-      // Ignore clipboard errors in restricted iframe contexts
+      toast(`Link ready for ${title}.`);
     }
 
     setCopied(true);
@@ -101,14 +101,12 @@ export function ProjectCard({
         className,
       )}
     >
-      {/* Cover */}
       <CardCover
         image={image}
         className="w-full shrink-0 aspect-[16/9] border-b border-border-muted"
         overlayClassName="bg-gradient-to-t from-panel/75 via-panel/15 to-transparent"
       />
 
-      {/* Body */}
       <div className="relative flex flex-1 flex-col gap-4 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -124,7 +122,6 @@ export function ProjectCard({
           </Badge>
         </div>
 
-        {/* Metrics & Actions Footer */}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border-muted pt-3.5 text-xs text-fg-muted">
           <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
             <button

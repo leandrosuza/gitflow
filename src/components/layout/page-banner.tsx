@@ -45,13 +45,11 @@ export function PageBanner({
         className
       )}
     >
-      {/* Animated shared-palette gradient wash */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-gradient-to-r from-accent-emphasis/20 via-done-emphasis/14 to-ansi-cyan/18 animate-gradient-x"
       />
 
-      {/* Ambient floating palette orbs */}
       <div
         aria-hidden
         className="pointer-events-none absolute -top-32 -left-20 h-80 w-80 rounded-full bg-accent/25 blur-3xl animate-float-1"
@@ -65,27 +63,23 @@ export function PageBanner({
         className="pointer-events-none absolute -top-24 -right-16 h-72 w-72 rounded-full bg-ansi-cyan/18 blur-3xl animate-float-3"
       />
 
-      {/* Faint architectural grid */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-25"
         style={gridPatternStyle}
       />
 
-      {/* Dot texture overlay for depth */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-40"
         style={dotPatternStyle}
       />
 
-      {/* Top hairline accent */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent"
       />
 
-      {/* Content */}
       <div className="relative z-10 max-w-7xl mx-auto px-6 py-14 md:py-20">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
@@ -106,7 +100,6 @@ export function PageBanner({
         </div>
       </div>
 
-      {/* Animated bottom accent hairline */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent animate-gradient-x"

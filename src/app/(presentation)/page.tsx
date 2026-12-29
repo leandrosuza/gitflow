@@ -22,7 +22,6 @@ export default function Home() {
         style={gradientStyle}
       />
 
-      {/* Header */}
       <header className="relative z-10 border-b border-border/60 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <span className="transition-opacity hover:opacity-80">
@@ -34,7 +33,6 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Single centered section */}
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
         <PageTransition className="flex flex-col items-center">
           <Text variant="subtle" className="font-semibold tracking-[0.3em] text-accent">

@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 
 const SESSION_COOKIE = "GITFLOW_session";
-const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
+const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 
 async function isSecureRequest() {
   const headerList = await headers();
@@ -13,7 +13,7 @@ export async function createSession() {
   const store = await cookies();
   const isSecure = await isSecureRequest();
 
-  store.set(SESSION_COOKIE, "mock-session", {
+  store.set(SESSION_COOKIE, crypto.randomUUID(), {
     httpOnly: true,
     sameSite: isSecure ? "none" : "lax",
     secure: isSecure,

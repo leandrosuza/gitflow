@@ -164,7 +164,6 @@ export default function TeamsPage() {
       />
 
       <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-        {/* Search + filters + create */}
         <FilterBar>
           <SearchInput
             placeholder="Search teams..."
@@ -195,14 +194,12 @@ export default function TeamsPage() {
           </Button>
         </FilterBar>
 
-        {/* Stats */}
         <div className="flex items-center gap-6 text-xs text-fg-muted">
           <span className="font-semibold text-fg">{teams.length} teams</span>
           <span>·</span>
           <span>{teams.filter((t) => t.isMember).length} joined</span>
         </div>
 
-        {/* Create Team Modal */}
         {showCreateModal && (
           <CreateTeamModal
             form={newTeam}
@@ -212,7 +209,6 @@ export default function TeamsPage() {
           />
         )}
 
-        {/* Teams by Category Carousels or Filtered Grid */}
         {filteredTeams.length === 0 ? (
           <div className="rounded-none border border-border-muted bg-panel p-10 text-center">
             <p className="text-sm font-medium text-fg">

@@ -141,7 +141,6 @@ export function TeamTasksTab({
 }: TeamTasksTabProps) {
   return (
     <div className="space-y-5">
-      {/* Tasks Toolbar */}
       <div className="bg-panel rounded-none border border-border-muted p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <SearchInput
@@ -181,7 +180,6 @@ export function TeamTasksTab({
         </div>
       </div>
 
-      {/* Tasks Grid (up to 3 columns) */}
       {tasks.length === 0 ? (
         <div className="bg-panel rounded-none border border-border-muted p-8 text-center">
           <Octicon

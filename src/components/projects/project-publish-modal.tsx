@@ -4,10 +4,10 @@ import type { Dispatch, FormEvent, RefObject, SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import { Octicon } from "@/components/ui/octicon";
 import { VSCodePreviewCard } from "@/components/projects/vscode-preview-card";
+import { ProjectReviewStep } from "@/components/projects/project-review-step";
 import { cn } from "@/lib/utils";
 import {
   MATRIX_DELAYS_MS,
-  PROJECT_CATEGORY_LABELS,
   PUBLISH_STAGES,
   WIZARD_STEPS,
   type ProjectModalForm,
@@ -65,14 +65,12 @@ export function ProjectPublishModal({
         onSubmit={onSubmit}
         className="relative h-full w-full"
       >
-        {/* Fixed Modal Navbar */}
         <header className="absolute inset-x-0 top-0 z-10 flex h-16 items-center justify-center border-b border-border-muted bg-panel px-6">
           <h2 className="max-w-3xl truncate text-base font-semibold text-fg">
             {activeName}
           </h2>
         </header>
 
-        {/* Scrollable Centered Wizard */}
         <div
           ref={modalScrollRef}
           className="primer-scrollbar absolute inset-x-0 top-16 bottom-16 flex flex-col overflow-y-auto px-6 py-8"
@@ -218,7 +216,6 @@ export function ProjectPublishModal({
               </div>
             ) : (
               <>
-                {/* Centered Dash Stepper */}
                 <nav
                   aria-label="Publication steps"
                   className="flex flex-col items-center gap-3 pb-2"
@@ -251,6 +248,7 @@ export function ProjectPublishModal({
                       );
                     })}
                   </div>
+
                   <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-widest text-fg-muted">
                     <span className="font-mono text-fg-subtle">
                       {String(wizardStep + 1).padStart(2, "0")} /{" "}
@@ -263,7 +261,6 @@ export function ProjectPublishModal({
                   </div>
                 </nav>
 
-                {/* Step 1: General Information */}
                 {wizardStep === 0 && (
                   <div
                     key="step-general"
@@ -351,7 +348,6 @@ export function ProjectPublishModal({
                   </div>
                 )}
 
-                {/* Step 2: Repository & Stack */}
                 {wizardStep === 1 && (
                   <div
                     key="step-stack"
@@ -364,10 +360,10 @@ export function ProjectPublishModal({
                   >
                     <div>
                       <h3 className="text-sm font-semibold text-fg">
-                        Repository & stack
+                        Repository &amp; stack
                       </h3>
                       <p className="mt-0.5 text-xs text-fg-muted">
-                        Mockup repository metadata synced with GitHub.
+                        Repository metadata synced with GitHub.
                       </p>
                     </div>
 
@@ -518,7 +514,6 @@ export function ProjectPublishModal({
                   </div>
                 )}
 
-                {/* Step 3: VS Code File Tree & Preview Selector */}
                 <div
                   className={cn(
                     wizardStep === 2
@@ -543,7 +538,6 @@ export function ProjectPublishModal({
                   />
                 </div>
 
-                {/* Step 4: Presentation & Release Notes */}
                 {wizardStep === 3 && (
                   <div
                     key="step-presentation"
@@ -556,7 +550,7 @@ export function ProjectPublishModal({
                   >
                     <div>
                       <h3 className="text-sm font-semibold text-fg">
-                        Presentation & release notes
+                        Presentation &amp; release notes
                       </h3>
                       <p className="mt-0.5 text-xs text-fg-muted">
                         Optional visual cover, discovery tags, and initial release notes.
@@ -642,265 +636,19 @@ export function ProjectPublishModal({
                   </div>
                 )}
 
-                {/* Step 5: Review Summary */}
                 {wizardStep === 4 && (
-                  <div
-                    key="step-review"
-                    className={cn(
-                      "border border-border-muted bg-panel divide-y divide-border-muted",
-                      wizardDirection === "next"
-                        ? "animate-step-next"
-                        : "animate-step-prev"
-                    )}
-                  >
-                    <div className="p-6 sm:px-8">
-                      <h3 className="text-sm font-semibold text-fg">
-                        Review before{" "}
-                        {projectModal.mode === "edit" ? "saving" : "publishing"}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-fg-muted">
-                        Confirm all project details below. Select any section to make changes.
-                      </p>
-                    </div>
-
-                    <div className="p-6 sm:px-8 space-y-3">
-                      <div className="flex items-center justify-between gap-4">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                          General information
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onGoToStep(0)}
-                          className="text-xs font-medium text-accent hover:underline cursor-pointer"
-                        >
-                          Edit
-                        </button>
-                      </div>
-                      <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                        <div>
-                          <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                            Project name
-                          </dt>
-                          <dd className="mt-0.5 font-medium text-fg">
-                            {modalForm.name.trim() || "—"}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                            Deployment URL
-                          </dt>
-                          <dd className="mt-0.5 truncate font-mono text-xs text-fg">
-                            {modalForm.deploymentUrl.trim() || "Auto-generated"}
-                          </dd>
-                        </div>
-                        <div className="sm:col-span-2">
-                          <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                            Description
-                          </dt>
-                          <dd className="mt-0.5 text-xs leading-relaxed text-fg-muted">
-                            {modalForm.description.trim() ||
-                              "No description provided."}
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-
-                    <div className="p-6 sm:px-8 space-y-3">
-                      <div className="flex items-center justify-between gap-4">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                          Repository & stack
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onGoToStep(1)}
-                          className="text-xs font-medium text-accent hover:underline cursor-pointer"
-                        >
-                          Edit
-                        </button>
-                      </div>
-                      <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                        <div>
-                          <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                            Language
-                          </dt>
-                          <dd className="mt-0.5 text-xs font-medium text-fg">
-                            {modalForm.language.trim() || "TypeScript"}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                            Branch
-                          </dt>
-                          <dd className="mt-0.5 font-mono text-xs text-fg">
-                            {modalForm.branch.trim() || "main"}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                            License
-                          </dt>
-                          <dd className="mt-0.5 text-xs text-fg">
-                            {modalForm.license}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                            Category
-                          </dt>
-                          <dd className="mt-0.5 text-xs text-fg">
-                            {PROJECT_CATEGORY_LABELS[modalForm.projectType] ??
-                              modalForm.projectType}
-                          </dd>
-                        </div>
-                      </dl>
-                      <div className="flex flex-wrap items-center gap-3 pt-1">
-                        <span
-                          className={cn(
-                            "inline-flex items-center border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider",
-                            modalForm.visibility === "private"
-                              ? "border-attention/40 text-attention"
-                              : "border-success-fg/40 text-success-fg"
-                          )}
-                        >
-                          {modalForm.visibility === "private" ? "Private" : "Public"}
-                        </span>
-                        {modalForm.visibility === "private" && (
-                          <span className="font-mono text-xs font-semibold text-fg">
-                            R$ {modalForm.price.trim() || "0.00"}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="p-6 sm:px-8 space-y-3">
-                      <div className="flex items-center justify-between gap-4">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                          Preview visibility
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onGoToStep(2)}
-                          className="text-xs font-medium text-accent hover:underline cursor-pointer"
-                        >
-                          Edit
-                        </button>
-                      </div>
-                      {(() => {
-                        const visibleSet = new Set(modalForm.previewFiles);
-                        const restrictedEntries = Object.entries(
-                          modalForm.hiddenLines
-                        ).filter(
-                          ([path, lines]) =>
-                            visibleSet.has(path) && lines.length > 0
-                        );
-                        const totalHiddenLines = restrictedEntries.reduce(
-                          (sum, [, lines]) => sum + lines.length,
-                          0
-                        );
-
-                        return (
-                          <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                            <div>
-                              <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                                Available files
-                              </dt>
-                              <dd className="mt-0.5 font-mono text-xs text-fg tabular-nums">
-                                {modalForm.previewFiles.length} file
-                                {modalForm.previewFiles.length === 1 ? "" : "s"}{" "}
-                                selected
-                              </dd>
-                            </div>
-                            <div>
-                              <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                                Line restrictions
-                              </dt>
-                              <dd className="mt-0.5 font-mono text-xs text-fg tabular-nums">
-                                {totalHiddenLines > 0
-                                  ? `${totalHiddenLines} hidden line${totalHiddenLines === 1 ? "" : "s"} across ${restrictedEntries.length} file${restrictedEntries.length === 1 ? "" : "s"}`
-                                  : "All lines available"}
-                              </dd>
-                            </div>
-                          </dl>
-                        );
-                      })()}
-                    </div>
-
-                    <div className="p-6 sm:px-8 space-y-3">
-                      <div className="flex items-center justify-between gap-4">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                          Presentation & release
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onGoToStep(3)}
-                          className="text-xs font-medium text-accent hover:underline cursor-pointer"
-                        >
-                          Edit
-                        </button>
-                      </div>
-                      <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                        <div>
-                          <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                            Website preview URL
-                          </dt>
-                          <dd className="mt-0.5 truncate font-mono text-xs text-fg">
-                            {modalForm.previewUrl.trim() || "Not provided"}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                            Cover image
-                          </dt>
-                          <dd className="mt-0.5 truncate font-mono text-xs text-fg">
-                            {modalForm.coverImage.trim() || "Not provided"}
-                          </dd>
-                        </div>
-                        <div className="sm:col-span-2">
-                          <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                            Tags
-                          </dt>
-                          <dd className="mt-1 flex flex-wrap gap-1.5">
-                            {modalForm.tags
-                              .split(",")
-                              .map((t) => t.trim())
-                              .filter(Boolean).length > 0 ? (
-                              modalForm.tags
-                                .split(",")
-                                .map((t) => t.trim())
-                                .filter(Boolean)
-                                .map((tag) => (
-                                  <span
-                                    key={tag}
-                                    className="border border-border-muted bg-canvas-inset px-2 py-0.5 font-mono text-[11px] text-fg-muted"
-                                  >
-                                    {tag}
-                                  </span>
-                                ))
-                            ) : (
-                              <span className="text-xs text-fg-subtle">None</span>
-                            )}
-                          </dd>
-                        </div>
-                        {modalForm.releaseNotes.trim() && (
-                          <div className="sm:col-span-2">
-                            <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
-                              Release notes
-                            </dt>
-                            <dd className="mt-0.5 text-xs leading-relaxed text-fg-muted">
-                              {modalForm.releaseNotes.trim()}
-                            </dd>
-                          </div>
-                        )}
-                      </dl>
-                    </div>
-                  </div>
+                  <ProjectReviewStep
+                    mode={projectModal.mode}
+                    wizardDirection={wizardDirection}
+                    modalForm={modalForm}
+                    onGoToStep={onGoToStep}
+                  />
                 )}
               </>
             )}
           </div>
         </div>
 
-        {/* Fixed Modal Footer */}
         <footer className="absolute inset-x-0 bottom-0 z-10 flex h-16 items-center justify-end gap-3 border-t border-border-muted bg-panel px-6">
           {publishPhase !== "idle" ? (
             <button

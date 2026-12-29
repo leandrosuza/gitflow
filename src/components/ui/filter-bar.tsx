@@ -10,7 +10,6 @@ type FilterOption<T extends string> = T | { value: T; label: string };
 const toOption = <T extends string>(option: FilterOption<T>) =>
   typeof option === "string" ? { value: option, label: option } : option;
 
-/** Bordered toolbar container shared by all list pages (search + filters). */
 export function FilterBar({
   children,
   className,
@@ -27,7 +26,6 @@ export function FilterBar({
   );
 }
 
-/** Vertical separator between toolbar sections (hidden on small screens). */
 export function FilterDivider({ className }: { className?: string }) {
   return (
     <div
@@ -37,7 +35,6 @@ export function FilterDivider({ className }: { className?: string }) {
   );
 }
 
-/** Search field with leading magnifier icon, sized to match the toolbar. */
 export function SearchInput({
   value,
   onChange,
@@ -76,7 +73,6 @@ export function SearchInput({
   );
 }
 
-/** Segmented pill control used for single-select filters. */
 export function FilterPills<T extends string>({
   options,
   value,
@@ -117,7 +113,6 @@ export function FilterPills<T extends string>({
   );
 }
 
-/** Labeled filter group: small uppercase label + segmented pills. */
 export function FilterGroup<T extends string>({
   label,
   options,
@@ -139,7 +134,6 @@ export function FilterGroup<T extends string>({
   );
 }
 
-/** "Clear" action shown at the end of the toolbar when filters are active. */
 export function ClearFiltersButton({
   onClick,
   visible = true,

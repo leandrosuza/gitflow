@@ -6,7 +6,6 @@ import Link from "next/link";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { FilterPills, SearchInput } from "@/components/ui/filter-bar";
 import { toast } from "@/components/ui/toaster";
 import {
   buildStarterTeamTasks,
@@ -14,12 +13,17 @@ import {
   TeamTasksTab,
   type TaskStatusFilter,
 } from "@/components/teams/team-tasks-tab";
+import { TeamProjectsTab } from "@/components/teams/team-projects-tab";
+import {
+  TeamMembersTab,
+  type MemberRoleFilter,
+} from "@/components/teams/team-members-tab";
 import {
   CreateTeamTaskModal,
   type TeamTaskFormState,
 } from "@/components/teams/create-team-task-modal";
 import { TeamSidebar } from "@/components/teams/team-sidebar";
-import { cn } from "@/lib/utils";
+import { cn, safeExternalUrl } from "@/lib/utils";
 import { findTeamById, TEAMS_DATA, type TeamDetail } from "@/lib/teams";
 import {
   CURRENT_USER,
@@ -31,7 +35,6 @@ import {
 import { getTeamLevelProgress, TEAM_LEVEL_TONES } from "@/lib/levels";
 
 type TeamTab = "projects" | "members" | "tasks" | "activity" | "about";
-type RoleFilter = "All" | "Lead" | "Core Member" | "Member";
 
 function TeamProfileContent({
   team,
@@ -48,7 +51,7 @@ function TeamProfileContent({
   const [selectedLanguage, setSelectedLanguage] = useState<string>("All");
 
   const [memberQuery, setMemberQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>("All");
+  const [roleFilter, setRoleFilter] = useState<MemberRoleFilter>("All");
 
   const storeTasks = useTasksStore();
   const [starterOverrides, setStarterOverrides] = useState<
@@ -71,15 +74,19 @@ function TeamProfileContent({
   const levelInfo = getTeamLevelProgress(team.xp);
   const displayedMembersCount =
     team.members + (isMember !== team.isMember ? (isMember ? 1 : -1) : 0);
+  const safeWebsite = safeExternalUrl(team.website);
 
   useEffect(() => {
     if (!showCreateTaskModal) return;
+
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setShowCreateTaskModal(false);
     };
+
     window.addEventListener("keydown", onKeyDown);
+
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
@@ -113,6 +120,7 @@ function TeamProfileContent({
 
   const filteredTeamTasks = useMemo(() => {
     const q = taskQuery.trim().toLowerCase();
+
     return teamTasks.filter((task) => {
       const matchesStatus =
         taskStatusFilter === "All" ||
@@ -144,6 +152,7 @@ function TeamProfileContent({
 
   const filteredProjects = useMemo(() => {
     const q = projectQuery.trim().toLowerCase();
+
     return team.teamProjects.filter((project) => {
       const matchesLanguage =
         selectedLanguage === "All" || project.language === selectedLanguage;
@@ -158,6 +167,7 @@ function TeamProfileContent({
 
   const filteredMembers = useMemo(() => {
     const q = memberQuery.trim().toLowerCase();
+
     return team.teamMembers.filter((member) => {
       const matchesRole = roleFilter === "All" || member.role === roleFilter;
       const matchesQuery =
@@ -195,6 +205,7 @@ function TeamProfileContent({
   const handleCreateTeamTask = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isTeamAdmin) return;
+
     const title = newTask.title.trim();
     const description = newTask.description.trim();
     if (!title || !description) return;
@@ -279,7 +290,7 @@ function TeamProfileContent({
         await navigator.clipboard.writeText(shareUrl);
       }
     } catch {
-      // Ignore clipboard errors in restricted iframe contexts
+      setCopiedShare(true);
     } finally {
       setCopiedShare(true);
       window.setTimeout(() => setCopiedShare(false), 2000);
@@ -310,9 +321,7 @@ function TeamProfileContent({
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          {/* Main Column */}
           <div className="space-y-6 min-w-0">
-            {/* Team Header Card */}
             <section className="bg-panel rounded-none border border-border-muted overflow-hidden">
               <div className="relative h-44 sm:h-52 overflow-hidden border-b border-border-muted bg-gradient-to-br from-accent-emphasis/25 via-canvas-inset to-panel">
                 {team.coverImage && (
@@ -385,15 +394,15 @@ function TeamProfileContent({
                           {team.location}
                         </span>
                       )}
-                      {team.website && (
+                      {safeWebsite && (
                         <a
-                          href={team.website}
+                          href={safeWebsite}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 text-accent hover:underline"
                         >
                           <Octicon name="link" className="h-3.5 w-3.5" />
-                          {team.website.replace(/^https?:\/\//, "")}
+                          {safeWebsite.replace(/^https?:\/\//, "")}
                         </a>
                       )}
                       <span className="inline-flex items-center gap-1.5">
@@ -407,7 +416,6 @@ function TeamProfileContent({
                   </div>
                 </div>
 
-                {/* Action Bar */}
                 <div className="flex flex-wrap items-center gap-2.5 mt-5 pt-4 border-t border-border-muted">
                   <Button
                     type="button"
@@ -422,9 +430,9 @@ function TeamProfileContent({
                     {isMember ? "Joined" : "Join Team"}
                   </Button>
 
-                  {team.website && (
+                  {safeWebsite && (
                     <a
-                      href={team.website}
+                      href={safeWebsite}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center justify-center h-9 px-4 text-sm font-medium rounded-none border border-border-muted bg-canvas-inset text-fg hover:bg-panel-hover transition-colors whitespace-nowrap shrink-0"
@@ -453,20 +461,17 @@ function TeamProfileContent({
               </div>
             </section>
 
-            {/* Team Metrics Strip */}
             <section className="bg-panel rounded-none border border-border-muted grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border-muted">
               <div className="p-4 sm:p-5">
                 <div className="flex items-center gap-1.5 text-xs text-fg-muted">
-                  <Octicon
-                    name="people"
-                    className="h-3.5 w-3.5 text-fg-subtle"
-                  />
+                  <Octicon name="people" className="h-3.5 w-3.5 text-fg-subtle" />
                   <span>Members</span>
                 </div>
                 <p className="text-xl font-bold text-fg tabular-nums mt-1.5">
                   {displayedMembersCount.toLocaleString("en-US")}
                 </p>
               </div>
+
               <div className="p-4 sm:p-5">
                 <div className="flex items-center gap-1.5 text-xs text-fg-muted">
                   <Octicon name="repo" className="h-3.5 w-3.5 text-fg-subtle" />
@@ -476,6 +481,7 @@ function TeamProfileContent({
                   {team.projects.toLocaleString("en-US")}
                 </p>
               </div>
+
               <div className="p-4 sm:p-5">
                 <div className="flex items-center gap-1.5 text-xs text-fg-muted">
                   <Octicon name="star" className="h-3.5 w-3.5 text-fg-subtle" />
@@ -485,6 +491,7 @@ function TeamProfileContent({
                   {totalStars.toLocaleString("en-US")}
                 </p>
               </div>
+
               <div className="p-4 sm:p-5">
                 <div className="flex items-center gap-1.5 text-xs text-fg-muted">
                   <Octicon
@@ -499,7 +506,6 @@ function TeamProfileContent({
               </div>
             </section>
 
-            {/* Tabbed Content */}
             <section className="space-y-5">
               <div className="flex items-center gap-1 border-b border-border-muted overflow-x-auto overflow-y-hidden">
                 {tabs.map((tab) => (
@@ -525,126 +531,18 @@ function TeamProfileContent({
               </div>
 
               {activeTab === "projects" && (
-                <div className="space-y-5">
-                  <div className="bg-panel rounded-none border border-border-muted p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <SearchInput
-                      placeholder="Filter repositories..."
-                      value={projectQuery}
-                      onChange={setProjectQuery}
-                      className="sm:max-w-xs"
-                    />
-
-                    <FilterPills
-                      options={availableLanguages}
-                      value={selectedLanguage}
-                      onChange={setSelectedLanguage}
-                    />
-                  </div>
-
-                  {filteredProjects.length === 0 ? (
-                    <div className="bg-panel rounded-none border border-border-muted p-8 text-center">
-                      <Octicon
-                        name="repo"
-                        className="h-8 w-8 text-fg-subtle mx-auto mb-2"
-                      />
-                      <p className="text-sm font-medium text-fg">
-                        No matching repositories
-                      </p>
-                      <p className="text-xs text-fg-muted mt-1">
-                        Try clearing the search query or selecting a different language filter.
-                      </p>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        className="mt-4"
-                        onClick={() => {
-                          setProjectQuery("");
-                          setSelectedLanguage("All");
-                        }}
-                      >
-                        Reset filters
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="grid gap-4 md:grid-cols-2">
-                      {filteredProjects.map((project) => (
-                        <Link
-                          key={project.id}
-                          href={`/projects/${project.id}`}
-                          className="group bg-panel rounded-none border border-border-muted hover:border-accent/50 transition-colors overflow-hidden flex flex-col"
-                        >
-                          <div className="relative h-28 overflow-hidden border-b border-border-muted bg-gradient-to-br from-accent-emphasis/15 via-canvas-inset to-panel">
-                            {project.coverImage && (
-                              <img
-                                src={project.coverImage}
-                                alt={project.name}
-                                referrerPolicy="no-referrer"
-                                className="h-full w-full object-cover opacity-85 group-hover:opacity-100 transition-opacity"
-                              />
-                            )}
-                            <div className="absolute inset-0 bg-gradient-to-t from-panel/80 to-transparent" />
-                          </div>
-
-                          <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <Octicon
-                                  name="repo"
-                                  className="h-4 w-4 text-fg-muted shrink-0"
-                                />
-                                <h3 className="text-sm font-semibold text-fg group-hover:text-accent transition-colors truncate">
-                                  {project.name}
-                                </h3>
-                              </div>
-                              <p className="text-xs text-fg-muted mt-1.5 line-clamp-2 leading-relaxed">
-                                {project.description}
-                              </p>
-                            </div>
-
-                            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border-muted text-xs text-fg-muted">
-                              <span className="inline-flex items-center gap-1.5 font-medium text-fg">
-                                <span
-                                  className="h-2.5 w-2.5 rounded-full shrink-0"
-                                  style={{ backgroundColor: project.languageColor }}
-                                />
-                                {project.language}
-                              </span>
-
-                              <div className="flex items-center gap-3 tabular-nums">
-                                <span className="inline-flex items-center gap-1">
-                                  <Octicon name="star" className="h-3.5 w-3.5" />
-                                  {project.stars.toLocaleString("en-US")}
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <Octicon
-                                    name="repoForked"
-                                    className="h-3.5 w-3.5"
-                                  />
-                                  {project.forks.toLocaleString("en-US")}
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <Octicon
-                                    name="issueOpened"
-                                    className="h-3.5 w-3.5"
-                                  />
-                                  {project.issues}
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <Octicon
-                                    name="gitPullRequest"
-                                    className="h-3.5 w-3.5"
-                                  />
-                                  {project.pullRequests}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <TeamProjectsTab
+                  projects={filteredProjects}
+                  availableLanguages={availableLanguages}
+                  projectQuery={projectQuery}
+                  onProjectQueryChange={setProjectQuery}
+                  selectedLanguage={selectedLanguage}
+                  onSelectedLanguageChange={setSelectedLanguage}
+                  onResetFilters={() => {
+                    setProjectQuery("");
+                    setSelectedLanguage("All");
+                  }}
+                />
               )}
 
               {activeTab === "tasks" && isMember && (
@@ -662,94 +560,14 @@ function TeamProfileContent({
               )}
 
               {activeTab === "members" && (
-                <div className="space-y-5">
-                  <div className="bg-panel rounded-none border border-border-muted p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <SearchInput
-                      placeholder="Search team members..."
-                      value={memberQuery}
-                      onChange={setMemberQuery}
-                      className="sm:max-w-xs"
-                    />
-
-                    <FilterPills<RoleFilter>
-                      options={["All", "Lead", "Core Member", "Member"]}
-                      value={roleFilter}
-                      onChange={setRoleFilter}
-                    />
-                  </div>
-
-                  {filteredMembers.length === 0 ? (
-                    <div className="bg-panel rounded-none border border-border-muted p-8 text-center">
-                      <Octicon
-                        name="people"
-                        className="h-8 w-8 text-fg-subtle mx-auto mb-2"
-                      />
-                      <p className="text-sm font-medium text-fg">
-                        No members match your filter
-                      </p>
-                      <p className="text-xs text-fg-muted mt-1">
-                        Adjust the search or role filter to see more contributors.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="bg-panel rounded-none border border-border-muted divide-y divide-border-muted">
-                      {filteredMembers.map((member) => (
-                        <div
-                          key={member.id}
-                          className="flex flex-wrap sm:flex-nowrap items-center gap-4 p-4 sm:px-5 hover:bg-panel-hover/40 transition-colors"
-                        >
-                          <div className="h-11 w-11 shrink-0 rounded-full overflow-hidden border border-border-muted bg-canvas-inset flex items-center justify-center">
-                            {member.avatar ? (
-                              <img
-                                src={member.avatar}
-                                alt={member.name}
-                                referrerPolicy="no-referrer"
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <span className="text-sm font-bold text-fg">
-                                {member.name.charAt(0).toUpperCase()}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                              <Link
-                                href={`/profile?developer=${member.username}&from=${encodeURIComponent(teamBackPath)}`}
-                                className="text-sm font-semibold text-fg hover:text-accent transition-colors truncate"
-                              >
-                                {member.name}
-                              </Link>
-                              <span
-                                className={cn(
-                                  "text-xs font-medium",
-                                  member.role === "Lead"
-                                    ? "text-accent"
-                                    : member.role === "Core Member"
-                                      ? "text-success-fg"
-                                      : "text-fg-muted"
-                                )}
-                              >
-                                · {member.role}
-                              </span>
-                            </div>
-                            <p className="text-xs text-fg-muted mt-0.5">
-                              @{member.username} · Joined {member.joinedAt}
-                            </p>
-                          </div>
-
-                          <Link
-                            href={`/profile?developer=${member.username}&from=${encodeURIComponent(teamBackPath)}`}
-                            className="inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-none border border-border-muted bg-canvas-inset text-fg hover:bg-panel-hover transition-colors whitespace-nowrap shrink-0"
-                          >
-                            View Profile
-                          </Link>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <TeamMembersTab
+                  members={filteredMembers}
+                  memberQuery={memberQuery}
+                  onMemberQueryChange={setMemberQuery}
+                  roleFilter={roleFilter}
+                  onRoleFilterChange={setRoleFilter}
+                  teamBackPath={teamBackPath}
+                />
               )}
 
               {activeTab === "activity" && (
@@ -847,8 +665,9 @@ function TeamProfileContent({
                       Collaboration Guidelines
                     </h2>
                     <p className="text-sm text-fg-muted leading-relaxed">
-                      Contributors collaborate via typed pull requests, RFC discussions, and
-                      shared release checklists across all repositories maintained by {team.name}.
+                      Contributors collaborate via typed pull requests, RFC discussions,
+                      and shared release checklists across all repositories maintained by{" "}
+                      {team.name}.
                     </p>
                   </div>
                 </div>

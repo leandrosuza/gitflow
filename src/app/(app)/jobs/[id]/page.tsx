@@ -90,7 +90,7 @@ export default function JobDetailPage({
       try {
         await navigator.share({ title: job?.title ?? "Job", url });
       } catch {
-        // user dismissed the share sheet
+        setShareState("idle");
       }
       return;
     }
@@ -99,7 +99,7 @@ export default function JobDetailPage({
       setShareState("copied");
       setTimeout(() => setShareState("idle"), 2000);
     } catch {
-      // clipboard unavailable
+      setShareState("idle");
     }
   };
 
@@ -112,9 +112,7 @@ export default function JobDetailPage({
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        {/* Main content */}
         <main className="space-y-8 min-w-0">
-          {/* Header */}
           <div className="space-y-4">
             <ButtonLink href="/jobs" variant="ghost" size="sm" className="-ml-2">
               <Octicon name="arrowLeft" className="h-4 w-4" />
@@ -183,12 +181,10 @@ export default function JobDetailPage({
             </div>
           </div>
 
-          {/* Description */}
           <Section icon="comment" title="About the role">
             <p className="text-sm leading-relaxed text-fg-muted">{job.description}</p>
           </Section>
 
-          {/* Tags */}
           <div className="flex flex-wrap gap-1.5">
             {job.tags.map((tag) => (
               <Badge
@@ -200,7 +196,6 @@ export default function JobDetailPage({
             ))}
           </div>
 
-          {/* Responsibilities */}
           {job.responsibilities.length > 0 && (
             <Section icon="checklist" title="What you'll do">
               <ul className="space-y-2">
@@ -214,7 +209,6 @@ export default function JobDetailPage({
             </Section>
           )}
 
-          {/* Requirements */}
           {job.requirements.length > 0 && (
             <Section icon="checklist" title="Requirements">
               <ul className="space-y-2">
@@ -228,7 +222,6 @@ export default function JobDetailPage({
             </Section>
           )}
 
-          {/* Benefits */}
           {job.benefits.length > 0 && (
             <Section icon="star" title="Benefits">
               <div className="flex flex-wrap gap-2">
@@ -246,7 +239,6 @@ export default function JobDetailPage({
 
         </main>
 
-        {/* Sidebar */}
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <Card className="space-y-4 p-5">
             {restricted ? (

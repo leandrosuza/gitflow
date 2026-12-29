@@ -73,7 +73,6 @@ export function Carousel({
 
   return (
     <div className={cn("relative group/carousel", className)}>
-      {/* Previous (<) button */}
       <button
         type="button"
         onClick={() => scroll("left")}
@@ -86,7 +85,6 @@ export function Carousel({
         </svg>
       </button>
 
-      {/* Scroll container */}
       <div
         ref={scrollRef}
         onScroll={checkScroll}
@@ -99,7 +97,6 @@ export function Carousel({
         {children}
       </div>
 
-      {/* Next (>) button */}
       <button
         type="button"
         onClick={() => scroll("right")}

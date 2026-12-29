@@ -8,17 +8,16 @@ interface TrailPoint {
 }
 
 interface Star {
-  angle: number; // direction from center
-  z: number; // depth: 1 = at center, →0 = far edge
+  angle: number;
+  z: number;
   speed: number;
-  tint: number; // 0 = white, 1 = blue
+  tint: number;
   trail: TrailPoint[];
 }
 
 const STAR_COUNT = 220;
 const TRAIL_LENGTH = 14;
 
-// GitHub palette endpoints: fg.default → ansi.blue
 const WHITE = { r: 240, g: 246, b: 252 };
 const BLUE = { r: 88, g: 166, b: 255 };
 
@@ -58,7 +57,7 @@ export function Starfield({ className = "" }: { className?: string }) {
       angle: Math.random() * Math.PI * 2,
       z,
       speed: Math.random() * 0.9 + 0.35,
-      tint: Math.pow(Math.random(), 1.6), // bias toward white
+      tint: Math.pow(Math.random(), 1.6),
       trail: [],
     });
 
@@ -70,7 +69,6 @@ export function Starfield({ className = "" }: { className?: string }) {
     const project = (star: Star) => {
       const cx = width / 2;
       const cy = height / 2;
-      // Perspective: z=1 → center, z→0 → beyond edges. Streaks accelerate outward.
       const t = 1 / Math.max(star.z, 0.02) - 1;
       const scale = Math.min(width, height) * 0.55;
       return {
@@ -104,14 +102,13 @@ export function Starfield({ className = "" }: { className?: string }) {
           pos.y > height + margin;
         if (offscreen) continue;
 
-        const depth = 1 - star.z; // 0 far → ~1 near
+        const depth = 1 - star.z;
         const trail = star.trail;
 
-        // Draw trail as tapered streak: oldest → newest, fading out
         for (let i = trail.length - 1; i > 0; i--) {
           const head = trail[i - 1];
           const tail = trail[i];
-          const t = 1 - i / trail.length; // 0 at tail → 1 at head
+          const t = 1 - i / trail.length;
           const alpha = (0.05 + depth * 0.6) * t;
           if (alpha < 0.01) continue;
 
@@ -123,7 +120,6 @@ export function Starfield({ className = "" }: { className?: string }) {
           ctx.stroke();
         }
 
-        // Bright head dot
         ctx.beginPath();
         ctx.fillStyle = starColor(star.tint, Math.min(0.15 + depth * 0.85, 1));
         ctx.arc(pos.x, pos.y, 0.6 + depth * 1.4, 0, Math.PI * 2);

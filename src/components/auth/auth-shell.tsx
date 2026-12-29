@@ -12,7 +12,6 @@ const ambientGlowStyle = {
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <main className="grid min-h-svh bg-bg lg:grid-cols-[1.15fr_0.85fr]">
-      {/* Brand & workspace preview panel */}
       <section className="relative hidden flex-col justify-between overflow-hidden border-r border-border-muted bg-canvas-inset px-12 py-10 xl:px-16 lg:flex">
         <Starfield className="opacity-50" />
         <div
@@ -21,7 +20,6 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           style={ambientGlowStyle}
         />
 
-        {/* Top navigation */}
         <div className="relative z-10 flex items-center justify-between gap-6">
           <Link
             href="/"
@@ -37,7 +35,6 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
 
-        {/* Center editorial message */}
         <div className="relative z-10 text-center my-auto">
           <p className="text-sm font-semibold tracking-wide text-accent uppercase">
             Global Developer Network
@@ -51,7 +48,6 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           </p>
         </div>
 
-        {/* Quiet footer */}
         <div className="relative z-10">
           <p className="text-xs text-fg-subtle">
             GitFlow · Connecting developers across the world.
@@ -59,7 +55,6 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </div>
       </section>
 
-      {/* Form panel */}
       <section className="relative flex flex-col justify-center bg-bg px-5 py-8 sm:px-8 sm:py-10">
         <div className="flex items-center justify-between lg:hidden">
           <Link

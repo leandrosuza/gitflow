@@ -27,9 +27,9 @@ const sessions = [
 ];
 
 const loginHistory = [
-  { time: "Today, 2:30 PM", location: "San Francisco, CA", ip: "192.168.1.1", status: "success" },
-  { time: "Yesterday, 9:15 AM", location: "San Francisco, CA", ip: "192.168.1.1", status: "success" },
-  { time: "Dec 10, 4:45 PM", location: "San Francisco, CA", ip: "192.168.1.1", status: "success" },
+  { time: "Today, 2:30 PM", location: "San Francisco, CA", method: "Session cookie", status: "success" },
+  { time: "Yesterday, 9:15 AM", location: "San Francisco, CA", method: "Session cookie", status: "success" },
+  { time: "Dec 10, 4:45 PM", location: "San Francisco, CA", method: "Session cookie", status: "success" },
 ];
 
 export default function SecuritySettingsPage() {
@@ -123,7 +123,7 @@ export default function SecuritySettingsPage() {
                 <div className="min-w-0">
                   <p className="text-fg">{login.time}</p>
                   <p className="text-xs text-fg-muted">
-                    {login.location} · {login.ip}
+                    {login.location} · {login.method}
                   </p>
                 </div>
                 <span

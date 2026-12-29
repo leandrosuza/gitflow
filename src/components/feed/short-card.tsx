@@ -33,7 +33,6 @@ export function ShortCard({
         className
       )}
     >
-      {/* Full-bleed 9:16 visual cover */}
       <div className="absolute inset-0">
         <CardCover
           image={thumbnail}
@@ -42,7 +41,6 @@ export function ShortCard({
         />
       </div>
 
-      {/* Primary full-card play/pause trigger */}
       <button
         type="button"
         onClick={() => setPlaying((prev) => !prev)}
@@ -51,7 +49,6 @@ export function ShortCard({
         className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
       />
 
-      {/* Top bar: duration icon + timestamp */}
       <div className="pointer-events-none relative z-20 flex items-center justify-end p-3">
         <span className="inline-flex items-center gap-1 rounded-none bg-black/60 px-2 py-1 font-mono text-[11px] font-medium text-white/95 tabular-nums backdrop-blur-sm">
           <svg
@@ -65,7 +62,6 @@ export function ShortCard({
         </span>
       </div>
 
-      {/* Center play / pause indicator */}
       <div
         className={cn(
           "pointer-events-none absolute inset-0 z-20 flex items-center justify-center transition-opacity duration-200",
@@ -85,7 +81,6 @@ export function ShortCard({
         </div>
       </div>
 
-      {/* Bottom title & icons only (no descriptive block) */}
       <div className="pointer-events-none relative z-20 mt-auto p-4">
         <h3 className="text-sm font-semibold leading-snug text-white line-clamp-2 transition-colors duration-150 group-hover:text-accent-hover">
           {title}
@@ -150,7 +145,6 @@ export function ShortCard({
         </div>
       </div>
 
-      {/* Subtle progress line when playing */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-0.5 bg-white/15">
         <div
           className={cn(

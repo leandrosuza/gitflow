@@ -56,14 +56,12 @@ export function getLevelProgress(xp: number): LevelProgress {
   };
 }
 
-
 export function formatLevels(levels: Level[]): string {
   if (levels.length === 1) return levels[0];
   if (levels.length === 2) return `${levels[0]} ou ${levels[1]}`;
   return `${levels.slice(0, -1).join(", ")} ou ${levels[levels.length - 1]}`;
 }
 
-// Classification of the currently signed-in (mock) user, derived from XP
 export const CURRENT_USER_LEVEL: Level = getLevelFromXP(OWN_PROFILE.xp);
 
 export function canApplyToJob(
@@ -74,7 +72,6 @@ export function canApplyToJob(
   return job.allowedLevels.includes(userLevel);
 }
 
-// Team seniority levels (Nova, Junior, Pleno, Senior)
 export type TeamLevel = "Nova" | "Junior" | "Pleno" | "Senior";
 
 export const TEAM_LEVEL_ORDER: TeamLevel[] = ["Nova", "Junior", "Pleno", "Senior"];
