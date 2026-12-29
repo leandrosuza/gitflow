@@ -15,6 +15,7 @@ import { InfiniteScrollSentinel } from "@/components/ui/infinite-scroll-sentinel
 import { ProjectPublishModal } from "@/components/projects/project-publish-modal";
 import { cn } from "@/lib/utils";
 import {
+  DEFAULT_PREVIEW_PATHS,
   INITIAL_GITHUB_REPOS,
   INITIAL_PUBLISHED,
   PUBLISH_DURATION_MS,
@@ -42,6 +43,8 @@ const EMPTY_FORM: ProjectModalForm = {
   license: "MIT",
   tags: "",
   releaseNotes: "",
+  previewFiles: DEFAULT_PREVIEW_PATHS,
+  hiddenLines: {},
 };
 
 const MAX_BATCHES = 4;
@@ -192,6 +195,8 @@ export default function ProjectsPage() {
       license: repo.license,
       tags: `${repo.language.toLowerCase()}, open-source`,
       releaseNotes: `Initial release of ${repo.name} synced from GitHub.`,
+      previewFiles: repo.files ?? DEFAULT_PREVIEW_PATHS,
+      hiddenLines: {},
     });
     clearPublishTimers();
     setPublishPhase("idle");
@@ -229,6 +234,8 @@ export default function ProjectsPage() {
       license: "MIT",
       tags: `${project.language.toLowerCase()}, gitflow`,
       releaseNotes: "",
+      previewFiles: project.previewFiles ?? DEFAULT_PREVIEW_PATHS,
+      hiddenLines: project.hiddenLines ?? {},
     });
     clearPublishTimers();
     setPublishPhase("idle");
@@ -303,6 +310,8 @@ export default function ProjectsPage() {
                   deploymentUrl: cleanDeploymentUrl || p.deploymentUrl,
                   previewUrl: cleanPreviewUrl,
                   coverImage: cleanCoverImage,
+                  previewFiles: modalForm.previewFiles,
+                  hiddenLines: modalForm.hiddenLines,
                 }
               : p
           )
@@ -333,6 +342,8 @@ export default function ProjectsPage() {
               cleanDeploymentUrl || `gitflow.dev/${repo.owner}/${cleanName}`,
             previewUrl: cleanPreviewUrl,
             coverImage: cleanCoverImage,
+            previewFiles: modalForm.previewFiles,
+            hiddenLines: modalForm.hiddenLines,
           },
           ...prev,
         ]);

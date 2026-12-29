@@ -83,9 +83,9 @@ export function NotificationMenu() {
             : "Notifications"
         }
         className={cn(
-          "relative flex h-9 w-9 items-center justify-center rounded-none text-fg-muted transition-colors duration-150 cursor-pointer",
-          "hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-          open && "bg-panel-hover text-fg"
+          "relative flex h-9 w-9 items-center justify-center rounded-none border border-border-muted bg-bg/70 text-fg-muted transition-colors duration-150 cursor-pointer",
+          "hover:border-border hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+          open && "border-border bg-panel-hover text-fg"
         )}
       >
         <svg

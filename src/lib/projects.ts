@@ -22,6 +22,8 @@ export interface PublishedProject {
   type?: ProjectType;
   visibility?: ProjectVisibility;
   price?: number;
+  previewFiles?: string[];
+  hiddenLines?: Record<string, number[]>;
 }
 
 export interface GitHubRepo {
@@ -61,7 +63,16 @@ export interface ProjectModalForm {
   license: string;
   tags: string;
   releaseNotes: string;
+  previewFiles: string[];
+  hiddenLines: Record<string, number[]>;
 }
+
+export const DEFAULT_PREVIEW_PATHS = [
+  "README.md",
+  "package.json",
+  "src/index.ts",
+  "src/components/App.tsx",
+];
 
 export const WIZARD_STEPS = [
   { id: "general", label: "General information" },

@@ -532,6 +532,14 @@ export function ProjectPublishModal({
                     projectName={activeName}
                     language={modalForm.language}
                     branch={modalForm.branch}
+                    visiblePaths={modalForm.previewFiles}
+                    hiddenLines={modalForm.hiddenLines}
+                    onVisiblePathsChange={(paths) =>
+                      setModalForm((prev) => ({ ...prev, previewFiles: paths }))
+                    }
+                    onHiddenLinesChange={(hiddenLines) =>
+                      setModalForm((prev) => ({ ...prev, hiddenLines }))
+                    }
                   />
                 </div>
 
@@ -762,6 +770,59 @@ export function ProjectPublishModal({
                           </span>
                         )}
                       </div>
+                    </div>
+
+                    <div className="p-6 sm:px-8 space-y-3">
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                          Preview visibility
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onGoToStep(2)}
+                          className="text-xs font-medium text-accent hover:underline cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                      {(() => {
+                        const visibleSet = new Set(modalForm.previewFiles);
+                        const restrictedEntries = Object.entries(
+                          modalForm.hiddenLines
+                        ).filter(
+                          ([path, lines]) =>
+                            visibleSet.has(path) && lines.length > 0
+                        );
+                        const totalHiddenLines = restrictedEntries.reduce(
+                          (sum, [, lines]) => sum + lines.length,
+                          0
+                        );
+
+                        return (
+                          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                            <div>
+                              <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
+                                Available files
+                              </dt>
+                              <dd className="mt-0.5 font-mono text-xs text-fg tabular-nums">
+                                {modalForm.previewFiles.length} file
+                                {modalForm.previewFiles.length === 1 ? "" : "s"}{" "}
+                                selected
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-[11px] uppercase tracking-wider text-fg-subtle">
+                                Line restrictions
+                              </dt>
+                              <dd className="mt-0.5 font-mono text-xs text-fg tabular-nums">
+                                {totalHiddenLines > 0
+                                  ? `${totalHiddenLines} hidden line${totalHiddenLines === 1 ? "" : "s"} across ${restrictedEntries.length} file${restrictedEntries.length === 1 ? "" : "s"}`
+                                  : "All lines available"}
+                              </dd>
+                            </div>
+                          </dl>
+                        );
+                      })()}
                     </div>
 
                     <div className="p-6 sm:px-8 space-y-3">

@@ -178,7 +178,7 @@ export default function JobDetailPage({
               ))}
               <span className="inline-flex items-center gap-1.5">
                 <Octicon name="eye" className="h-3.5 w-3.5" />
-                {job.views.toLocaleString()} views
+                {job.views.toLocaleString("en-US")} views
               </span>
             </div>
           </div>

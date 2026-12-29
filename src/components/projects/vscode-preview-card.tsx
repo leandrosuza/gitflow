@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Octicon } from "@/components/ui/octicon";
+import { DEFAULT_PREVIEW_PATHS } from "@/lib/projects";
 import { cn } from "@/lib/utils";
 
 interface TreeNode {
@@ -12,13 +13,6 @@ interface TreeNode {
   language?: string;
   children?: TreeNode[];
 }
-
-const DEFAULT_VISIBLE_PATHS = [
-  "README.md",
-  "package.json",
-  "src/index.ts",
-  "src/components/App.tsx",
-];
 
 function buildMockTree(projectName: string): TreeNode[] {
   return [
@@ -372,12 +366,20 @@ export interface VSCodePreviewCardProps {
   projectName: string;
   language: string;
   branch: string;
+  visiblePaths?: string[];
+  hiddenLines?: Record<string, number[]>;
+  onVisiblePathsChange?: (paths: string[]) => void;
+  onHiddenLinesChange?: (hiddenLines: Record<string, number[]>) => void;
 }
 
 export function VSCodePreviewCard({
   projectName,
   language,
   branch,
+  visiblePaths: controlledVisiblePaths,
+  hiddenLines: controlledHiddenLines,
+  onVisiblePathsChange,
+  onHiddenLinesChange,
 }: VSCodePreviewCardProps) {
   const tree = useMemo(() => buildMockTree(projectName), [projectName]);
   const allFiles = useMemo(() => collectFileNodes(tree), [tree]);
@@ -386,10 +388,42 @@ export function VSCodePreviewCard({
   const [expanded, setExpanded] = useState<Set<string>>(
     () => new Set(["root", "src", "src-components", "src-lib", "tests"])
   );
-  const [visiblePaths, setVisiblePaths] = useState<Set<string>>(
-    () => new Set(DEFAULT_VISIBLE_PATHS)
+  const [internalVisiblePaths, setInternalVisiblePaths] = useState<string[]>(
+    () => DEFAULT_PREVIEW_PATHS
   );
+  const [internalHiddenLines, setInternalHiddenLines] = useState<
+    Record<string, number[]>
+  >({});
   const [activePath, setActivePath] = useState<string>("src/index.ts");
+  const lastLineActionRef = useRef<{ path: string; line: number } | null>(null);
+
+  const visiblePaths = useMemo(
+    () => new Set(controlledVisiblePaths ?? internalVisiblePaths),
+    [controlledVisiblePaths, internalVisiblePaths]
+  );
+
+  const hiddenLinesMap = controlledHiddenLines ?? internalHiddenLines;
+
+  const updateVisiblePaths = (updater: (prev: Set<string>) => Set<string>) => {
+    const next = updater(visiblePaths);
+    const serialized = Array.from(next);
+    if (onVisiblePathsChange) {
+      onVisiblePathsChange(serialized);
+    } else {
+      setInternalVisiblePaths(serialized);
+    }
+  };
+
+  const updateHiddenLines = (
+    updater: (prev: Record<string, number[]>) => Record<string, number[]>
+  ) => {
+    const next = updater(hiddenLinesMap);
+    if (onHiddenLinesChange) {
+      onHiddenLinesChange(next);
+    } else {
+      setInternalHiddenLines(next);
+    }
+  };
 
   const activeFile = useMemo(
     () => allFiles.find((f) => f.path === activePath) ?? allFiles[0],
@@ -408,6 +442,24 @@ export function VSCodePreviewCard({
   );
 
   const codeLines = useMemo(() => fileContent.split("\n"), [fileContent]);
+  const activeFilePath = activeFile?.path ?? "src/index.ts";
+
+  const activeHiddenSet = useMemo(
+    () => new Set(hiddenLinesMap[activeFilePath] ?? []),
+    [hiddenLinesMap, activeFilePath]
+  );
+
+  const hiddenLineCount = activeHiddenSet.size;
+  const availableLineCount = Math.max(0, codeLines.length - hiddenLineCount);
+
+  const totalHiddenLinesAcrossVisibleFiles = useMemo(
+    () =>
+      Array.from(visiblePaths).reduce(
+        (sum, path) => sum + (hiddenLinesMap[path]?.length ?? 0),
+        0
+      ),
+    [hiddenLinesMap, visiblePaths]
+  );
 
   const toggleExpand = (id: string) => {
     setExpanded((prev) => {
@@ -419,7 +471,7 @@ export function VSCodePreviewCard({
   };
 
   const toggleFileVisibility = (path: string) => {
-    setVisiblePaths((prev) => {
+    updateVisiblePaths((prev) => {
       const next = new Set(prev);
       if (next.has(path)) next.delete(path);
       else next.add(path);
@@ -429,7 +481,7 @@ export function VSCodePreviewCard({
 
   const toggleFolderVisibility = (node: TreeNode) => {
     const paths = collectFilePaths(node);
-    setVisiblePaths((prev) => {
+    updateVisiblePaths((prev) => {
       const next = new Set(prev);
       const allChecked = paths.every((p) => next.has(p));
       if (allChecked) {
@@ -442,11 +494,73 @@ export function VSCodePreviewCard({
   };
 
   const selectAllVisible = () => {
-    setVisiblePaths(new Set(allPaths));
+    updateVisiblePaths(() => new Set(allPaths));
   };
 
   const clearAllVisible = () => {
-    setVisiblePaths(new Set());
+    updateVisiblePaths(() => new Set());
+  };
+
+  const toggleLineAvailability = (lineNumber: number, shiftKey: boolean) => {
+    const currentlyHidden = activeHiddenSet.has(lineNumber);
+    const shouldHide = !currentlyHidden;
+
+    updateHiddenLines((prev) => {
+      const nextSet = new Set(prev[activeFilePath] ?? []);
+      const last = lastLineActionRef.current;
+
+      if (shiftKey && last && last.path === activeFilePath) {
+        const start = Math.min(last.line, lineNumber);
+        const end = Math.max(last.line, lineNumber);
+        for (let ln = start; ln <= end; ln += 1) {
+          if (shouldHide) nextSet.add(ln);
+          else nextSet.delete(ln);
+        }
+      } else if (shouldHide) {
+        nextSet.add(lineNumber);
+      } else {
+        nextSet.delete(lineNumber);
+      }
+
+      const nextMap = { ...prev };
+      if (nextSet.size === 0) {
+        delete nextMap[activeFilePath];
+      } else {
+        nextMap[activeFilePath] = Array.from(nextSet).sort((a, b) => a - b);
+      }
+      return nextMap;
+    });
+
+    lastLineActionRef.current = { path: activeFilePath, line: lineNumber };
+  };
+
+  const setAllLinesAvailable = () => {
+    updateHiddenLines((prev) => {
+      if (!(activeFilePath in prev)) return prev;
+      const next = { ...prev };
+      delete next[activeFilePath];
+      return next;
+    });
+  };
+
+  const hideAllLines = () => {
+    updateHiddenLines((prev) => ({
+      ...prev,
+      [activeFilePath]: codeLines.map((_, idx) => idx + 1),
+    }));
+  };
+
+  const invertLinesAvailability = () => {
+    updateHiddenLines((prev) => {
+      const current = new Set(prev[activeFilePath] ?? []);
+      const inverted = codeLines
+        .map((_, idx) => idx + 1)
+        .filter((ln) => !current.has(ln));
+      const next = { ...prev };
+      if (inverted.length === 0) delete next[activeFilePath];
+      else next[activeFilePath] = inverted;
+      return next;
+    });
   };
 
   const renderTree = (nodes: TreeNode[], depth = 0) =>
@@ -465,7 +579,7 @@ export function VSCodePreviewCard({
         return (
           <div key={node.id}>
             <div
-              className="group flex h-7 items-center gap-1.5 pr-2 text-xs text-fg-muted hover:bg-panel-hover hover:text-fg"
+              className="group flex h-7 items-center gap-1.5 pr-2.5 text-xs text-fg-muted transition-colors hover:bg-panel-hover/70 hover:text-fg"
               style={{ paddingLeft: `${depth * 12 + 8}px` }}
             >
               <button
@@ -499,7 +613,7 @@ export function VSCodePreviewCard({
               >
                 <span className="truncate font-medium text-fg">{node.name}</span>
               </button>
-              <span className="shrink-0 font-mono text-[10px] text-fg-subtle">
+              <span className="shrink-0 font-mono text-[10px] tabular-nums text-fg-subtle">
                 {checkedCount}/{childPaths.length}
               </span>
             </div>
@@ -511,15 +625,23 @@ export function VSCodePreviewCard({
       const isActive = activeFile?.path === node.path;
       const isVisible = visiblePaths.has(node.path);
       const ext = node.name.split(".").pop()?.toLowerCase() ?? "";
+      const fileHiddenCount = hiddenLinesMap[node.path]?.length ?? 0;
+      const fileTotalLines = getMockFileContent(
+        node.path,
+        projectName,
+        language,
+        branch
+      ).split("\n").length;
+      const fileAvailableLines = Math.max(0, fileTotalLines - fileHiddenCount);
 
       return (
         <div
           key={node.id}
           className={cn(
-            "group flex h-7 items-center gap-1.5 pr-2 text-xs transition-colors",
+            "group flex h-7 items-center gap-1.5 pr-2.5 text-xs transition-colors",
             isActive
               ? "bg-accent-subtle text-fg"
-              : "text-fg-muted hover:bg-panel-hover hover:text-fg"
+              : "text-fg-muted hover:bg-panel-hover/70 hover:text-fg"
           )}
           style={{ paddingLeft: `${depth * 12 + 28}px` }}
         >
@@ -554,10 +676,32 @@ export function VSCodePreviewCard({
             <span className="truncate">{node.name}</span>
           </button>
           {isVisible && (
-            <Octicon
-              name="eye"
-              className="h-3 w-3 shrink-0 text-success-fg"
-            />
+            <span className="flex shrink-0 items-center gap-1">
+              {fileHiddenCount > 0 && (
+                <span
+                  title={`${fileAvailableLines}/${fileTotalLines} lines available`}
+                  className={cn(
+                    "font-mono text-[10px] tabular-nums",
+                    fileAvailableLines === 0
+                      ? "text-danger-fg"
+                      : "text-attention"
+                  )}
+                >
+                  {fileAvailableLines}/{fileTotalLines}
+                </span>
+              )}
+              <Octicon
+                name="eye"
+                className={cn(
+                  "h-3 w-3 shrink-0",
+                  fileAvailableLines === 0
+                    ? "text-danger-fg"
+                    : fileHiddenCount > 0
+                    ? "text-attention"
+                    : "text-success-fg"
+                )}
+              />
+            </span>
           )}
         </div>
       );
@@ -571,16 +715,25 @@ export function VSCodePreviewCard({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-muted px-5 py-3.5">
         <div>
           <h3 className="text-sm font-semibold text-fg">
-            Preview files (VS Code mockup)
+            Preview files &amp; line visibility
           </h3>
           <p className="mt-0.5 text-xs text-fg-muted">
-            Navigate the mock project tree and check which files stay visible for preview.
+            Select which files and individual code lines stay available in the public preview.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="font-mono text-fg-muted tabular-nums">
-            {visiblePaths.size}/{allPaths.length} visible
+            {visiblePaths.size}/{allPaths.length} files
           </span>
+          {totalHiddenLinesAcrossVisibleFiles > 0 && (
+            <>
+              <span className="text-border">·</span>
+              <span className="font-mono text-attention tabular-nums">
+                {totalHiddenLinesAcrossVisibleFiles} hidden line
+                {totalHiddenLinesAcrossVisibleFiles === 1 ? "" : "s"}
+              </span>
+            </>
+          )}
           <span className="text-border">|</span>
           <button
             type="button"
@@ -599,7 +752,7 @@ export function VSCodePreviewCard({
         </div>
       </div>
 
-      {/* VS Code Window Mockup (600px height, full container width ~768px) */}
+      {/* VS Code Window Mockup (600px height) */}
       <div className="flex h-[600px] w-full flex-col bg-[#0d1117]">
         {/* Window Title Bar */}
         <div className="flex h-9 shrink-0 items-center justify-between border-b border-border-muted bg-panel px-3 text-[11px] text-fg-muted">
@@ -614,20 +767,23 @@ export function VSCodePreviewCard({
             </span>
           </div>
           <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-fg-subtle">
-            Mockup
+            Preview editor
           </span>
         </div>
 
         {/* Main Workspace Split */}
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
           {/* Left Explorer Sidebar */}
-          <aside className="flex w-60 shrink-0 flex-col border-r border-border-muted bg-[#010409] sm:w-64">
-            <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-muted px-3">
-              <span className="text-[10px] font-semibold uppercase tracking-widest text-fg-muted">
-                Explorer
-              </span>
-              <span className="text-[10px] text-fg-subtle">
-                Preview access
+          <aside className="flex max-h-48 w-full shrink-0 flex-col border-b border-border-muted bg-[#010409] sm:max-h-none sm:w-64 sm:border-b-0 sm:border-r">
+            <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border-muted bg-panel/40 px-3">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+                <span className="truncate text-[10px] font-semibold uppercase tracking-widest text-fg-muted">
+                  Explorer
+                </span>
+              </div>
+              <span className="shrink-0 font-mono text-[10px] tabular-nums text-fg-subtle">
+                {visiblePaths.size}/{allPaths.length}
               </span>
             </div>
             <div className="primer-scrollbar flex-1 overflow-y-auto py-1.5">
@@ -638,39 +794,164 @@ export function VSCodePreviewCard({
           {/* Right Editor Pane */}
           <div className="flex min-w-0 flex-1 flex-col bg-[#0d1117]">
             {/* Tab Bar */}
-            <div className="flex h-9 shrink-0 items-center justify-between border-b border-border-muted bg-panel">
-              <div className="flex h-full items-center border-r border-border-muted border-t-2 border-t-accent bg-[#0d1117] px-3 text-xs font-mono text-fg">
-                {activeFile?.name}
+            <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border-muted bg-panel">
+              <div className="flex h-full min-w-0 items-center border-r border-border-muted border-t-2 border-t-accent bg-[#0d1117] px-3 text-xs font-mono text-fg">
+                <span className="truncate">{activeFile?.name}</span>
               </div>
-              {activeFile && (
-                <button
-                  type="button"
-                  onClick={() => toggleFileVisibility(activeFile.path)}
-                  className={cn(
-                    "mr-3 inline-flex items-center gap-1.5 border px-2 py-1 text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer",
-                    activeIsVisible
-                      ? "border-success-border bg-success-muted text-success-fg"
-                      : "border-border bg-transparent text-fg-muted hover:text-fg"
-                  )}
-                >
-                  <Octicon name="eye" className="h-3 w-3" />
-                  {activeIsVisible ? "Visible" : "Hidden"}
-                </button>
-              )}
+
+              <div className="flex shrink-0 items-center gap-2 pr-3">
+                <span className="hidden md:inline font-mono text-[10px] tabular-nums text-fg-muted">
+                  {availableLineCount}/{codeLines.length} lines
+                </span>
+                {activeFile && (
+                  <button
+                    type="button"
+                    onClick={() => toggleFileVisibility(activeFile.path)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 border px-2 py-1 text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap",
+                      activeIsVisible
+                        ? "border-success-border bg-success-muted text-success-fg"
+                        : "border-border bg-transparent text-fg-muted hover:text-fg"
+                    )}
+                  >
+                    <Octicon name="eye" className="h-3 w-3" />
+                    {activeIsVisible ? "Visible" : "Hidden"}
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Code Viewport */}
-            <div className="primer-scrollbar flex-1 overflow-auto p-4 font-mono text-xs leading-6">
-              {codeLines.map((line, index) => (
-                <div key={index} className="flex min-w-max">
-                  <span className="mr-4 w-7 shrink-0 select-none text-right text-fg-subtle tabular-nums">
-                    {index + 1}
+            <div className="primer-scrollbar flex flex-1 flex-col overflow-auto">
+              {/* Line Selection Control Strip */}
+              <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border-muted bg-[#0d1117]/95 px-3 py-2 backdrop-blur-sm text-[11px]">
+                <div className="flex flex-wrap items-center gap-2 text-fg-muted">
+                  <span className="font-mono tabular-nums text-fg">
+                    {availableLineCount}/{codeLines.length} available
                   </span>
-                  <span className={cn("whitespace-pre", getLineColorClass(line))}>
-                    {line || " "}
+                  {hiddenLineCount > 0 && (
+                    <>
+                      <span aria-hidden="true" className="text-border">·</span>
+                      <span className="font-mono tabular-nums text-danger-fg">
+                        {hiddenLineCount} hidden
+                      </span>
+                    </>
+                  )}
+                  <span aria-hidden="true" className="hidden lg:inline text-border">·</span>
+                  <span className="hidden lg:inline text-fg-subtle">
+                    Click or Shift+click lines to toggle
                   </span>
                 </div>
-              ))}
+
+                <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                  <button
+                    type="button"
+                    onClick={setAllLinesAvailable}
+                    disabled={hiddenLineCount === 0}
+                    className="border border-border-muted bg-panel px-2 py-0.5 text-fg-muted transition-colors hover:border-border-emphasis hover:text-fg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+                  >
+                    All lines
+                  </button>
+                  <button
+                    type="button"
+                    onClick={hideAllLines}
+                    disabled={availableLineCount === 0}
+                    className="border border-border-muted bg-panel px-2 py-0.5 text-fg-muted transition-colors hover:border-border-emphasis hover:text-fg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+                  >
+                    Hide all
+                  </button>
+                  <button
+                    type="button"
+                    onClick={invertLinesAvailability}
+                    className="border border-border-muted bg-panel px-2 py-0.5 text-fg-muted transition-colors hover:border-border-emphasis hover:text-fg cursor-pointer whitespace-nowrap"
+                  >
+                    Invert
+                  </button>
+                </div>
+              </div>
+
+              {!activeIsVisible && activeFile && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-attention/30 bg-attention-muted/40 px-3 py-2 text-[11px] text-attention">
+                  <span>
+                    This file is currently hidden from preview. Enable it to expose selected lines.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => toggleFileVisibility(activeFile.path)}
+                    className="border border-attention/40 bg-panel px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-fg hover:border-attention cursor-pointer whitespace-nowrap"
+                  >
+                    Enable file
+                  </button>
+                </div>
+              )}
+
+              {/* Selectable Code Lines */}
+              <div className="py-2 font-mono text-xs leading-6">
+                {codeLines.map((line, index) => {
+                  const lineNumber = index + 1;
+                  const isHidden = activeHiddenSet.has(lineNumber);
+
+                  return (
+                    <button
+                      key={lineNumber}
+                      type="button"
+                      onClick={(e) => toggleLineAvailability(lineNumber, e.shiftKey)}
+                      aria-pressed={!isHidden}
+                      title={
+                        isHidden
+                          ? `Line ${lineNumber}: Hidden on publish (click to make available)`
+                          : `Line ${lineNumber}: Available on publish (click to hide)`
+                      }
+                      className={cn(
+                        "group flex w-full min-w-max items-center px-3 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-accent-subtle/60",
+                        isHidden
+                          ? "bg-danger-muted/30 hover:bg-danger-muted/45"
+                          : "hover:bg-panel-hover/60"
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "mr-2.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center border text-[9px] transition-colors",
+                          isHidden
+                            ? "border-danger-fg/50 bg-transparent text-danger-fg"
+                            : "border-accent-emphasis bg-accent-emphasis text-white"
+                        )}
+                      >
+                        {isHidden ? "−" : "✓"}
+                      </span>
+                      <span
+                        className={cn(
+                          "mr-4 w-6 shrink-0 select-none text-right tabular-nums",
+                          isHidden ? "text-danger-fg/80" : "text-fg-subtle"
+                        )}
+                      >
+                        {lineNumber}
+                      </span>
+                      <span
+                        className={cn(
+                          "flex-1 whitespace-pre pr-4 transition-opacity",
+                          isHidden
+                            ? "text-fg-subtle opacity-45 line-through decoration-danger-fg/40"
+                            : getLineColorClass(line)
+                        )}
+                      >
+                        {line || " "}
+                      </span>
+                      <span
+                        className={cn(
+                          "ml-auto shrink-0 font-mono text-[9px] uppercase tracking-wider transition-opacity",
+                          isHidden
+                            ? "text-danger-fg opacity-90"
+                            : "text-fg-subtle opacity-0 group-hover:opacity-75"
+                        )}
+                      >
+                        {isHidden ? "Hidden" : "Visible"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
@@ -685,9 +966,11 @@ export function VSCodePreviewCard({
             <span>{activeFile?.language ?? language ?? "Plain Text"}</span>
           </div>
           <div className="flex items-center gap-3 tabular-nums">
-            <span>{codeLines.length} lines</span>
+            <span className={hiddenLineCount > 0 ? "text-attention" : "text-fg-muted"}>
+              {availableLineCount}/{codeLines.length} lines available
+            </span>
             <span className="text-success-fg">
-              {visiblePaths.size}/{allPaths.length} previewable
+              {visiblePaths.size}/{allPaths.length} files
             </span>
           </div>
         </div>

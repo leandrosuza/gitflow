@@ -45,46 +45,53 @@ export function UserMenu() {
   }, [open]);
 
   return (
-    <div ref={ref} className="relative flex items-center gap-1">
-      {/* Avatar Link */}
-      <Link
-        href="/profile"
+    <div ref={ref} className="relative flex items-center">
+      <div
         className={cn(
-          "flex items-center gap-2.5 rounded-none px-2 py-1.5 transition-colors duration-150",
-          "hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          "flex h-9 items-center rounded-none border border-border-muted bg-bg/70 transition-colors duration-150 hover:border-border",
+          open && "border-border"
         )}
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-none bg-accent-emphasis text-xs font-bold text-white">
-          {username.slice(0, 2).toUpperCase()}
-        </span>
-        <span className="hidden text-sm font-medium text-fg sm:inline">
-          {username}
-        </span>
-      </Link>
-
-      {/* Dropdown trigger */}
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className={cn(
-          "flex items-center justify-center rounded-none p-1.5 transition-colors duration-150 cursor-pointer",
-          "hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-          open && "bg-panel-hover"
-        )}
-      >
-        <svg
-          viewBox="0 0 16 16"
-          className={cn(
-            "h-3.5 w-3.5 fill-fg-muted transition-transform duration-150",
-            open && "rotate-180"
-          )}
-          aria-hidden
+        {/* Avatar Link */}
+        <Link
+          href="/profile"
+          className="flex h-full items-center gap-2 pl-1.5 pr-2.5 text-sm font-medium text-fg transition-colors duration-150 hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent whitespace-nowrap"
         >
-          <path d="M12.78 5.22a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L3.22 6.28a.75.75 0 0 1 1.06-1.06L8 8.94l3.72-3.72a.75.75 0 0 1 1.06 0Z" />
-        </svg>
-      </button>
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-none bg-accent-emphasis text-[11px] font-bold text-white">
+            {username.slice(0, 2).toUpperCase()}
+          </span>
+          <span className="hidden max-w-[120px] truncate text-xs font-medium text-fg sm:inline">
+            {username}
+          </span>
+        </Link>
+
+        <span aria-hidden="true" className="h-4 w-px bg-border-muted" />
+
+        {/* Dropdown trigger */}
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label="Open user menu"
+          className={cn(
+            "flex h-full w-8 items-center justify-center rounded-none transition-colors duration-150 cursor-pointer",
+            "hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
+            open && "bg-panel-hover"
+          )}
+        >
+          <svg
+            viewBox="0 0 16 16"
+            className={cn(
+              "h-3.5 w-3.5 fill-fg-muted transition-transform duration-150",
+              open && "rotate-180"
+            )}
+            aria-hidden
+          >
+            <path d="M12.78 5.22a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L3.22 6.28a.75.75 0 0 1 1.06-1.06L8 8.94l3.72-3.72a.75.75 0 0 1 1.06 0Z" />
+          </svg>
+        </button>
+      </div>
 
       {/* Square, borderless dropdown list */}
       {open && (
