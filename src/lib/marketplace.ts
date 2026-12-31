@@ -440,3 +440,308 @@ export function formatMarketplacePrice(
   if (billingUnit === "per sprint") return `${formatted}/sprint`;
   return formatted;
 }
+
+export interface MarketplaceComment {
+  id: string;
+  author: string;
+  authorUsername: string;
+  authorAvatar: string;
+  timestamp: string;
+  content: string;
+  likes: number;
+}
+
+export interface MarketplaceBreakdownItem {
+  code: string;
+  title: string;
+  meta: string;
+  summary: string;
+}
+
+export interface MarketplaceDetailContent {
+  breakdownTitle: string;
+  breakdownItems: MarketplaceBreakdownItem[];
+  markdown: string;
+  specs: { label: string; value: string }[];
+  toc: { id: string; label: string }[];
+  initialComments: MarketplaceComment[];
+}
+
+export function getListingDetailContent(
+  listing: MarketplaceListing
+): MarketplaceDetailContent {
+  const slug = listing.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const tagList = listing.tags.join(", ");
+
+  if (listing.category === "course") {
+    return {
+      breakdownTitle: "Course Curriculum",
+      breakdownItems: [
+        {
+          code: "MOD 01",
+          title: "Core Architecture & Mental Models",
+          meta: "4 lessons · 1h 45m",
+          summary: `Foundational design patterns, environment setup, and real-world trade-offs behind ${listing.tags[0] ?? "modern engineering"}.`,
+        },
+        {
+          code: "MOD 02",
+          title: "Production Implementation Walkthrough",
+          meta: "6 lessons · 3h 10m",
+          summary: `Hands-on build using ${tagList} with full type safety, testing conventions, and modular code structure.`,
+        },
+        {
+          code: "MOD 03",
+          title: "Performance, Telemetry & Reliability",
+          meta: "5 lessons · 2h 30m",
+          summary:
+            "Profiling bottlenecks, error handling under load, observability dashboards, and resilience patterns.",
+        },
+        {
+          code: "MOD 04",
+          title: "Deployment & Capstone Review",
+          meta: "3 lessons · 1h 20m",
+          summary:
+            "Shipping to production, automated CI verification, and architecture review of the final capstone repository.",
+        },
+      ],
+      markdown: `# Course Overview
+
+**${listing.title}** is a practitioner-focused engineering curriculum designed by **${listing.author.name}** (${listing.author.role}). Every module combines concise architectural breakdowns with production-grade code repositories you can run locally.
+
+## What You Will Build
+
+- End-to-end reference implementation powered by **${tagList}**
+- Automated verification suite and reproducible local development environment
+- Production observability and debugging workflows used by senior teams
+
+## Prerequisites & Setup
+
+\`\`\`bash
+git clone https://gitflow.dev/${listing.author.username}/${slug}.git
+cd ${slug}
+npm install && npm run dev
+\`\`\`
+
+## Learning Outcomes
+
+- Reason clearly about trade-offs in **${listing.tags[0] ?? "system design"}**
+- Apply battle-tested patterns directly in your team repositories
+- Walk away with reusable starter templates and benchmark scripts`,
+      specs: [
+        { label: "Format", value: listing.highlight },
+        { label: "Access", value: "Lifetime + Updates" },
+        { label: "Level", value: "Intermediate – Senior" },
+        { label: "Certificate", value: "Included" },
+      ],
+      toc: [
+        { id: "breakdown", label: "Course Curriculum" },
+        { id: "deliverables", label: "What's Included" },
+        { id: "course-overview", label: "Course Overview" },
+        { id: "what-you-will-build", label: "What You Will Build" },
+        { id: "prerequisites-setup", label: "Prerequisites & Setup" },
+        { id: "comments", label: "Reviews & Discussion" },
+      ],
+      initialComments: [
+        {
+          id: `${listing.id}-c1`,
+          author: "Sarah Chen",
+          authorUsername: "sarahchen",
+          authorAvatar:
+            "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop",
+          timestamp: "1 day ago",
+          content:
+            "The starter repository and profiling exercises saved our team days of guesswork. Easily one of the clearest technical courses on GitFlow.",
+          likes: 14,
+        },
+        {
+          id: `${listing.id}-c2`,
+          author: "David Kim",
+          authorUsername: "davidkim",
+          authorAvatar:
+            "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop",
+          timestamp: "3 days ago",
+          content:
+            "Concise modules with zero fluff. Loved how every concept maps straight to real production code.",
+          likes: 9,
+        },
+      ],
+    };
+  }
+
+  if (listing.category === "project") {
+    return {
+      breakdownTitle: "Repository Architecture",
+      breakdownItems: [
+        {
+          code: "CORE",
+          title: "Application Shell & Typed Domain Layer",
+          meta: listing.tags[0] ?? "TypeScript",
+          summary:
+            "Clean separation between domain logic, validation schemas, and UI/API boundaries with strict TypeScript coverage.",
+        },
+        {
+          code: "API",
+          title: "Production Services & Integrations",
+          meta: listing.tags[1] ?? "REST / RPC",
+          summary:
+            "Pre-wired authentication, rate-limiting, webhook verification, and structured error handling ready for deployment.",
+        },
+        {
+          code: "TESTS",
+          title: "CI Workflows & Automated Checks",
+          meta: "Unit + E2E",
+          summary:
+            "GitHub Actions pipeline, lint gates, and reproducible seed fixtures included out of the box.",
+        },
+      ],
+      markdown: `# About This Project
+
+**${listing.title}** is a modular codebase maintained by **${listing.author.name}** (${listing.author.role}) so engineering teams can skip boilerplate and ship faster with confidence.
+
+## Architecture & Stack
+
+Built around **${tagList}**, the repository organizes each domain module cleanly with strict typing, environment templates, and zero hidden lock-in.
+
+## Quick Start
+
+\`\`\`bash
+git clone https://gitflow.dev/${listing.author.username}/${slug}.git
+cd ${slug}
+cp .env.example .env
+npm install
+npm run dev
+\`\`\`
+
+## Key Technical Highlights
+
+- Clean modular folder boundaries ready for team collaboration
+- Preconfigured linting, type checking, and CI automation
+- Documented configuration variables and deployment checklist`,
+      specs: [
+        { label: "Stack & License", value: listing.highlight },
+        { label: "Source Access", value: "Full Git Repository" },
+        { label: "Updates", value: "Included" },
+        { label: "Support", value: "Creator Q&A" },
+      ],
+      toc: [
+        { id: "breakdown", label: "Repository Architecture" },
+        { id: "deliverables", label: "What's Included" },
+        { id: "about-this-project", label: "About This Project" },
+        { id: "architecture-stack", label: "Architecture & Stack" },
+        { id: "quick-start", label: "Quick Start" },
+        { id: "comments", label: "Reviews & Discussion" },
+      ],
+      initialComments: [
+        {
+          id: `${listing.id}-c1`,
+          author: "Elena Rodriguez",
+          authorUsername: "elenarod",
+          authorAvatar:
+            "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop",
+          timestamp: "18 hours ago",
+          content:
+            "Cloned and deployed to staging in under an hour. The folder structure and CI scripts are super clean.",
+          likes: 11,
+        },
+        {
+          id: `${listing.id}-c2`,
+          author: "Marcus Johnson",
+          authorUsername: "marcusj",
+          authorAvatar:
+            "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop",
+          timestamp: "4 days ago",
+          content:
+            "Great attention to edge cases and error states. Saved our team at least two sprints of setup work.",
+          likes: 7,
+        },
+      ],
+    };
+  }
+
+  return {
+    breakdownTitle: "Engagement Process",
+    breakdownItems: [
+      {
+        code: "PHASE 1",
+        title: "Discovery & Architecture Kickoff",
+        meta: "Day 1",
+        summary: `Async intake review of your repositories, telemetry, and goals across ${tagList}.`,
+      },
+      {
+        code: "PHASE 2",
+        title: "Hands-On Audit & Implementation",
+        meta: listing.highlight,
+        summary:
+          "Deep technical execution with concrete findings, pull requests, and prioritized remediation steps.",
+      },
+      {
+        code: "PHASE 3",
+        title: "Walkthrough & Handoff",
+        meta: "Final Delivery",
+        summary:
+          "Live engineering review session, written playbook, and follow-up verification after your team merges fixes.",
+      },
+    ],
+    markdown: `# Service Overview
+
+**${listing.title}** is delivered directly by **${listing.author.name}** (${listing.author.role}) for engineering teams needing focused senior execution without long recruiting cycles.
+
+## Scope & Methodology
+
+Every engagement is tailored around your production stack (**${tagList}**), focusing on measurable reliability, security, and developer velocity improvements.
+
+## Kickoff Checklist
+
+- Repository and environment read-only access or staging sandbox
+- Primary engineering point of contact for async updates
+- Clear target timeline and success metrics agreed on Day 1
+
+## Deliverables & SLA
+
+- Actionable written findings prioritized by impact and effort
+- Ready-to-merge configuration or code patches where applicable
+- Direct follow-up Q&A window after final handoff`,
+    specs: [
+      { label: "Turnaround", value: listing.highlight },
+      { label: "Engagement", value: listing.billingUnit },
+      { label: "Communication", value: "Async + Live Call" },
+      { label: "Availability", value: "Open This Week" },
+    ],
+    toc: [
+      { id: "breakdown", label: "Engagement Process" },
+      { id: "deliverables", label: "What's Included" },
+      { id: "service-overview", label: "Service Overview" },
+      { id: "scope-methodology", label: "Scope & Methodology" },
+      { id: "kickoff-checklist", label: "Kickoff Checklist" },
+      { id: "comments", label: "Reviews & Discussion" },
+    ],
+    initialComments: [
+      {
+        id: `${listing.id}-c1`,
+        author: "James Wilson",
+        authorUsername: "jameswilson",
+        authorAvatar:
+          "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop",
+        timestamp: "2 days ago",
+        content:
+          "Clear, thorough, and immediately actionable. Our team resolved three major bottlenecks in the same week.",
+          likes: 16,
+      },
+      {
+        id: `${listing.id}-c2`,
+        author: "Anna Williams",
+        authorUsername: "annawilliams",
+        authorAvatar:
+          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop",
+        timestamp: "6 days ago",
+        content:
+          "Communication was crisp from kickoff to handoff. Worth every dollar for the clarity alone.",
+        likes: 8,
+      },
+    ],
+  };
+}
+

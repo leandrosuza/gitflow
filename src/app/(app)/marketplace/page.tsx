@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { PageBanner } from "@/components/layout/page-banner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,15 +17,22 @@ import {
 } from "@/components/ui/filter-bar";
 import { toast } from "@/components/ui/toaster";
 import { MarketplaceCard } from "@/components/marketplace/marketplace-card";
-import { MarketplaceDetailModal } from "@/components/marketplace/marketplace-detail-modal";
 import { PublishListingModal } from "@/components/marketplace/publish-listing-modal";
 import {
   CATEGORY_META,
-  INITIAL_MARKETPLACE_LISTINGS,
   type MarketplaceCategory,
   type MarketplaceFormState,
   type MarketplaceListing,
 } from "@/lib/marketplace";
+import {
+  acquireMarketplaceListing,
+  publishMarketplaceListing,
+  removeMarketplaceListing,
+  toggleSavedMarketplaceListing,
+  useAcquiredMarketplaceIds,
+  useMarketplaceListings,
+  useSavedMarketplaceIds,
+} from "@/lib/marketplace-actions";
 import { OWN_PROFILE } from "@/lib/developers";
 
 type CategoryFilter = "all" | MarketplaceCategory;
@@ -77,26 +85,33 @@ function SectionDivider() {
   );
 }
 
-export default function MarketplacePage() {
-  const [listings, setListings] = useState<MarketplaceListing[]>(
-    INITIAL_MARKETPLACE_LISTINGS
-  );
-  const [savedIds, setSavedIds] = useState<string[]>([]);
-  const [acquiredIds, setAcquiredIds] = useState<string[]>([]);
+function MarketplaceContent() {
+  const searchParams = useSearchParams();
+  const paramCategory = searchParams.get("category");
+  const initialCategory: CategoryFilter =
+    paramCategory === "project" ||
+    paramCategory === "course" ||
+    paramCategory === "service"
+      ? paramCategory
+      : "all";
+
+  const listings = useMarketplaceListings();
+  const savedSet = useSavedMarketplaceIds();
+  const acquiredSet = useAcquiredMarketplaceIds();
+
   const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
+  const [categoryOverride, setCategoryOverride] =
+    useState<CategoryFilter | null>(null);
   const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
   const [viewFilter, setViewFilter] = useState<ViewFilter>("all");
 
-  const [selectedListing, setSelectedListing] =
-    useState<MarketplaceListing | null>(null);
+  const categoryFilter = categoryOverride ?? initialCategory;
+  const setCategoryFilter = (next: CategoryFilter) => setCategoryOverride(next);
+
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [form, setForm] = useState<MarketplaceFormState>(EMPTY_FORM);
 
   const contentTopRef = useRef<HTMLDivElement>(null);
-
-  const savedSet = useMemo(() => new Set(savedIds), [savedIds]);
-  const acquiredSet = useMemo(() => new Set(acquiredIds), [acquiredIds]);
 
   const baseFiltered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -146,7 +161,7 @@ export default function MarketplacePage() {
 
   const resetFilters = () => {
     setSearchQuery("");
-    setCategoryFilter("all");
+    setCategoryOverride("all");
     setPriceFilter("all");
     setViewFilter("all");
   };
@@ -163,19 +178,17 @@ export default function MarketplacePage() {
     e.preventDefault();
     e.stopPropagation();
 
-    const exists = savedSet.has(listing.id);
-    setSavedIds((prev) =>
-      exists ? prev.filter((id) => id !== listing.id) : [...prev, listing.id]
+    const nowSaved = toggleSavedMarketplaceListing(listing.id);
+    toast(
+      nowSaved ? `"${listing.title}" saved.` : "Removed from saved listings."
     );
-    toast(exists ? "Removed from saved listings." : `"${listing.title}" saved.`);
   };
 
   const handleAcquire = (listing: MarketplaceListing, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    if (acquiredSet.has(listing.id)) return;
-    setAcquiredIds((prev) => [...prev, listing.id]);
+    if (!acquireMarketplaceListing(listing.id)) return;
 
     const verb =
       listing.category === "course"
@@ -193,8 +206,7 @@ export default function MarketplacePage() {
     e.preventDefault();
     e.stopPropagation();
 
-    setListings((prev) => prev.filter((item) => item.id !== listing.id));
-    setSavedIds((prev) => prev.filter((id) => id !== listing.id));
+    removeMarketplaceListing(listing.id);
     toast(`Removed "${listing.title}" from Marketplace.`);
   };
 
@@ -257,7 +269,7 @@ export default function MarketplacePage() {
       isOwn: true,
     };
 
-    setListings((prev) => [newListing, ...prev]);
+    publishMarketplaceListing(newListing);
     setForm(EMPTY_FORM);
     setShowPublishModal(false);
     setCategoryFilter("all");
@@ -393,7 +405,6 @@ export default function MarketplacePage() {
                               listing={listing}
                               saved={savedSet.has(listing.id)}
                               acquired={acquiredSet.has(listing.id)}
-                              onOpenDetail={setSelectedListing}
                               onToggleSave={handleToggleSave}
                               onAcquire={handleAcquire}
                               onRemoveOwn={handleRemoveOwn}
@@ -465,7 +476,6 @@ export default function MarketplacePage() {
                       listing={listing}
                       saved={savedSet.has(listing.id)}
                       acquired={acquiredSet.has(listing.id)}
-                      onOpenDetail={setSelectedListing}
                       onToggleSave={handleToggleSave}
                       onAcquire={handleAcquire}
                       onRemoveOwn={handleRemoveOwn}
@@ -478,18 +488,6 @@ export default function MarketplacePage() {
         )}
       </div>
 
-      {selectedListing && (
-        <MarketplaceDetailModal
-          listing={selectedListing}
-          saved={savedSet.has(selectedListing.id)}
-          acquired={acquiredSet.has(selectedListing.id)}
-          onClose={() => setSelectedListing(null)}
-          onToggleSave={handleToggleSave}
-          onAcquire={handleAcquire}
-          onRemoveOwn={handleRemoveOwn}
-        />
-      )}
-
       {showPublishModal && (
         <PublishListingModal
           form={form}
@@ -499,5 +497,13 @@ export default function MarketplacePage() {
         />
       )}
     </div>
+  );
+}
+
+export default function MarketplacePage() {
+  return (
+    <Suspense fallback={null}>
+      <MarketplaceContent />
+    </Suspense>
   );
 }

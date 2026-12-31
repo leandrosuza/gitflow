@@ -11,7 +11,8 @@ interface PageBannerProps {
 }
 
 const dotPatternStyle = {
-  backgroundImage: "radial-gradient(var(--color-border-muted) 1px, transparent 1px)",
+  backgroundImage:
+    "radial-gradient(var(--color-border-muted) 1px, transparent 1px)",
   backgroundSize: "22px 22px",
   maskImage:
     "radial-gradient(ellipse 80% 100% at 50% 0%, black 30%, transparent 90%)",
@@ -29,6 +30,11 @@ const gridPatternStyle = {
     "radial-gradient(ellipse 85% 90% at 50% 45%, black 35%, transparent 100%)",
 };
 
+const ambientGlowStyle = {
+  background:
+    "radial-gradient(ellipse 45% 80% at 15% 15%, rgba(68, 147, 248, 0.16), transparent 70%), radial-gradient(ellipse 45% 75% at 55% 85%, rgba(171, 125, 248, 0.12), transparent 70%), radial-gradient(ellipse 40% 70% at 90% 20%, rgba(57, 197, 207, 0.12), transparent 70%)",
+};
+
 export function PageBanner({
   title,
   description,
@@ -41,26 +47,13 @@ export function PageBanner({
       className={cn(
         "relative overflow-hidden border-b border-border-muted",
         "bg-gradient-to-b from-panel via-panel to-bg-muted/60",
-        "animate-page-enter",
         className
       )}
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-accent-emphasis/20 via-done-emphasis/14 to-ansi-cyan/18 animate-gradient-x"
-      />
-
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-32 -left-20 h-80 w-80 rounded-full bg-accent/25 blur-3xl animate-float-1"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-36 left-1/4 h-96 w-96 rounded-full bg-done/20 blur-3xl animate-float-2"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-24 -right-16 h-72 w-72 rounded-full bg-ansi-cyan/18 blur-3xl animate-float-3"
+        className="pointer-events-none absolute inset-0"
+        style={ambientGlowStyle}
       />
 
       <div
@@ -85,7 +78,10 @@ export function PageBanner({
           <div className="max-w-2xl">
             {eyebrow && (
               <p className="mb-4 inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.25em] text-accent">
-                <span aria-hidden className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
+                <span
+                  aria-hidden
+                  className="inline-block h-1.5 w-1.5 rounded-full bg-accent"
+                />
                 {eyebrow}
               </p>
             )}
@@ -102,7 +98,7 @@ export function PageBanner({
 
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent animate-gradient-x"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent"
       />
     </section>
   );

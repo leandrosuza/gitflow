@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, Suspense } from "react";
 import { SettingsSidebar } from "@/components/settings/settings-sidebar";
 
 export default function SettingsLayout({
@@ -11,11 +11,11 @@ export default function SettingsLayout({
   return (
     <div className="flex flex-col gap-8 lg:flex-row">
       <aside className="w-full shrink-0 lg:w-60">
-        <SettingsSidebar />
+        <Suspense fallback={null}>
+          <SettingsSidebar />
+        </Suspense>
       </aside>
-      <main className="min-w-0 flex-1">
-        {children}
-      </main>
+      <main className="min-w-0 flex-1">{children}</main>
     </div>
   );
 }

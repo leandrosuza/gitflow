@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,7 +18,6 @@ interface MarketplaceCardProps {
   listing: MarketplaceListing;
   saved: boolean;
   acquired: boolean;
-  onOpenDetail: (listing: MarketplaceListing) => void;
   onToggleSave: (listing: MarketplaceListing, e: React.MouseEvent) => void;
   onAcquire: (listing: MarketplaceListing, e: React.MouseEvent) => void;
   onRemoveOwn?: (listing: MarketplaceListing, e: React.MouseEvent) => void;
@@ -26,20 +27,21 @@ export function MarketplaceCard({
   listing,
   saved,
   acquired,
-  onOpenDetail,
   onToggleSave,
   onAcquire,
   onRemoveOwn,
 }: MarketplaceCardProps) {
+  const router = useRouter();
   const meta = CATEGORY_META[listing.category];
   const formattedPrice = formatMarketplacePrice(
     listing.price,
     listing.billingUnit
   );
+  const detailHref = `/marketplace/${listing.id}`;
 
   return (
     <Card
-      onClick={() => onOpenDetail(listing)}
+      onClick={() => router.push(detailHref)}
       className="group relative flex h-full cursor-pointer flex-col overflow-hidden transition-colors hover:border-border-emphasis"
     >
       <div className="relative">
@@ -103,11 +105,15 @@ export function MarketplaceCard({
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-start justify-between gap-3">
+          <Link
+            href={detailHref}
+            onClick={(e) => e.stopPropagation()}
+            className="block"
+          >
             <h3 className="line-clamp-2 text-sm font-semibold text-fg transition-colors group-hover:text-accent">
               {listing.title}
             </h3>
-          </div>
+          </Link>
           <p className="line-clamp-2 text-xs leading-relaxed text-fg-muted">
             {listing.description}
           </p>
@@ -179,28 +185,18 @@ export function MarketplaceCard({
             ) : null}
 
             {listing.isOwn ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenDetail(listing);
-                }}
-              >
-                Preview
-              </Button>
+              <Link href={detailHref} onClick={(e) => e.stopPropagation()}>
+                <Button size="sm" variant="secondary">
+                  Details
+                </Button>
+              </Link>
             ) : acquired ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenDetail(listing);
-                }}
-              >
-                <Octicon name="check" size={14} className="text-success-fg" />
-                {meta.acquiredLabel}
-              </Button>
+              <Link href={detailHref} onClick={(e) => e.stopPropagation()}>
+                <Button size="sm" variant="secondary">
+                  <Octicon name="check" size={14} className="text-success-fg" />
+                  {meta.acquiredLabel}
+                </Button>
+              </Link>
             ) : (
               <Button size="sm" onClick={(e) => onAcquire(listing, e)}>
                 {meta.actionLabel}
