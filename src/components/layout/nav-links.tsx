@@ -3,43 +3,46 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAV_ITEMS } from "@/lib/nav";
+import { Octicon } from "@/components/ui/octicon";
+import { NAV_ITEMS, isRouteActive, type NavItem } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
-function isRouteActive(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+const EXTRA_ROUTES: readonly NavItem[] = [
+  { href: "/settings", label: "Settings", icon: "gear" },
+  { href: "/profile", label: "Profile", icon: "person" },
+];
+
+function resolveCurrentLabel(pathname: string): string {
+  const match = [...NAV_ITEMS, ...EXTRA_ROUTES].find((item) =>
+    isRouteActive(pathname, item.href)
+  );
+  if (match) return match.label;
+
+  const firstSegment = pathname.split("/").filter(Boolean)[0];
+  if (!firstSegment) return "Workspace";
+
+  return firstSegment.charAt(0).toUpperCase() + firstSegment.slice(1);
 }
 
-export function NavLinks() {
+export function HeaderBreadcrumb() {
   const pathname = usePathname();
+  const currentLabel = resolveCurrentLabel(pathname);
 
   return (
-    <nav
-      aria-label="Primary navigation"
-      className="hidden h-full items-center gap-1 lg:gap-2 md:flex"
-    >
-      {NAV_ITEMS.map((item) => {
-        const active = isRouteActive(pathname, item.href);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "relative flex h-full items-center px-3 lg:px-3.5 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
-              "after:pointer-events-none after:absolute after:inset-x-2.5 after:bottom-0 after:h-[2px] after:transition-opacity after:duration-150",
-              active
-                ? "font-semibold text-fg after:bg-accent after:opacity-100"
-                : "text-fg-muted hover:text-fg after:bg-border-emphasis after:opacity-0 hover:after:opacity-100"
-            )}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="hidden min-w-0 items-center gap-2 text-sm md:flex">
+      <span className="shrink-0 text-fg-subtle">Workspace</span>
+      <span aria-hidden="true" className="shrink-0 text-border-emphasis">
+        /
+      </span>
+      <span className="truncate font-semibold text-fg">{currentLabel}</span>
+    </div>
   );
 }
+
+const MOBILE_ITEMS: readonly NavItem[] = [
+  ...NAV_ITEMS,
+  { href: "/settings", label: "Settings", icon: "gear" },
+];
 
 export function MobileNav() {
   const pathname = usePathname();
@@ -49,16 +52,23 @@ export function MobileNav() {
 
   useEffect(() => {
     if (!open) return;
+
     const onEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpenPathname(null);
     };
+
     const onClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
         setOpenPathname(null);
       }
     };
+
     document.addEventListener("keydown", onEscape);
     document.addEventListener("mousedown", onClickOutside);
+
     return () => {
       document.removeEventListener("keydown", onEscape);
       document.removeEventListener("mousedown", onClickOutside);
@@ -69,7 +79,9 @@ export function MobileNav() {
     <div ref={containerRef} className="md:hidden">
       <button
         type="button"
-        onClick={() => setOpenPathname((prev) => (prev === pathname ? null : pathname))}
+        onClick={() =>
+          setOpenPathname((prev) => (prev === pathname ? null : pathname))
+        }
         aria-expanded={open}
         aria-label={open ? "Close navigation menu" : "Open navigation menu"}
         className={cn(
@@ -95,8 +107,9 @@ export function MobileNav() {
           className="fixed inset-x-0 top-16 z-40 border-b border-border bg-panel px-4 py-3 shadow-[0_14px_36px_rgba(1,4,9,0.85)]"
         >
           <div className="grid grid-cols-2 gap-1.5">
-            {NAV_ITEMS.map((item) => {
+            {MOBILE_ITEMS.map((item) => {
               const active = isRouteActive(pathname, item.href);
+
               return (
                 <Link
                   key={item.href}
@@ -104,15 +117,25 @@ export function MobileNav() {
                   onClick={() => setOpenPathname(null)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-11 items-center justify-between border px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
+                    "flex h-11 items-center justify-between gap-2 border px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
                     active
                       ? "border-accent-border bg-accent-subtle text-fg font-semibold"
                       : "border-border-muted/60 bg-bg/50 text-fg-muted hover:border-border hover:text-fg"
                   )}
                 >
-                  <span>{item.label}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Octicon
+                      name={item.icon}
+                      size={15}
+                      className={cn(
+                        "shrink-0",
+                        active ? "text-accent" : "text-fg-muted"
+                      )}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </span>
                   {active && (
-                    <span className="h-1.5 w-1.5 bg-accent" aria-hidden />
+                    <span className="h-1.5 w-1.5 shrink-0 bg-accent" aria-hidden />
                   )}
                 </Link>
               );

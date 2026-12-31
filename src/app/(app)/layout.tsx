@@ -1,3 +1,4 @@
+import { Sidebar } from "@/components/layout/sidebar";
 import { Navbar } from "@/components/layout/navbar";
 import { MessagesDock } from "@/components/layout/messages-dock";
 import { Toaster } from "@/components/ui/toaster";
@@ -16,11 +17,14 @@ export default async function AppLayout({
   if (!session) redirect("/login");
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar />
-      <main className="mx-auto w-full max-w-7xl flex-1 p-6">
-        <PageTransition>{children}</PageTransition>
-      </main>
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <Sidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Navbar />
+        <main className="mx-auto w-full max-w-7xl flex-1 p-6">
+          <PageTransition>{children}</PageTransition>
+        </main>
+      </div>
       <MessagesDock />
       <Toaster />
     </div>

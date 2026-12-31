@@ -1,8 +1,20 @@
-export const NAV_ITEMS = [
-  { href: "/feed", label: "Feed" },
-  { href: "/projects", label: "Projects" },
-  { href: "/developers", label: "Developers" },
-  { href: "/tasks", label: "Tasks" },
-  { href: "/jobs", label: "Jobs" },
-  { href: "/teams", label: "Teams" },
-] as const;
+import type { OcticonName } from "@/components/ui/octicon";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: OcticonName;
+}
+
+export const NAV_ITEMS: readonly NavItem[] = [
+  { href: "/feed", label: "Feed", icon: "home" },
+  { href: "/projects", label: "Projects", icon: "repo" },
+  { href: "/developers", label: "Developers", icon: "people" },
+  { href: "/tasks", label: "Tasks", icon: "checklist" },
+  { href: "/jobs", label: "Jobs", icon: "briefcase" },
+  { href: "/teams", label: "Teams", icon: "organization" },
+];
+
+export function isRouteActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
