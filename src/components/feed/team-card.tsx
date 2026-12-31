@@ -22,7 +22,9 @@ export interface TeamCardProps {
   xp?: number;
   location?: string;
   website?: string;
+  topics?: string[];
   isMember?: boolean;
+  isAdmin?: boolean;
   onJoinToggle?: (e: React.MouseEvent) => void;
   className?: string;
 }
@@ -39,11 +41,14 @@ export function TeamCard({
   xp = 0,
   location,
   website,
+  topics = [],
   isMember: initialIsMember = false,
+  isAdmin = false,
   onJoinToggle,
   className,
 }: TeamCardProps) {
-  const [isMember, setIsMember] = useState(initialIsMember);
+  const [localIsMember, setLocalIsMember] = useState(initialIsMember);
+  const isMember = onJoinToggle ? initialIsMember : localIsMember;
   const levelInfo = getTeamLevelProgress(xp);
   const safeWebsite = safeExternalUrl(website);
 
@@ -54,7 +59,7 @@ export function TeamCard({
     if (onJoinToggle) {
       onJoinToggle(e);
     } else {
-      setIsMember((prev) => !prev);
+      setLocalIsMember((prev) => !prev);
     }
   };
 
@@ -82,10 +87,10 @@ export function TeamCard({
         <div className="flex items-end justify-between gap-3">
           <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-none border-2 border-border/50 bg-panel sm:h-16 sm:w-16">
             {avatar ? (
-              <img
-                src={avatar}
-                alt={name}
-                className="h-full w-full object-cover"
+              <div
+                aria-hidden
+                className="h-full w-full bg-cover bg-center"
+                style={{ backgroundImage: `url(${avatar})` }}
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-accent/20 to-accent/5">
@@ -95,12 +100,19 @@ export function TeamCard({
               </div>
             )}
           </div>
-          <Badge
-            tone={TEAM_LEVEL_TONES[levelInfo.level]}
-            className="shrink-0 text-[11px]"
-          >
-            {levelInfo.level}
-          </Badge>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {isAdmin && (
+              <Badge tone="accent" className="text-[11px]">
+                Admin
+              </Badge>
+            )}
+            <Badge
+              tone={TEAM_LEVEL_TONES[levelInfo.level]}
+              className="text-[11px]"
+            >
+              {levelInfo.level}
+            </Badge>
+          </div>
         </div>
 
         <div className="min-w-0 flex-1 space-y-3">
@@ -116,6 +128,24 @@ export function TeamCard({
           <Text variant="caption" className="line-clamp-2 leading-relaxed">
             {description}
           </Text>
+
+          {topics.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {topics.slice(0, 3).map((topic) => (
+                <Badge
+                  key={topic}
+                  className="rounded-none border border-border bg-canvas-inset px-2 py-0.5 text-[10px]"
+                >
+                  {topic}
+                </Badge>
+              ))}
+              {topics.length > 3 && (
+                <Badge className="rounded-none border border-border bg-canvas-inset px-2 py-0.5 text-[10px]">
+                  +{topics.length - 3}
+                </Badge>
+              )}
+            </div>
+          )}
 
           {(location || safeWebsite) && (
             <div className="min-w-0 space-y-1.5">

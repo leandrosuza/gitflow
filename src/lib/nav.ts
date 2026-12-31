@@ -13,6 +13,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/tasks", label: "Tasks", icon: "checklist" },
   { href: "/jobs", label: "Jobs", icon: "briefcase" },
   { href: "/teams", label: "Teams", icon: "organization" },
+  { href: "/marketplace", label: "Marketplace", icon: "package" },
 ];
 
 export function isRouteActive(pathname: string, href: string): boolean {
