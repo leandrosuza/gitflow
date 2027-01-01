@@ -20,6 +20,13 @@ interface User {
   xp?: number;
 }
 
+interface GitHubOrg {
+  id: number;
+  login: string;
+  description: string | null;
+  avatar_url: string | null;
+}
+
 interface Repo {
   id: number;
   name: string;
@@ -33,34 +40,15 @@ interface Repo {
   updated_at: string;
 }
 
-export interface TeamSummary {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  avatar: string | null;
-  location: string | null;
-  xp: number;
-  role: string;
-  membersCount: number;
-}
-
-type StatsItem = User | Repo | TeamSummary;
+type StatsItem = User | Repo | GitHubOrg;
 
 interface UserStatsModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
-  type: "followers" | "following" | "repos" | "teams" | "organizations";
+  type: "followers" | "following" | "repos" | "organizations";
   userId?: string;
   username?: string;
-  initialData?: StatsItem[];
-}
-
-function getRoleTone(role: string): "accent" | "attention" | "default" {
-  if (role === "Owner") return "accent";
-  if (role === "Admin") return "attention";
-  return "default";
 }
 
 export function UserStatsModal({
@@ -69,14 +57,14 @@ export function UserStatsModal({
   title,
   type,
   userId,
-  initialData = [],
+  username,
 }: UserStatsModalProps) {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<StatsItem[]>(initialData);
+  const [data, setData] = useState<StatsItem[]>([]);
 
   useEffect(() => {
-    if (!isOpen || !userId) return;
+    if (!isOpen || !username) return;
 
     const controller = new AbortController();
     let cancelled = false;
@@ -85,17 +73,27 @@ export function UserStatsModal({
       setLoading(true);
       setData([]);
       try {
-        const endpoint =
-          type === "organizations" ? "teams" : type;
-        const response = await fetch(
-          `/api/user/${userId}/${endpoint}?limit=50`,
-          {
-            cache: "no-store",
-            signal: controller.signal,
-          }
-        );
+        let endpoint: string;
+        let useUserApi = false;
+
+        if (type === "organizations") {
+          // Fetch GitHub organizations for the user
+          endpoint = `/api/github/orgs/${username}`;
+        } else {
+          endpoint = type;
+          useUserApi = true;
+        }
+
+        const url = useUserApi && userId 
+          ? `/api/user/${userId}/${endpoint}?limit=50`
+          : endpoint;
+
+        const response = await fetch(url, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (!cancelled && response.ok) {
-          const result = (await response.json()) as StatsItem[];
+          const result = await response.json();
           setData(Array.isArray(result) ? result : []);
         } else if (!cancelled) {
           setData([]);
@@ -117,33 +115,33 @@ export function UserStatsModal({
       cancelled = true;
       controller.abort();
     };
-  }, [isOpen, type, userId]);
+  }, [isOpen, type, userId, username]);
 
   const filteredData = data.filter((item) => {
     if (!search.trim()) return true;
     const searchLower = search.toLowerCase();
-    if (type === "teams" || type === "organizations") {
-      const team = item as TeamSummary;
+    if (type === "organizations") {
+      const org = item as GitHubOrg;
       return (
-        team.name.toLowerCase().includes(searchLower) ||
-        team.slug.toLowerCase().includes(searchLower) ||
-        team.description.toLowerCase().includes(searchLower) ||
-        team.role.toLowerCase().includes(searchLower)
+        org.login.toLowerCase().includes(searchLower) ||
+        (org.description && org.description.toLowerCase().includes(searchLower))
       );
     }
     if ("username" in item) {
+      const user = item as User;
       return (
-        item.name.toLowerCase().includes(searchLower) ||
-        item.username.toLowerCase().includes(searchLower)
+        user.name.toLowerCase().includes(searchLower) ||
+        user.username.toLowerCase().includes(searchLower)
       );
     }
     if ("full_name" in item) {
+      const repo = item as Repo;
       return (
-        item.name.toLowerCase().includes(searchLower) ||
-        item.full_name.toLowerCase().includes(searchLower)
+        repo.name.toLowerCase().includes(searchLower) ||
+        repo.full_name.toLowerCase().includes(searchLower)
       );
     }
-    return item.name.toLowerCase().includes(searchLower);
+    return false;
   });
 
   return (
@@ -167,17 +165,17 @@ export function UserStatsModal({
                 key={type === "repos" ? (item as Repo).id : item.id}
                 className="flex items-center gap-3 rounded-none border border-border-muted bg-panel-hover p-3 transition-colors hover:border-border-emphasis"
               >
-                {type === "teams" || type === "organizations" ? (
+                {type === "organizations" ? (
                   (() => {
-                    const team = item as TeamSummary;
-                    const safeAvatar = safeMediaUrl(team.avatar);
+                    const org = item as GitHubOrg;
+                    const safeAvatar = safeMediaUrl(org.avatar_url);
                     return (
                       <>
                         <div className="relative h-10 w-10 shrink-0">
                           {safeAvatar ? (
                             <img
                               src={safeAvatar}
-                              alt={team.name}
+                              alt={org.login}
                               referrerPolicy="no-referrer"
                               className="h-full w-full rounded-none border border-border-muted object-cover"
                             />
@@ -188,137 +186,99 @@ export function UserStatsModal({
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="truncate text-sm font-semibold text-fg">
-                              {team.name}
-                            </h3>
-                            <Badge
-                              tone={getRoleTone(team.role)}
-                              className="shrink-0 text-[11px]"
-                            >
-                              {team.role}
-                            </Badge>
-                          </div>
-                          {team.description && (
-                            <p className="mt-0.5 line-clamp-1 text-xs text-fg-muted">
-                              {team.description}
+                          <h3 className="truncate text-sm font-semibold text-fg">
+                            {org.login}
+                          </h3>
+                          {org.description && (
+                            <p className="truncate text-xs text-fg-muted">
+                              {org.description}
                             </p>
                           )}
-                          <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-fg-subtle">
-                            <span className="inline-flex items-center gap-1 tabular-nums">
-                              <Octicon name="people" className="h-3.5 w-3.5" />
-                              {team.membersCount}{" "}
-                              {team.membersCount === 1 ? "member" : "members"}
+                        </div>
+                      </>
+                    );
+                  })()
+                ) : type === "repos" ? (
+                  (() => {
+                    const repo = item as Repo;
+                    return (
+                      <>
+                        <Octicon
+                          name="repo"
+                          className="h-5 w-5 shrink-0 text-fg-muted"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-sm font-semibold text-fg">
+                            {repo.name}
+                          </h3>
+                          <p className="truncate text-xs text-fg-muted">
+                            {repo.description}
+                          </p>
+                          <div className="mt-1 flex items-center gap-4 text-xs text-fg-muted">
+                            <span className="flex items-center gap-1">
+                              <Octicon name="star" className="h-3.5 w-3.5" />
+                              {repo.stargazers_count}
                             </span>
-                            {team.location && (
-                              <span className="inline-flex items-center gap-1 truncate">
-                                <Octicon name="location" className="h-3.5 w-3.5" />
-                                {team.location}
-                              </span>
+                            <span className="flex items-center gap-1">
+                              <Octicon name="repoForked" className="h-3.5 w-3.5" />
+                              {repo.forks_count}
+                            </span>
+                            {repo.language && (
+                              <Badge tone="accent" className="text-xs">
+                                {repo.language}
+                              </Badge>
                             )}
-                            <span className="tabular-nums">
-                              {team.xp.toLocaleString("en-US")} XP
-                            </span>
                           </div>
                         </div>
-                        <Link
-                          href={`/organizations/${encodeURIComponent(team.slug || team.id)}`}
+                        <a
+                          href={repo.html_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
                           className="shrink-0"
                         >
                           <Button variant="secondary" size="sm">
                             View
                           </Button>
-                        </Link>
+                        </a>
                       </>
                     );
                   })()
-                ) : type === "repos" ? (
-                  <>
-                    <Octicon
-                      name="repo"
-                      className="h-5 w-5 shrink-0 text-fg-muted"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-semibold text-fg">
-                        {(item as Repo).name}
-                      </h3>
-                      <p className="truncate text-xs text-fg-muted">
-                        {(item as Repo).description}
-                      </p>
-                      <div className="mt-1 flex items-center gap-4 text-xs text-fg-muted">
-                        <span className="flex items-center gap-1">
-                          <Octicon name="star" className="h-3.5 w-3.5" />
-                          {(item as Repo).stargazers_count}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Octicon name="repoForked" className="h-3.5 w-3.5" />
-                          {(item as Repo).forks_count}
-                        </span>
-                        {(item as Repo).language && (
-                          <Badge tone="accent" className="text-xs">
-                            {(item as Repo).language}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                    <Link
-                      href={`/projects/${encodeURIComponent((item as Repo).name)}?owner=${encodeURIComponent((item as Repo).full_name.split("/")[0])}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="shrink-0"
-                    >
-                      <Button variant="secondary" size="sm">
-                        View
-                      </Button>
-                    </Link>
-                  </>
                 ) : (
                   (() => {
-                    const person = item as User;
-                    const safeAvatar = safeMediaUrl(person.avatar);
+                    const user = item as User;
+                    const safeAvatar = safeMediaUrl(user.avatar);
                     return (
                       <>
                         <div className="relative h-10 w-10 shrink-0">
                           {safeAvatar ? (
                             <img
                               src={safeAvatar}
-                              alt={person.name}
+                              alt={user.name}
                               referrerPolicy="no-referrer"
-                              className="h-full w-full rounded-full border border-border-muted object-cover"
+                              className="h-full w-full rounded-none border border-border-muted object-cover"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center rounded-full border border-border-muted bg-panel">
-                              <span className="text-sm font-bold text-fg">
-                                {person.name.charAt(0).toUpperCase()}
-                              </span>
+                            <div className="flex h-full w-full items-center justify-center rounded-none border border-border-muted bg-panel text-fg-muted">
+                              <Octicon name="person" className="h-5 w-5" />
                             </div>
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
                           <h3 className="truncate text-sm font-semibold text-fg">
-                            {person.name}
+                            {user.name}
                           </h3>
                           <p className="truncate text-xs text-fg-muted">
-                            @{person.username}
+                            @{user.username}
                           </p>
-                          {person.bio && (
-                            <p className="mt-1 line-clamp-1 text-xs text-fg-subtle">
-                              {person.bio}
-                            </p>
+                          {user.level && (
+                            <Badge tone="accent" className="mt-1 text-xs">
+                              {user.level}
+                            </Badge>
                           )}
-                          <div className="mt-1 flex items-center gap-3 text-xs text-fg-muted">
-                            {person.githubFollowers !== undefined && (
-                              <span>{person.githubFollowers} followers</span>
-                            )}
-                            {person.level && (
-                              <Badge tone="default" className="text-xs">
-                                {person.level}
-                              </Badge>
-                            )}
-                          </div>
                         </div>
                         <Link
-                          href={`/profile?developer=${encodeURIComponent(person.username)}`}
+                          href={`/profile?developer=${user.username}`}
                           onClick={(e) => e.stopPropagation()}
                           className="shrink-0"
                         >

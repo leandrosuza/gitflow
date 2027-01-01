@@ -25,6 +25,7 @@ export interface DeveloperCardProps {
   onFollowChange?: (username: string, isFollowing: boolean, newGithubData: { followers: number; following: number; repos: number }) => void;
   initialFollowingStatus?: boolean;
   initialGithubData?: { followers: number; following: number; repos: number };
+  initialOrgsCount?: number;
 }
 
 export function DeveloperCard({
@@ -43,6 +44,7 @@ export function DeveloperCard({
   onFollowChange,
   initialFollowingStatus = false,
   initialGithubData,
+  initialOrgsCount = 0,
 }: DeveloperCardProps) {
   const [githubData, setGithubData] = useState<{ followers: number; following: number; repos: number } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -51,6 +53,8 @@ export function DeveloperCard({
   const [followersModalOpen, setFollowersModalOpen] = useState(false);
   const [followingModalOpen, setFollowingModalOpen] = useState(false);
   const [reposModalOpen, setReposModalOpen] = useState(false);
+  const [orgsModalOpen, setOrgsModalOpen] = useState(false);
+  const [orgsCount, setOrgsCount] = useState(initialOrgsCount);
   const level = getLevelFromXP(xp);
 
   // Set initial data from props
@@ -60,12 +64,14 @@ export function DeveloperCard({
       githubUsername,
       initialFollowingStatus,
       initialGithubData,
+      initialOrgsCount,
     });
     if (initialGithubData) {
       setGithubData(initialGithubData);
     }
     setIsFollowing(initialFollowingStatus);
-  }, [initialFollowingStatus, initialGithubData, githubUsername, username]);
+    setOrgsCount(initialOrgsCount);
+  }, [initialFollowingStatus, initialGithubData, initialOrgsCount, githubUsername, username]);
 
   const handleFollow = async () => {
     if (!githubUsername) return;
@@ -136,6 +142,11 @@ export function DeveloperCard({
       value: githubData?.repos ?? 0,
       label: "repos",
       onClick: () => setReposModalOpen(true),
+    },
+    {
+      value: orgsCount,
+      label: orgsCount === 1 ? "org" : "orgs",
+      onClick: () => setOrgsModalOpen(true),
     },
   ];
 
@@ -298,6 +309,14 @@ export function DeveloperCard({
         onClose={() => setReposModalOpen(false)}
         title="Repositories"
         type="repos"
+        userId={userId}
+        username={username}
+      />
+      <UserStatsModal
+        isOpen={orgsModalOpen}
+        onClose={() => setOrgsModalOpen(false)}
+        title="Organizations"
+        type="organizations"
         userId={userId}
         username={username}
       />
