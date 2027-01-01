@@ -16,10 +16,8 @@ import { publishGitHubRepo } from "@/lib/actions/profile";
 
 type ProfileTab =
   | "about"
-  | "posts"
   | "experience"
   | "projects"
-  | "activity"
   | "classification";
 
 const LEVEL_TONES: Record<DeveloperLevel, "default" | "attention" | "accent" | "success"> = {
@@ -31,10 +29,8 @@ const LEVEL_TONES: Record<DeveloperLevel, "default" | "attention" | "accent" | "
 
 const PROFILE_TABS: { id: ProfileTab; label: string }[] = [
   { id: "about", label: "About" },
-  { id: "posts", label: "Posts" },
   { id: "experience", label: "Experience" },
   { id: "projects", label: "Projects" },
-  { id: "activity", label: "Activity" },
   { id: "classification", label: "Classification" },
 ];
 
@@ -104,8 +100,6 @@ export function ProfileView({
 }: ProfileViewProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<ProfileTab>("about");
-  const [activeFilter, setActiveFilter] = useState<"all" | "media">("all");
-  const [likedPostIds, setLikedPostIds] = useState<string[]>([]);
   const [isFollowing, setIsFollowing] = useState(Boolean(profile.isFollowing));
   const [publishingRepoId, setPublishingRepoId] = useState<number | null>(null);
 
@@ -373,135 +367,6 @@ export function ProfileView({
                   />
                 )}
 
-                {activeTab === "posts" && (
-                  <div className="space-y-4">
-                    <div className="bg-panel rounded-none border border-border-muted p-4 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setActiveFilter("all")}
-                          className={cn(
-                            "px-3.5 py-1.5 text-xs font-semibold rounded-none transition-colors cursor-pointer",
-                            activeFilter === "all"
-                              ? "bg-accent-emphasis text-white"
-                              : "text-fg-muted hover:bg-panel-hover hover:text-fg"
-                          )}
-                        >
-                          All posts
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setActiveFilter("media")}
-                          className={cn(
-                            "px-3.5 py-1.5 text-xs font-semibold rounded-none transition-colors cursor-pointer",
-                            activeFilter === "media"
-                              ? "bg-accent-emphasis text-white"
-                              : "text-fg-muted hover:bg-panel-hover hover:text-fg"
-                          )}
-                        >
-                          Media
-                        </button>
-                      </div>
-
-                      {isOwnProfile && (
-                        <Button variant="primary" size="sm" className="rounded-none">
-                          <Octicon name="plus" className="h-4 w-4 mr-1.5" />
-                          Create post
-                        </Button>
-                      )}
-                    </div>
-
-                    {profile.posts.length === 0 ? (
-                      <div className="bg-panel rounded-none border border-border-muted p-8 text-center">
-                        <p className="text-sm text-fg-muted">No posts yet</p>
-                      </div>
-                    ) : (
-                      profile.posts
-                        .filter((post) =>
-                          activeFilter === "media" ? Boolean(post.media) : true
-                        )
-                        .map((post) => {
-                          const isLiked = likedPostIds.includes(post.id);
-                          const displayLikes = post.likes + (isLiked ? 1 : 0);
-
-                          return (
-                            <article
-                              key={post.id}
-                              onClick={() => {
-                                if (post.projectId) {
-                                  router.push(`/projects/${post.projectId}`);
-                                }
-                              }}
-                              className={cn(
-                                "block bg-panel rounded-none border border-border-muted p-4 hover:border-border-emphasis transition-colors",
-                                post.projectId && "cursor-pointer"
-                              )}
-                            >
-                              <div className="flex items-start gap-3">
-                                <img
-                                  src={post.authorAvatar}
-                                  alt={post.author}
-                                  className="h-11 w-11 rounded-full border border-border-muted object-cover"
-                                />
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-sm font-semibold text-fg">
-                                      {post.author}
-                                    </span>
-                                    <span className="text-xs text-fg-muted">
-                                      {post.timestamp}
-                                    </span>
-                                  </div>
-                                  <p className="text-sm text-fg mt-1">{post.content}</p>
-                                  {post.media && (
-                                    <div className="mt-3 rounded-none overflow-hidden">
-                                      <img
-                                        src={post.media.image}
-                                        alt=""
-                                        className="w-full h-auto object-cover"
-                                      />
-                                    </div>
-                                  )}
-                                  <div className="flex items-center gap-4 mt-3 text-xs text-fg-muted">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setLikedPostIds((prev) =>
-                                          prev.includes(post.id)
-                                            ? prev.filter((id) => id !== post.id)
-                                            : [...prev, post.id]
-                                        );
-                                      }}
-                                      className="flex items-center gap-1 hover:text-accent transition-colors cursor-pointer"
-                                    >
-                                      <Octicon
-                                        name={isLiked ? "heart" : "heart"}
-                                        className={cn(
-                                          "h-4 w-4",
-                                          isLiked && "text-accent"
-                                        )}
-                                      />
-                                      <span>{displayLikes}</span>
-                                    </button>
-                                    <span className="flex items-center gap-1">
-                                      <Octicon name="comment" className="h-4 w-4" />
-                                      {post.comments}
-                                    </span>
-                                    <span className="flex items-center gap-1">
-                                      <Octicon name="repoForked" className="h-4 w-4" />
-                                      {post.shares}
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
-                            </article>
-                          );
-                        })
-                    )}
-                  </div>
-                )}
-
                 {activeTab === "experience" && (
                   <ProfileExperienceTab initialExperiences={[]} isOwnProfile={isOwnProfile} />
                 )}
@@ -618,50 +483,6 @@ export function ProfileView({
                             </div>
                           ))}
                         </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {activeTab === "activity" && (
-                  <div className="space-y-3">
-                    {profile.activity.length === 0 ? (
-                      <div className="bg-panel rounded-none border border-border-muted p-8 text-center">
-                        <p className="text-sm text-fg-muted">No activity yet</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        {profile.activity.map((item, index) => (
-                          <div
-                            key={index}
-                            className="bg-panel rounded-none border border-border-muted p-4"
-                          >
-                            <div className="flex items-start gap-3">
-                              <div className="shrink-0 mt-0.5">
-                                {item.type === "commit" && (
-                                  <Octicon name="gitCommit" className="h-5 w-5 text-success-fg" />
-                                )}
-                                {item.type === "pr" && (
-                                  <Octicon name="gitPullRequest" className="h-5 w-5 text-accent" />
-                                )}
-                                {item.type === "star" && (
-                                  <Octicon name="star" className="h-5 w-5 text-accent" />
-                                )}
-                                {item.type === "fork" && (
-                                  <Octicon name="repoForked" className="h-5 w-5 text-fg-muted" />
-                                )}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm text-fg break-words">
-                                  {item.message}
-                                </p>
-                                <p className="text-xs text-fg-subtle mt-1">
-                                  in {item.repo} · {item.time}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
                       </div>
                     )}
                   </div>

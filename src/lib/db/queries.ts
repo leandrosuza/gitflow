@@ -381,6 +381,7 @@ export async function getDevelopers(filters: {
       bio: users.bio,
       location: users.location,
       followersCount: users.followersCount,
+      githubFollowers: users.githubFollowers,
       githubFollowing: users.githubFollowing,
       githubPublicRepos: users.githubPublicRepos,
       xp: users.xp,
