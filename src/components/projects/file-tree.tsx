@@ -49,6 +49,7 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
 
       // Load children if not loaded
       const node = findNode(treeData, path);
+      console.log(`Toggle dir ${path}, node:`, node, `loaded: ${node?.loaded}`);
       if (node && node.type === "dir" && !node.loaded && onExpandDir) {
         setLoadingDirs((prev) => {
           const next = new Set(prev);
@@ -58,8 +59,11 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
 
         try {
           const children = await onExpandDir(path);
-          updateNodeChildren(treeData, path, children);
-          setTreeData([...treeData]);
+          console.log(`Loaded ${children.length} items for ${path}`, children);
+          const newTreeData = cloneTree(treeData);
+          const updated = updateNodeChildren(newTreeData, path, children);
+          console.log(`Updated node ${path}:`, updated);
+          setTreeData(newTreeData);
         } catch (error) {
           console.error(`Failed to load directory ${path}:`, error);
         } finally {
@@ -82,6 +86,13 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
       }
     }
     return null;
+  };
+
+  const cloneTree = (nodes: FileNode[]): FileNode[] => {
+    return nodes.map((node) => ({
+      ...node,
+      children: node.children ? cloneTree(node.children) : undefined,
+    }));
   };
 
   const updateNodeChildren = (nodes: FileNode[], path: string, children: FileNode[]) => {
@@ -167,8 +178,8 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
             name: part,
             path: currentPath,
             type: isFile ? item.type : "dir",
-            children: [],
-            loaded: false,
+            children: isFile ? undefined : [],
+            loaded: isFile, // Files are loaded, dirs are not
           };
         }
 
