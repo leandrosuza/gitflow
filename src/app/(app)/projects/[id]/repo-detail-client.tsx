@@ -773,11 +773,11 @@ export default function RepoDetailPage({
               {/* Viewer Body */}
               {isLoadingFile ? (
                 <div className="space-y-2.5 p-5" aria-busy="true">
-                  <div className="h-3.5 w-2/5 animate-pulse bg-panel-hover" />
-                  <div className="h-3.5 w-4/5 animate-pulse bg-panel-hover" />
-                  <div className="h-3.5 w-3/5 animate-pulse bg-panel-hover" />
-                  <div className="h-3.5 w-11/12 animate-pulse bg-panel-hover" />
-                  <div className="h-3.5 w-1/2 animate-pulse bg-panel-hover" />
+                  <div className="h-3.5 w-2/5 animate-pulse bg-border-muted" />
+                  <div className="h-3.5 w-4/5 animate-pulse bg-border-muted" />
+                  <div className="h-3.5 w-3/5 animate-pulse bg-border-muted" />
+                  <div className="h-3.5 w-11/12 animate-pulse bg-border-muted" />
+                  <div className="h-3.5 w-1/2 animate-pulse bg-border-muted" />
                 </div>
               ) : fileError ? (
                 <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">

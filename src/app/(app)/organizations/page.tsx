@@ -279,21 +279,21 @@ export default function OrganizationsPage() {
                 key={i}
                 className="flex h-[380px] flex-col overflow-hidden rounded-none border border-border bg-panel animate-pulse"
               >
-                <div className="aspect-[16/7] bg-canvas-inset" />
+                <div className="aspect-[16/7] bg-bg-muted" />
                 <div className="flex-1 p-4 sm:p-5">
                   <div className="flex items-end justify-between gap-3 mb-4">
-                    <div className="h-14 w-14 shrink-0 rounded-none border-2 border-border/50 bg-canvas-inset sm:h-16 sm:w-16" />
-                    <div className="h-6 w-16 rounded-none bg-canvas-inset" />
+                    <div className="h-14 w-14 shrink-0 rounded-none border-2 border-border/50 bg-border-muted sm:h-16 sm:w-16" />
+                    <div className="h-6 w-16 rounded-none bg-border-muted" />
                   </div>
                   <div className="space-y-3">
-                    <div className="h-4 w-3/4 rounded-none bg-canvas-inset" />
-                    <div className="h-3 w-1/2 rounded-none bg-canvas-inset" />
-                    <div className="h-3 w-full rounded-none bg-canvas-inset" />
-                    <div className="h-3 w-2/3 rounded-none bg-canvas-inset" />
+                    <div className="h-4 w-3/4 rounded-none bg-border-muted" />
+                    <div className="h-3 w-1/2 rounded-none bg-border-muted/70" />
+                    <div className="h-3 w-full rounded-none bg-border-muted/70" />
+                    <div className="h-3 w-2/3 rounded-none bg-border-muted/70" />
                   </div>
                   <div className="mt-4 space-y-2">
-                    <div className="h-8 w-full rounded-none bg-canvas-inset" />
-                    <div className="h-8 w-full rounded-none bg-canvas-inset" />
+                    <div className="h-8 w-full rounded-none bg-border-muted" />
+                    <div className="h-8 w-full rounded-none bg-border-muted" />
                   </div>
                 </div>
               </div>

@@ -12,7 +12,7 @@ import {
   getGitHubOrgMembershipRole,
   updateGitHubOrgProfile,
 } from "@/lib/github-api";
-import { safeExternalUrl } from "@/lib/utils";
+import { safeExternalUrl, safeMediaUrl } from "@/lib/utils";
 
 const GITHUB_ORG_HANDLE_RE = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}$/;
 
