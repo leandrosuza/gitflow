@@ -113,7 +113,8 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
         <div key={node.path}>
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               console.log(`Clicked dir: ${node.path}`);
               toggleDir(node.path);
             }}
@@ -144,7 +145,10 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
       <button
         key={node.path}
         type="button"
-        onClick={() => onFileClick?.(node)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onFileClick?.(node);
+        }}
         className={`flex items-center gap-2 w-full py-1.5 text-left hover:bg-panel-hover transition-colors ${
           isSelected ? "bg-panel-hover" : ""
         }`}
