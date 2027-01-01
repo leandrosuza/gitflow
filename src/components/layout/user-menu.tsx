@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation";
 import { getLevelProgress, type DeveloperLevel } from "@/lib/levels";
 import { signOut } from "@/lib/actions/auth";
 import { useDismissable } from "@/lib/use-dismissable";
-import { cn } from "@/lib/utils";
+import { cn, safeMediaUrl } from "@/lib/utils";
 
 interface UserMenuProps {
   user: {
     name: string;
     username: string;
+    avatar?: string | null;
     xp: number;
     level: DeveloperLevel;
   };
@@ -29,8 +30,11 @@ const LEVEL_BADGE_CLASSES: Record<DeveloperLevel, string> = {
 
 export function UserMenu({ user }: UserMenuProps) {
   const [open, setOpen] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const displayName = user.name;
   const username = user.username;
+  const avatarUrl = safeMediaUrl(user.avatar);
+  const showAvatar = Boolean(avatarUrl && failedAvatarUrl !== avatarUrl);
   const levelInfo = getLevelProgress(user.xp);
 
   const ref = useRef<HTMLDivElement>(null);
@@ -50,9 +54,19 @@ export function UserMenu({ user }: UserMenuProps) {
           href="/profile"
           className="flex h-full items-center gap-2 pl-1.5 pr-2.5 text-sm font-medium text-fg transition-colors duration-150 hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent whitespace-nowrap"
         >
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-none bg-accent-emphasis text-[11px] font-bold text-white">
-            {username.slice(0, 2).toUpperCase()}
-          </span>
+          {showAvatar ? (
+            <img
+              src={avatarUrl!}
+              alt={displayName}
+              referrerPolicy="no-referrer"
+              onError={() => setFailedAvatarUrl(avatarUrl)}
+              className="h-6 w-6 shrink-0 rounded-none border border-border-muted bg-panel object-cover"
+            />
+          ) : (
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-none bg-accent-emphasis text-[11px] font-bold text-white">
+              {username.slice(0, 2).toUpperCase()}
+            </span>
+          )}
           <span className="hidden max-w-[120px] truncate text-xs font-medium text-fg sm:inline">
             {username}
           </span>

@@ -16,6 +16,7 @@ export async function UserInfo() {
       user={{
         name: user.name,
         username: user.username,
+        avatar: user.avatar,
         xp: user.xp,
         level: user.level as DeveloperLevel,
       }}
