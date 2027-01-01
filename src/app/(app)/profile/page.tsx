@@ -3,8 +3,9 @@ import { getUserByUsername, getProjectsByOwner } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
 import { getUserGitHubRepos } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
+import { unstable_noStore } from "next/cache";
 
-export const dynamic = "force-dynamic";
+unstable_noStore();
 
 interface ProfilePageProps {
   searchParams: {
