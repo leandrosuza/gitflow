@@ -1,15 +1,14 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { followUser, unfollowUser, isFollowing, createProjectFromGitHubRepo, getProjectByGithubRepoId } from "@/lib/db/queries";
+import { followUser, unfollowUser, isFollowing, createProjectFromGitHubRepo, getProjectByGithubRepoId, getUserByUsername } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
-import { syncGitHubFollowCounts } from "@/lib/github-api";
+import { syncGitHubFollowCounts, syncPublicGitHubData } from "@/lib/github-api";
 
 export async function toggleFollow(followingUsername: string) {
   const currentUser = await getCurrentUser();
   if (!currentUser) return { error: "Not authenticated" };
 
-  const { getUserByUsername } = await import("@/lib/db/queries");
   const targetUser = await getUserByUsername(followingUsername);
   if (!targetUser) return { error: "User not found" };
 
@@ -21,13 +20,18 @@ export async function toggleFollow(followingUsername: string) {
     await followUser(currentUser.id, targetUser.id, targetUser.githubUsername ?? undefined);
   }
 
-  // Sync GitHub follow counts to ensure local data is up-to-date
+  // Sync GitHub follow counts for current user
   await syncGitHubFollowCounts(currentUser.id);
 
-  // Revalidate the specific profile path
+  // Sync public GitHub data for target user (followers count)
+  if (targetUser.githubUsername) {
+    await syncPublicGitHubData(targetUser.githubUsername, targetUser.id);
+  }
+
+  // Revalidate paths to force refresh
   revalidatePath(`/profile?developer=${followingUsername}`);
-  // Also revalidate current user's profile to update following count
   revalidatePath(`/profile`);
+  revalidatePath(`/developers`);
 
   return { success: true, isFollowing: !isAlreadyFollowing };
 }
