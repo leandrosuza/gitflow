@@ -55,13 +55,13 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath }: File
           >
             <Octicon
               name={isExpanded ? "arrowLeft" : "arrowLeft"}
-              className={`h-3.5 w-3.5 text-fg-muted shrink-0 transition-transform ${isExpanded ? "rotate-90" : ""}`}
+              className={`h-3.5 w-3.5 text-fg-muted shrink-0 transition-transform ${isExpanded ? "-rotate-90" : ""}`}
             />
             <span className="text-sm text-fg truncate font-medium">{node.name}</span>
           </button>
-          {isExpanded && (
+          {isExpanded && node.children && node.children.length > 0 && (
             <div>
-              {node.children?.map((child) => renderNode(child, depth + 1))}
+              {node.children.map((child) => renderNode(child, depth + 1))}
             </div>
           )}
         </div>
@@ -101,18 +101,27 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath }: File
             ...item,
             name: part,
             path: currentPath,
+            type: isFile ? item.type : "dir",
             children: [],
           };
         }
 
         if (isFile) {
-          // This is the actual file node
-          tree[currentPath] = item;
+          // This is the actual file node - preserve original type
+          tree[currentPath] = {
+            ...item,
+            name: part,
+            path: currentPath,
+            children: undefined,
+          };
         }
 
         if (index > 0) {
           const parentPath = parts.slice(0, index).join("/");
-          if (tree[parentPath] && tree[parentPath].children) {
+          if (tree[parentPath]) {
+            if (!tree[parentPath].children) {
+              tree[parentPath].children = [];
+            }
             if (!tree[parentPath].children!.find((c) => c.path === currentPath)) {
               tree[parentPath].children!.push(tree[currentPath]);
             }
