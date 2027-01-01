@@ -8,7 +8,6 @@ import { Octicon } from "@/components/ui/octicon";
 import { useState } from "react";
 import { getLevelFromXP, LEVEL_THRESHOLDS } from "@/lib/levels";
 import { UserStatsModal } from "@/components/profile/user-stats-modal";
-import Link from "next/link";
 
 function getXPProgress(xp: number): { current: number; max: number; percentage: number } {
   const level = getLevelFromXP(xp);
@@ -107,13 +106,14 @@ export function DeveloperCard({
   ];
 
   return (
-    <Link
-      href={`/profile?developer=${username}&from=developers`}
+    <div
       className="group relative flex h-full flex-col overflow-hidden rounded-none border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300 hover:border-border-emphasis cursor-pointer"
       onClick={(e) => {
         if ((e.target as HTMLElement).closest('button')) {
           e.preventDefault();
           e.stopPropagation();
+        } else {
+          window.location.href = `/profile?developer=${username}&from=developers`;
         }
       }}
     >
@@ -216,6 +216,7 @@ export function DeveloperCard({
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
+                  e.nativeEvent.stopImmediatePropagation();
                   stat.onClick();
                 }}
                 onMouseEnter={(e) => e.stopPropagation()}
@@ -257,6 +258,6 @@ export function DeveloperCard({
         username={username}
         initialData={githubRepos}
       />
-    </Link>
+    </div>
   );
 }
