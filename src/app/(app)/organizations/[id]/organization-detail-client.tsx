@@ -62,6 +62,21 @@ interface OrganizationDetail {
   githubUrl?: string;
 }
 
+type ApplicationStatus = {
+  id: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
+} | null;
+
+type PendingApplication = {
+  id: string;
+  userId: string;
+  userName: string;
+  userUsername: string;
+  userAvatar: string;
+  createdAt: string;
+}[];
+
 function OrganizationProfileContent({
   organization,
 }: {
@@ -75,6 +90,12 @@ function OrganizationProfileContent({
 
   const [memberQuery, setMemberQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<MemberRoleFilter>("All");
+
+  // Application state
+  const [applicationStatus, setApplicationStatus] = useState<ApplicationStatus>(null);
+  const [showApplicationsModal, setShowApplicationsModal] = useState(false);
+  const [pendingApplications, setPendingApplications] = useState<PendingApplication>([]);
+  const [loadingApplication, setLoadingApplication] = useState(false);
 
   const isMember = organization.isMember;
   const isOrganizationAdmin = isMember && Boolean(organization.isAdmin);
@@ -105,6 +126,88 @@ function OrganizationProfileContent({
     );
     return ["All", ...unique];
   }, [organization.teamProjects]);
+
+  // Load application status on mount
+  useEffect(() => {
+    const loadApplicationStatus = async () => {
+      try {
+        const res = await fetch(`/api/organizations/${organization.id}/applications`);
+        if (res.ok) {
+          const data = await res.json();
+          setApplicationStatus(data.application);
+        }
+      } catch {
+        // Ignore errors
+      }
+    };
+    void loadApplicationStatus();
+  }, [organization.id]);
+
+  const handleApply = async () => {
+    setLoadingApplication(true);
+    try {
+      const res = await fetch(`/api/organizations/${organization.id}/applications`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast(data.message);
+        // Reload application status
+        const statusRes = await fetch(`/api/organizations/${organization.id}/applications`);
+        if (statusRes.ok) {
+          const statusData = await statusRes.json();
+          setApplicationStatus(statusData.application);
+        }
+      } else {
+        toast(data.error || "Failed to apply");
+      }
+    } catch {
+      toast("Failed to apply");
+    } finally {
+      setLoadingApplication(false);
+    }
+  };
+
+  const handleOpenApplicationsModal = async () => {
+    try {
+      const res = await fetch(`/api/organizations/${organization.id}/applications/pending`);
+      if (res.ok) {
+        const data = await res.json();
+        setPendingApplications(data.applications);
+        setShowApplicationsModal(true);
+      } else {
+        toast("Failed to load applications");
+      }
+    } catch {
+      toast("Failed to load applications");
+    }
+  };
+
+  const handleReviewApplication = async (applicationId: string, status: "approved" | "rejected") => {
+    try {
+      const res = await fetch(`/api/organizations/${organization.id}/applications/${applicationId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast(data.message);
+        // Reload applications
+        const appsRes = await fetch(`/api/organizations/${organization.id}/applications/pending`);
+        if (appsRes.ok) {
+          const appsData = await appsRes.json();
+          setPendingApplications(appsData.applications);
+        }
+        // Reload page to update membership
+        window.location.reload();
+      } else {
+        toast(data.error || "Failed to review application");
+      }
+    } catch {
+      toast("Failed to review application");
+    }
+  };
 
   const filteredProjects = useMemo(() => {
     const q = projectQuery.trim().toLowerCase();
@@ -327,18 +430,80 @@ function OrganizationProfileContent({
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-border-muted pt-4">
-                  {!organization.isCreator && (
+                  {!organization.isCreator && !isMember && (
+                    <>
+                      {applicationStatus?.status === "pending" ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled
+                          className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
+                        >
+                          <Octicon
+                            name="clock"
+                            className="mr-1.5 h-4 w-4"
+                          />
+                          Application Pending
+                        </Button>
+                      ) : applicationStatus?.status === "rejected" ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={handleApply}
+                          disabled={loadingApplication}
+                          className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
+                        >
+                          <Octicon
+                            name="plus"
+                            className="mr-1.5 h-4 w-4"
+                          />
+                          {loadingApplication ? "Applying..." : "Apply Again"}
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          onClick={handleApply}
+                          disabled={loadingApplication}
+                          className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
+                        >
+                          <Octicon
+                            name="plus"
+                            className="mr-1.5 h-4 w-4"
+                          />
+                          {loadingApplication ? "Applying..." : "Apply to Join"}
+                        </Button>
+                      )}
+                    </>
+                  )}
+
+                  {isOrganizationAdmin && (
                     <Button
                       type="button"
-                      variant={isMember ? "secondary" : "primary"}
+                      variant="secondary"
+                      onClick={handleOpenApplicationsModal}
+                      className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
+                    >
+                      <Octicon
+                        name="file"
+                        className="mr-1.5 h-4 w-4"
+                      />
+                      Review Applications
+                    </Button>
+                  )}
+
+                  {isMember && !organization.isCreator && (
+                    <Button
+                      type="button"
+                      variant="secondary"
                       onClick={handleToggleMembership}
                       className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
                     >
                       <Octicon
-                        name={isMember ? "check" : "plus"}
+                        name="x"
                         className="mr-1.5 h-4 w-4"
                       />
-                      {isMember ? "Leave Organization" : "Join Organization"}
+                      Leave Organization
                     </Button>
                   )}
 
@@ -591,6 +756,74 @@ function OrganizationProfileContent({
           />
         </div>
       </div>
+
+      {/* Applications Modal */}
+      {showApplicationsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-2xl rounded-none border border-border bg-panel p-6 shadow-xl max-h-[80vh] overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between border-b border-border-muted pb-3 mb-4">
+              <h3 className="text-base font-semibold text-fg">Pending Applications</h3>
+              <button
+                type="button"
+                onClick={() => setShowApplicationsModal(false)}
+                className="text-fg-muted hover:text-fg cursor-pointer"
+              >
+                <Octicon name="x" className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-3">
+              {pendingApplications.length === 0 ? (
+                <p className="text-sm text-fg-muted text-center py-8">No pending applications</p>
+              ) : (
+                pendingApplications.map((app) => (
+                  <div key={app.id} className="flex items-center justify-between rounded-none border border-border-muted bg-canvas-inset p-4">
+                    <div className="flex items-center gap-3">
+                      {app.userAvatar ? (
+                        <img
+                          src={app.userAvatar}
+                          alt={app.userName}
+                          referrerPolicy="no-referrer"
+                          className="h-10 w-10 rounded-none border border-border-muted object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-10 items-center justify-center rounded-none border border-border-muted bg-canvas-inset">
+                          <Octicon name="person" className="h-5 w-5 text-fg-muted" />
+                        </div>
+                      )}
+                      <div>
+                        <p className="text-sm font-semibold text-fg">{app.userName}</p>
+                        <p className="text-xs text-fg-muted">@{app.userUsername}</p>
+                        <p className="text-xs text-fg-muted mt-0.5">Applied {new Date(app.createdAt).toLocaleDateString()}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void handleReviewApplication(app.id, "approved")}
+                        className="text-success-fg hover:bg-success-fg/10"
+                      >
+                        <Octicon name="check" className="h-3.5 w-3.5 mr-1" />
+                        Approve
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void handleReviewApplication(app.id, "rejected")}
+                        className="text-danger-fg hover:bg-danger-fg/10"
+                      >
+                        <Octicon name="x" className="h-3.5 w-3.5 mr-1" />
+                        Reject
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
