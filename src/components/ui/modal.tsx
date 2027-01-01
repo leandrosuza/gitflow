@@ -25,18 +25,18 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative bg-panel border border-border-muted rounded-none w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col m-4">
-        <div className="flex items-center justify-between p-4 border-b border-border-muted">
+      <div className="relative bg-panel border border-border-muted rounded-none w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
+        <div className="flex items-center justify-between p-4 border-b border-border-muted shrink-0">
           <h2 className="text-lg font-semibold text-fg">{title}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-fg-muted hover:text-fg transition-colors cursor-pointer"
+            className="p-2 text-fg-muted hover:text-fg hover:bg-panel-hover transition-colors cursor-pointer rounded-none"
             aria-label="Close"
           >
             <svg viewBox="0 0 16 16" width="20" height="20" className="fill-current">

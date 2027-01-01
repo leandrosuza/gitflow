@@ -75,28 +75,23 @@ async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
         {developers.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {developers.map((developer) => (
-              <a
+              <DeveloperCard
                 key={developer.id}
-                href={`/profile?developer=${developer.username}&from=developers`}
-                className="h-full block"
-              >
-                <DeveloperCard
-                  id={developer.id}
-                  name={developer.name}
-                  username={developer.username}
-                  avatar={developer.avatar ?? undefined}
-                  bio={developer.bio ?? undefined}
-                  location={developer.location ?? undefined}
-                  followers={developer.githubFollowers}
-                  following={developer.githubFollowing}
-                  repositories={developer.githubPublicRepos}
-                  languages={developer.skills}
-                  xp={developer.xp}
-                  isFollowing={developer.isFollowing}
-                  isOwnProfile={developer.id === currentUser?.id}
-                  userId={developer.id}
-                />
-              </a>
+                id={developer.id}
+                name={developer.name}
+                username={developer.username}
+                avatar={developer.avatar ?? undefined}
+                bio={developer.bio ?? undefined}
+                location={developer.location ?? undefined}
+                followers={developer.githubFollowers}
+                following={developer.githubFollowing}
+                repositories={developer.githubPublicRepos}
+                languages={developer.skills}
+                xp={developer.xp}
+                isFollowing={developer.isFollowing}
+                isOwnProfile={developer.id === currentUser?.id}
+                userId={developer.id}
+              />
             ))}
           </div>
         ) : (

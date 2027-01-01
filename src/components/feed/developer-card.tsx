@@ -8,6 +8,7 @@ import { Octicon } from "@/components/ui/octicon";
 import { useState } from "react";
 import { getLevelFromXP, LEVEL_THRESHOLDS } from "@/lib/levels";
 import { UserStatsModal } from "@/components/profile/user-stats-modal";
+import Link from "next/link";
 
 function getXPProgress(xp: number): { current: number; max: number; percentage: number } {
   const level = getLevelFromXP(xp);
@@ -37,12 +38,12 @@ export interface DeveloperCardProps {
   xp?: number;
   isFollowing?: boolean;
   isOwnProfile?: boolean;
-  className?: string;
   userId?: string;
   githubRepos?: any[];
 }
 
 export function DeveloperCard({
+  id,
   name,
   username,
   avatar,
@@ -55,7 +56,6 @@ export function DeveloperCard({
   xp = 0,
   isFollowing: initialIsFollowing = false,
   isOwnProfile = false,
-  className,
   userId,
   githubRepos,
 }: DeveloperCardProps) {
@@ -89,12 +89,9 @@ export function DeveloperCard({
   };
 
   return (
-    <div
-      className={cn(
-        "group relative flex h-full flex-col overflow-hidden rounded-none border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300",
-        "hover:border-border-emphasis",
-        className,
-      )}
+    <Link
+      href={`/profile?developer=${username}&from=developers`}
+      className="group relative flex h-full flex-col overflow-hidden rounded-none border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300 hover:border-border-emphasis cursor-pointer"
     >
       <div className="relative flex flex-col gap-3 p-4 sm:p-5 border-b border-border/50">
         <div className="flex min-w-0 items-center gap-3">
@@ -194,7 +191,7 @@ export function DeveloperCard({
               e.stopPropagation();
               setFollowersModalOpen(true);
             }}
-            className="flex min-w-0 flex-col gap-0.5 hover:text-accent transition-colors cursor-pointer text-left"
+            className="flex min-w-0 flex-col gap-0.5 text-left transition-all duration-200 hover:bg-panel-hover hover:rounded-none hover:p-2 -mx-2"
           >
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
               <Octicon name="star" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
@@ -209,7 +206,7 @@ export function DeveloperCard({
               e.stopPropagation();
               setFollowingModalOpen(true);
             }}
-            className="flex min-w-0 flex-col gap-0.5 hover:text-accent transition-colors cursor-pointer text-left"
+            className="flex min-w-0 flex-col gap-0.5 text-left transition-all duration-200 hover:bg-panel-hover hover:rounded-none hover:p-2 -mx-2"
           >
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
               <Octicon name="heart" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
@@ -224,7 +221,7 @@ export function DeveloperCard({
               e.stopPropagation();
               setReposModalOpen(true);
             }}
-            className="flex min-w-0 flex-col gap-0.5 hover:text-accent transition-colors cursor-pointer text-left"
+            className="flex min-w-0 flex-col gap-0.5 text-left transition-all duration-200 hover:bg-panel-hover hover:rounded-none hover:p-2 -mx-2"
           >
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
               <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
@@ -260,6 +257,6 @@ export function DeveloperCard({
         username={username}
         initialData={githubRepos}
       />
-    </div>
+    </Link>
   );
 }
