@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Octicon } from "@/components/ui/octicon";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 interface FileNode {
@@ -47,15 +46,15 @@ export function FileTree({ owner, repo, files, onFileClick }: FileTreeProps) {
           <button
             type="button"
             onClick={() => toggleDir(node.path)}
-            className="flex items-center gap-2 w-full py-1 text-left hover:bg-panel-hover transition-colors"
+            className="flex items-center gap-2 w-full py-1.5 text-left hover:bg-panel-hover transition-colors border-b border-border-muted last:border-b-0"
             style={{ paddingLeft: `${paddingLeft + 8}px` }}
           >
             <Octicon
               name={isExpanded ? "arrowLeft" : "arrowLeft"}
-              className={`h-3.5 w-3.5 text-fg-muted shrink-0 ${isExpanded ? "rotate-90" : ""}`}
+              className={`h-3.5 w-3.5 text-fg-muted shrink-0 transition-transform ${isExpanded ? "rotate-90" : ""}`}
             />
             <Octicon name="gear" className="h-4 w-4 text-fg-muted shrink-0" />
-            <span className="text-sm text-fg truncate">{node.name}</span>
+            <span className="text-sm text-fg truncate font-medium">{node.name}</span>
           </button>
           {isExpanded && (
             <div>
@@ -71,7 +70,7 @@ export function FileTree({ owner, repo, files, onFileClick }: FileTreeProps) {
         key={node.path}
         type="button"
         onClick={() => onFileClick?.(node)}
-        className="flex items-center gap-2 w-full py-1 text-left hover:bg-panel-hover transition-colors"
+        className="flex items-center gap-2 w-full py-1.5 text-left hover:bg-panel-hover transition-colors border-b border-border-muted last:border-b-0"
         style={{ paddingLeft: `${paddingLeft + 24}px` }}
       >
         <Octicon name="check" className="h-4 w-4 text-fg-muted shrink-0" />
@@ -139,15 +138,23 @@ export function FileTree({ owner, repo, files, onFileClick }: FileTreeProps) {
   const tree = buildTree(files);
 
   return (
-    <div className="rounded-none border border-border-muted bg-panel p-4">
-      <div className="mb-3 flex items-center justify-between">
+    <div className="rounded-none border border-border-muted bg-panel overflow-hidden">
+      <div className="px-4 py-3 border-b border-border-muted flex items-center justify-between">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
           Files
         </h3>
         <Badge className="text-xs">{files.length} items</Badge>
       </div>
-      <div className="space-y-0">
-        {tree.map((node) => renderNode(node))}
+      <div className="max-h-[calc(100vh-200px)] overflow-y-auto">
+        {tree.length === 0 ? (
+          <div className="p-4 text-center text-fg-muted text-sm">
+            No files found
+          </div>
+        ) : (
+          <div className="space-y-0">
+            {tree.map((node) => renderNode(node))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -65,25 +65,48 @@ export default function RepoDetailPage({ repo, files, fileContent }: RepoDetailP
   };
 
   const handleGoToRepo = () => {
+    setSelectedFile(null);
     router.push(`/projects/${repo.name}?owner=${repo.owner.login}`);
   };
 
   return (
     <div className="min-h-screen bg-bg">
-      <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-[280px_minmax(0,1fr)_280px]">
-          <aside className="hidden lg:block">
-            <div className="sticky top-20 flex flex-col gap-4">
-              <Link href="/projects" className="block">
-                <Button
-                  variant="secondary"
-                  className="w-full justify-start border-border-muted bg-panel"
-                >
-                  <Octicon name="arrowLeft" className="mr-2 h-4 w-4" />
-                  Back to Projects
+      <div className="border-b border-border-muted bg-panel">
+        <div className="mx-auto max-w-[1280px] px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4">
+            <Link href="/projects" className="text-fg-muted hover:text-fg transition-colors">
+              <Octicon name="arrowLeft" className="h-5 w-5" />
+            </Link>
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              <Octicon name="repo" className="h-5 w-5 text-fg-muted shrink-0" />
+              <span className="text-sm text-fg-muted font-medium">
+                {repo.owner.login}
+              </span>
+              <span className="text-fg-muted">/</span>
+              <span className="text-sm font-semibold text-fg truncate">
+                {repo.name}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <a
+                href={repo.html_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Button variant="secondary" size="sm" className="gap-2">
+                  <Octicon name="link" className="h-4 w-4" />
+                  GitHub
                 </Button>
-              </Link>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
 
+      <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)_280px]">
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 flex flex-col gap-4">
               {files.length > 0 && (
                 <FileTree
                   owner={repo.owner.login}
@@ -106,10 +129,6 @@ export default function RepoDetailPage({ repo, files, fileContent }: RepoDetailP
               <h1 className="mb-3 text-3xl font-bold leading-tight text-fg sm:text-4xl">
                 {repo.name}
               </h1>
-
-              <p className="mb-4 text-base leading-relaxed text-fg-muted">
-                {repo.full_name}
-              </p>
 
               {repo.description && (
                 <p className="mb-4 text-base leading-relaxed text-fg">
@@ -135,75 +154,80 @@ export default function RepoDetailPage({ repo, files, fileContent }: RepoDetailP
                 ))}
               </div>
 
-              <div className="mt-8 flex items-center justify-between border-t border-border-muted pt-6">
-                <div className="flex items-center gap-3">
-                  <Button
-                    variant={isStarred ? "primary" : "secondary"}
-                    onClick={handleStarToggle}
-                    className="gap-2"
-                  >
-                    <Octicon name="star" className="h-4 w-4" />
-                    <span className="tabular-nums">
-                      {(repo.stargazers_count + (isStarred ? 1 : 0)).toLocaleString("en-US")}
-                    </span>
-                  </Button>
-                  <Button variant="secondary" className="gap-2">
-                    <Octicon name="repoForked" className="h-4 w-4" />
-                    <span className="tabular-nums">
-                      {repo.forks_count.toLocaleString("en-US")}
-                    </span>
-                  </Button>
-                  <Button variant="secondary" className="gap-2">
-                    <Octicon name="issueOpened" className="h-4 w-4" />
-                    <span className="tabular-nums">
-                      {repo.open_issues_count.toLocaleString("en-US")}
-                    </span>
-                  </Button>
-                </div>
-                <div className="flex items-center gap-2">
-                  <a
-                    href={repo.html_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm font-medium transition-colors hover:text-accent-hover"
-                  >
-                    <Button variant="secondary" className="gap-2">
-                      <Octicon name="link" className="h-4 w-4" />
-                      GitHub
-                    </Button>
-                  </a>
-                </div>
+              <div className="mt-8 flex items-center gap-3 border-t border-border-muted pt-6">
+                <Button
+                  variant={isStarred ? "primary" : "secondary"}
+                  onClick={handleStarToggle}
+                  className="gap-2"
+                >
+                  <Octicon name="star" className="h-4 w-4" />
+                  <span className="tabular-nums">
+                    {(repo.stargazers_count + (isStarred ? 1 : 0)).toLocaleString("en-US")}
+                  </span>
+                </Button>
+                <Button variant="secondary" className="gap-2">
+                  <Octicon name="repoForked" className="h-4 w-4" />
+                  <span className="tabular-nums">
+                    {repo.forks_count.toLocaleString("en-US")}
+                  </span>
+                </Button>
+                <Button variant="secondary" className="gap-2">
+                  <Octicon name="issueOpened" className="h-4 w-4" />
+                  <span className="tabular-nums">
+                    {repo.open_issues_count.toLocaleString("en-US")}
+                  </span>
+                </Button>
               </div>
             </article>
 
             {fileContent && (
               <section className="border-t border-border-muted pt-8">
                 <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-xl font-semibold text-fg">
-                    {selectedFile?.name}
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xl font-semibold text-fg">
+                      {selectedFile?.name || "File"}
+                    </h2>
+                    <Badge className="text-xs">{selectedFile?.type || "file"}</Badge>
+                  </div>
                   <Button variant="secondary" size="sm" onClick={handleGoToRepo}>
                     <Octicon name="arrowLeft" className="mr-1 h-3 w-3" />
                     Back to Tree
                   </Button>
                 </div>
-                <div className="rounded-none border border-border-muted bg-panel p-4 overflow-x-auto">
-                  <pre className="text-sm text-fg whitespace-pre-wrap font-mono">
+                <div className="rounded-none border border-border-muted bg-panel p-0 overflow-hidden">
+                  <div className="bg-canvas-inset border-b border-border-muted px-4 py-2 flex items-center gap-2 text-xs text-fg-muted">
+                    <Octicon name="check" className="h-4 w-4" />
+                    <span>{selectedFile?.path}</span>
+                    <span className="ml-auto">
+                      {selectedFile?.size && selectedFile.size > 0 ? `${(selectedFile.size / 1024).toFixed(1)} KB` : ""}
+                    </span>
+                  </div>
+                  <pre className="text-sm text-fg whitespace-pre-wrap font-mono p-4 overflow-x-auto bg-panel">
                     {fileContent}
                   </pre>
                 </div>
               </section>
             )}
 
-            {!fileContent && files.length === 0 && (
+            {!fileContent && files.length > 0 && (
               <section className="border-t border-border-muted pt-8">
-                <p className="text-center text-fg-muted">No files found in this repository.</p>
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-xl font-semibold text-fg">
+                    README
+                  </h2>
+                  <Badge className="text-xs text-fg-muted">Auto-generated</Badge>
+                </div>
+                <div className="rounded-none border border-border-muted bg-panel p-6">
+                  <p className="text-sm text-fg-muted">
+                    Select a file from the tree on the left to view its content.
+                  </p>
+                </div>
               </section>
             )}
           </main>
 
           <aside className="hidden lg:block">
-            <div className="sticky top-20 space-y-4">
+            <div className="sticky top-24 space-y-4">
               <div className="rounded-none border border-border-muted bg-panel p-4">
                 <div className="space-y-2">
                   <Button

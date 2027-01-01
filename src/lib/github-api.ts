@@ -359,5 +359,5 @@ export async function getGitHubFileContent(userId: string, owner: string, repo: 
     return decoded;
   }
 
-  return file.content;
+  return null;
 }

@@ -36,7 +36,7 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
     url: string;
     html_url: string | null;
   }> = [];
-  let fileContent = null;
+  let fileContent: string | null = null;
 
   // If owner is provided, fetch that user's repos
   if (owner) {
