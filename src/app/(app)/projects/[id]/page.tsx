@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getUserByUsername } from "@/lib/db/queries";
-import { getUserGitHubRepos } from "@/lib/github-api";
+import { getUserGitHubRepos, getGitHubRepoContents } from "@/lib/github-api";
 import { getCurrentUser } from "@/lib/auth";
 import RepoDetailPage from "./repo-detail-client";
 import { unstable_noStore } from "next/cache";
@@ -27,6 +27,14 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
   }
 
   let repoData = null;
+  let files: Array<{
+    name: string;
+    path: string;
+    type: "file" | "dir" | "symlink" | "submodule";
+    size: number;
+    url: string;
+    html_url: string | null;
+  }> = [];
 
   // If owner is provided, fetch that user's repos
   if (owner) {
@@ -38,6 +46,15 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
           sort: "updated",
         });
         repoData = repos.find((r) => r.name === id || r.full_name === `${owner}/${id}`);
+
+        // Fetch file tree
+        if (repoData) {
+          try {
+            files = await getGitHubRepoContents(currentUser.id, owner, repoData.name);
+          } catch (error) {
+            console.error("Failed to fetch file tree:", error);
+          }
+        }
       } catch (error) {
         console.error("Failed to fetch repos:", error);
       }
@@ -50,6 +67,15 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
         sort: "updated",
       });
       repoData = repos.find((r) => r.name === id);
+
+      // Fetch file tree
+      if (repoData) {
+        try {
+          files = await getGitHubRepoContents(currentUser.id, repoData.full_name.split("/")[0], repoData.name);
+        } catch (error) {
+          console.error("Failed to fetch file tree:", error);
+        }
+      }
     } catch (error) {
       console.error("Failed to fetch repos:", error);
     }
@@ -82,5 +108,5 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
     },
   };
 
-  return <RepoDetailPage repo={repo} />;
+  return <RepoDetailPage repo={repo} files={files} />;
 }

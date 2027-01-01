@@ -302,3 +302,62 @@ export async function getUserGitHubFollowing(userId: string, githubUsername: str
 
   return following;
 }
+
+/**
+ * Busca a árvore de arquivos de um repositório do GitHub
+ * Documentação: https://docs.github.com/en/rest/repos/contents#get-repository-content
+ * Retorna arquivos e diretórios de um caminho específico
+ */
+export async function getGitHubRepoContents(userId: string, owner: string, repo: string, path: string = "") {
+  const pathParam = path ? `/${path}` : "";
+  const response = await fetchGitHubApi(
+    userId,
+    `/repos/${owner}/${repo}/contents${pathParam}`,
+  );
+
+  const contents = (await response.json()) as Array<{
+    name: string;
+    path: string;
+    type: "file" | "dir" | "symlink" | "submodule";
+    size: number;
+    url: string;
+    html_url: string | null;
+    git_url: string;
+    download_url: string | null;
+    _links: {
+      self: string;
+      git: string;
+      html: string;
+    };
+  }>;
+
+  return contents;
+}
+
+/**
+ * Busca o conteúdo de um arquivo específico do GitHub
+ * Documentação: https://docs.github.com/en/rest/repos/contents#get-repository-content
+ * Retorna o conteúdo bruto do arquivo
+ */
+export async function getGitHubFileContent(userId: string, owner: string, repo: string, path: string) {
+  const response = await fetchGitHubApi(
+    userId,
+    `/repos/${owner}/${repo}/contents/${path}`,
+  );
+
+  const file = (await response.json()) as {
+    content: string;
+    encoding: string;
+    size: number;
+    name: string;
+    path: string;
+    type: string;
+  };
+
+  if (file.encoding === "base64") {
+    const decoded = Buffer.from(file.content, "base64").toString("utf-8");
+    return decoded;
+  }
+
+  return file.content;
+}

@@ -6,6 +6,7 @@ import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { safeExternalUrl } from "@/lib/utils";
+import { FileTree } from "@/components/projects/file-tree";
 
 interface GitHubRepoData {
   id: number;
@@ -29,17 +30,34 @@ interface GitHubRepoData {
   };
 }
 
-interface RepoDetailPageProps {
-  repo: GitHubRepoData;
+interface FileNode {
+  name: string;
+  path: string;
+  type: "file" | "dir" | "symlink" | "submodule";
+  size: number;
+  url: string;
+  html_url: string | null;
 }
 
-export default function RepoDetailPage({ repo }: RepoDetailPageProps) {
+interface RepoDetailPageProps {
+  repo: GitHubRepoData;
+  files: FileNode[];
+}
+
+export default function RepoDetailPage({ repo, files }: RepoDetailPageProps) {
   const [isStarred, setIsStarred] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<FileNode | null>(null);
 
   const safeHomepageUrl = safeExternalUrl(repo.homepage);
 
   const handleStarToggle = () => {
     setIsStarred((prev) => !prev);
+  };
+
+  const handleFileClick = (file: FileNode) => {
+    if (file.type === "file") {
+      setSelectedFile(file);
+    }
   };
 
   return (
@@ -275,6 +293,15 @@ export default function RepoDetailPage({ repo }: RepoDetailPageProps) {
                   </div>
                 </div>
               </div>
+
+              {files.length > 0 && (
+                <FileTree
+                  owner={repo.owner.login}
+                  repo={repo.name}
+                  files={files}
+                  onFileClick={handleFileClick}
+                />
+              )}
             </div>
           </aside>
         </div>
