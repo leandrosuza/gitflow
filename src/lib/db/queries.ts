@@ -1,7 +1,7 @@
 import { eq, and, desc, sql, or, like, gte, lte } from "drizzle-orm";
 import { db } from "./client";
 import { users, sessions, follows, projects } from "./schema";
-import { followUserOnGitHub, unfollowUserOnGitHub } from "../github-api";
+import { followUserOnGitHub, unfollowUserOnGitHub } from "@/lib/github-api";
 
 // ---------- Session Queries ----------
 
