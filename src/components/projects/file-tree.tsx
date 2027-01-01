@@ -54,8 +54,8 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath }: File
             style={{ paddingLeft: `${paddingLeft + 8}px` }}
           >
             <Octicon
-              name={isExpanded ? "arrowLeft" : "arrowLeft"}
-              className={`h-3.5 w-3.5 text-fg-muted shrink-0 transition-transform ${isExpanded ? "-rotate-90" : ""}`}
+              name="arrowLeft"
+              className={`h-3.5 w-3.5 text-fg-muted shrink-0 transition-transform ${isExpanded ? "rotate-90" : ""}`}
             />
             <span className="text-sm text-fg truncate font-medium">{node.name}</span>
           </button>

@@ -304,9 +304,9 @@ export async function getUserGitHubFollowing(userId: string, githubUsername: str
 }
 
 /**
- * Busca a árvore de arquivos de um repositório do GitHub
+ * Busca a árvore de arquivos de um repositório do GitHub (recursivo)
  * Documentação: https://docs.github.com/en/rest/repos/contents#get-repository-content
- * Retorna arquivos e diretórios de um caminho específico
+ * Retorna arquivos e diretórios de um caminho específico, incluindo subdiretórios
  */
 export async function getGitHubRepoContents(userId: string, owner: string, repo: string, path: string = "") {
   const pathParam = path ? `/${path}` : "";
@@ -331,7 +331,29 @@ export async function getGitHubRepoContents(userId: string, owner: string, repo:
     };
   }>;
 
-  return contents;
+  // Recursively fetch subdirectories
+  const result: typeof contents = [];
+  for (const item of contents) {
+    if (item.type === "dir") {
+      // Skip node_modules and other large directories for performance
+      if (item.name === "node_modules" || item.name === ".git") {
+        result.push(item);
+        continue;
+      }
+      // Fetch subdirectory contents
+      try {
+        const subContents = await getGitHubRepoContents(userId, owner, repo, item.path);
+        result.push(...subContents);
+      } catch (error) {
+        console.error(`Failed to fetch subdirectory ${item.path}:`, error);
+        result.push(item);
+      }
+    } else {
+      result.push(item);
+    }
+  }
+
+  return result;
 }
 
 /**
