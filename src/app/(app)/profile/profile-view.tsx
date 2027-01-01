@@ -129,17 +129,26 @@ export function ProfileView({
   // Fetch GitHub data on mount
   useEffect(() => {
     if (profile.githubUsername) {
+      console.log("[ProfileView] Fetching GitHub data on mount for:", profile.githubUsername);
+      
       // Fetch user data
-      fetch(`https://api.github.com/users/${profile.githubUsername}`)
+      fetch(`https://api.github.com/users/${profile.githubUsername}?t=${Date.now()}`, {
+        cache: "no-store",
+      })
         .then(res => res.json())
         .then(data => {
+          console.log("[ProfileView] GitHub data received on mount:", {
+            followers: data.followers,
+            following: data.following,
+            repos: data.public_repos,
+          });
           setGithubData({
             followers: data.followers,
             following: data.following,
             repos: data.public_repos,
           });
         })
-        .catch(err => console.error("Failed to fetch GitHub data:", err));
+        .catch(err => console.error("[ProfileView] Failed to fetch GitHub data on mount:", err));
 
       // Check if following (this would need auth token, so we'll just set false for now)
       setIsFollowingOnGitHub(false);

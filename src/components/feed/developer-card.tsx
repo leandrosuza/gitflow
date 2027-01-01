@@ -47,16 +47,25 @@ export function DeveloperCard({
 
   // Fetch GitHub data on mount
   useEffect(() => {
-    fetch(`https://api.github.com/users/${username}`)
+    console.log("[DeveloperCard] Fetching GitHub data for:", username);
+    fetch(`https://api.github.com/users/${username}?t=${Date.now()}`, {
+      cache: "no-store",
+    })
       .then(res => res.json())
       .then(data => {
+        console.log("[DeveloperCard] GitHub data received:", {
+          username,
+          followers: data.followers,
+          following: data.following,
+          repos: data.public_repos,
+        });
         setGithubData({
           followers: data.followers,
           following: data.following,
           repos: data.public_repos,
         });
       })
-      .catch(err => console.error("Failed to fetch GitHub data:", err));
+      .catch(err => console.error("[DeveloperCard] Failed to fetch GitHub data:", err));
   }, [username]);
 
   const stats: { value: number; label: string; onClick: () => void }[] = [
