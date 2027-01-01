@@ -324,7 +324,9 @@ export function ProfileView({
                   ) : (
                     <form
                       action={async () => {
+                        console.log("[ProfileView] Follow button clicked - username:", profile.username);
                         const result = await toggleFollow(profile.username);
+                        console.log("[ProfileView] toggleFollow result:", result);
                         if (result.success && result.isFollowing !== undefined) {
                           setIsFollowing(result.isFollowing);
                           router.refresh();
