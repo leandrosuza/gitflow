@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { TEAMS_DATA, type TeamDetail } from "@/lib/teams";
+import { type TeamDetail } from "@/lib/teams";
 import { OWN_PROFILE } from "@/lib/developers";
 import { safeExternalUrl, safeMediaUrl } from "@/lib/utils";
 
@@ -66,8 +66,7 @@ function readRawState(): StoredOrganizationsState {
 }
 
 function buildSnapshot(state: StoredOrganizationsState): TeamDetail[] {
-  const combined = [...state.created, ...TEAMS_DATA];
-  return combined.map((org) => {
+  return state.created.map((org) => {
     const override = state.membershipOverrides[org.id];
     if (typeof override !== "boolean" || override === org.isMember) {
       return org;
@@ -83,14 +82,14 @@ function buildSnapshot(state: StoredOrganizationsState): TeamDetail[] {
 }
 
 function readOrganizationsSnapshot(): TeamDetail[] {
-  if (typeof window === "undefined") return TEAMS_DATA;
+  if (typeof window === "undefined") return [];
   if (cachedSnapshot) return cachedSnapshot;
   cachedSnapshot = buildSnapshot(readRawState());
   return cachedSnapshot;
 }
 
 function getServerOrganizationsSnapshot(): TeamDetail[] {
-  return TEAMS_DATA;
+  return [];
 }
 
 function subscribeOrganizationsStore(onStoreChange: () => void): () => void {
@@ -231,9 +230,7 @@ export function toggleOrganizationMembership(
 
   const nextIsMember = !target.isMember;
   const state = readRawState();
-  const baseOrg = [...state.created, ...TEAMS_DATA].find(
-    (org) => org.id === orgId
-  );
+  const baseOrg = state.created.find((org) => org.id === orgId);
   const nextOverrides = { ...state.membershipOverrides };
 
   if (baseOrg && baseOrg.isMember === nextIsMember) {
