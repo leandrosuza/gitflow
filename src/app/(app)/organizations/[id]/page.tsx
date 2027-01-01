@@ -10,6 +10,7 @@ export const instant = false;
 async function fetchOrganization(id: string) {
   const response = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/organizations/${id}`, {
     cache: "no-store",
+    credentials: "include",
   });
 
   if (!response.ok) {
