@@ -1,6 +1,8 @@
 import { getCurrentUser } from "@/lib/auth";
 import FeedPageClient from "./page-client";
 
+export const dynamic = "force-dynamic";
+
 export default async function FeedPage() {
   const currentUser = await getCurrentUser();
 
