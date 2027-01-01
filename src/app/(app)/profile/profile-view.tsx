@@ -68,8 +68,8 @@ interface ProfileViewProps {
     avatar?: string;
     coverImage?: string;
     bio?: string;
-    followers: number;
     xp: number;
+    level: DeveloperLevel;
     skills?: string[];
     openToWork?: boolean;
     workMode?: string;
@@ -162,8 +162,6 @@ export function ProfileView({
     : fromParam
       ? `&from=${encodeURIComponent(fromParam)}`
       : "";
-
-  const displayedFollowers = profile.githubFollowers;
 
   return (
     <div className="min-h-screen bg-bg">
@@ -282,10 +280,6 @@ export function ProfileView({
                         </p>
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-xs sm:text-sm">
-                          <span className="text-fg font-semibold tabular-nums">
-                            {displayedFollowers.toLocaleString("en-US")}{" "}
-                            <span className="font-normal text-fg-muted">followers</span>
-                          </span>
                           <span className="text-fg font-semibold tabular-nums">
                             {profile.githubFollowing.toLocaleString("en-US")}{" "}
                             <span className="font-normal text-fg-muted">following</span>
