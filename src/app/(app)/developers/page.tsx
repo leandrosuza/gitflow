@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { PageBanner } from "@/components/layout/page-banner";
 import { DeveloperCard } from "@/components/feed/developer-card";
 import {
@@ -18,15 +19,24 @@ type ShowFilter = (typeof SHOW_FILTERS)[number];
 type LevelFilter = (typeof LEVEL_FILTERS)[number];
 
 interface DevelopersPageProps {
-  searchParams: {
+  searchParams: Promise<{
     search?: string;
     show?: ShowFilter;
     level?: LevelFilter;
-  };
+  }>;
 }
 
-export default async function DevelopersPage({ searchParams }: DevelopersPageProps) {
-  const { search, show = "all", level = "All" } = searchParams;
+function DevelopersPageContent(props: DevelopersPageProps) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-bg flex items-center justify-center"><p className="text-fg-muted">Loading...</p></div>}>
+      <DevelopersPageAsync {...props} />
+    </Suspense>
+  );
+}
+
+async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
+  const params = await searchParams;
+  const { search, show = "all", level = "All" } = params;
   const currentUser = await getCurrentUser();
 
   const developers = await getDevelopers({
@@ -89,6 +99,7 @@ export default async function DevelopersPage({ searchParams }: DevelopersPagePro
                   languages={developer.skills ?? []}
                   xp={developer.xp}
                   isFollowing={false}
+                  isOwnProfile={developer.id === currentUser?.id}
                 />
               </a>
             ))}
@@ -104,3 +115,5 @@ export default async function DevelopersPage({ searchParams }: DevelopersPagePro
     </div>
   );
 }
+
+export default DevelopersPageContent;

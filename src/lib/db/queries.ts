@@ -1,6 +1,7 @@
 import { eq, and, desc, sql, or, like, gte, lte } from "drizzle-orm";
 import { db } from "./client";
 import { users, sessions, follows, projects } from "./schema";
+import { followUserOnGitHub, unfollowUserOnGitHub } from "../github-api";
 
 // ---------- Session Queries ----------
 
@@ -242,7 +243,7 @@ export async function isFollowing(followerId: string, followingId: string) {
   return !!follow;
 }
 
-export async function followUser(followerId: string, followingId: string) {
+export async function followUser(followerId: string, followingId: string, targetGithubUsername?: string) {
   await db.insert(follows).values({
     followerId,
     followingId,
@@ -251,9 +252,19 @@ export async function followUser(followerId: string, followingId: string) {
     .update(users)
     .set({ followersCount: sql`followers_count + 1` })
     .where(eq(users.id, followingId));
+
+  // Tenta seguir no GitHub se tiver o username do alvo
+  if (targetGithubUsername) {
+    try {
+      await followUserOnGitHub(followerId, targetGithubUsername);
+    } catch (error) {
+      console.error("Failed to follow on GitHub:", error);
+      // Não falha a operação local se o GitHub falhar
+    }
+  }
 }
 
-export async function unfollowUser(followerId: string, followingId: string) {
+export async function unfollowUser(followerId: string, followingId: string, targetGithubUsername?: string) {
   await db
     .delete(follows)
     .where(
@@ -266,6 +277,16 @@ export async function unfollowUser(followerId: string, followingId: string) {
     .update(users)
     .set({ followersCount: sql`GREATEST(followers_count - 1, 0)` })
     .where(eq(users.id, followingId));
+
+  // Tenta deixar de seguir no GitHub se tiver o username do alvo
+  if (targetGithubUsername) {
+    try {
+      await unfollowUserOnGitHub(followerId, targetGithubUsername);
+    } catch (error) {
+      console.error("Failed to unfollow on GitHub:", error);
+      // Não falha a operação local se o GitHub falhar
+    }
+  }
 }
 
 export async function getFollowers(userId: string, limit = 20, offset = 0) {
@@ -355,6 +376,7 @@ export async function getDevelopers(filters: {
       id: users.id,
       name: users.name,
       username: users.username,
+      githubUsername: users.githubUsername,
       avatar: users.avatar,
       bio: users.bio,
       location: users.location,

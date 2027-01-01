@@ -42,9 +42,10 @@ export async function GET(request: Request) {
   // - read:user: nome, avatar, bio do perfil
   // - user:email: email primário (para criar conta)
   // - user:profile: atualizar perfil no GitHub (PATCH /user)
+  // - user:follow: seguir/deixar de seguir usuários no GitHub
   // NOTA: Se precisar buscar repos do usuário, adicionar "repo" e "public_repo"
   // Isso exige aprovação explícita do usuário na tela de autorização GitHub
-  authorizeUrl.searchParams.set("scope", "read:user user:email user:profile");
+  authorizeUrl.searchParams.set("scope", "read:user user:email user:profile user:follow");
   authorizeUrl.searchParams.set("state", state);
 
   return NextResponse.redirect(authorizeUrl);

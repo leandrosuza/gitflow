@@ -178,3 +178,59 @@ export async function updateUserGitHubProfileOnGitHub(userId: string, data: {
 
   return response.json();
 }
+
+/**
+ * Segue um usuário no GitHub
+ * Documentação: https://docs.github.com/en/rest/users/followers#follow-a-user
+ * Scopes necessários: user:follow ou user (mais amplo)
+ */
+export async function followUserOnGitHub(userId: string, githubUsername: string) {
+  const token = await getUserGitHubToken(userId);
+  if (!token) {
+    throw new Error("No GitHub token found for user");
+  }
+
+  const response = await fetch(`https://api.github.com/user/following/${githubUsername}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+  });
+
+  if (!response.ok && response.status !== 204) {
+    const errorText = await response.text();
+    throw new Error(`GitHub API error: ${response.status} - ${errorText}`);
+  }
+
+  return response.status === 204;
+}
+
+/**
+ * Deixa de seguir um usuário no GitHub
+ * Documentação: https://docs.github.com/en/rest/users/followers#unfollow-a-user
+ * Scopes necessários: user:follow ou user (mais amplo)
+ */
+export async function unfollowUserOnGitHub(userId: string, githubUsername: string) {
+  const token = await getUserGitHubToken(userId);
+  if (!token) {
+    throw new Error("No GitHub token found for user");
+  }
+
+  const response = await fetch(`https://api.github.com/user/following/${githubUsername}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+  });
+
+  if (!response.ok && response.status !== 204) {
+    const errorText = await response.text();
+    throw new Error(`GitHub API error: ${response.status} - ${errorText}`);
+  }
+
+  return response.status === 204;
+}

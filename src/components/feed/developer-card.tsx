@@ -35,6 +35,7 @@ export interface DeveloperCardProps {
   languages: string[];
   xp: number;
   isFollowing?: boolean;
+  isOwnProfile?: boolean;
   className?: string;
 }
 
@@ -50,16 +51,33 @@ export function DeveloperCard({
   languages,
   xp,
   isFollowing: initialIsFollowing = false,
+  isOwnProfile = false,
   className,
 }: DeveloperCardProps) {
   const [isFollowing, setIsFollowing] = useState(initialIsFollowing);
   const level = getLevelFromXP(xp);
   const xpProgress = getXPProgress(xp);
 
-  const handleFollowToggle = (e: React.MouseEvent) => {
+  const handleFollowToggle = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsFollowing(!isFollowing);
+
+    try {
+      const response = await fetch("/api/follow", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetUserId: username,
+          action: isFollowing ? "unfollow" : "follow",
+        }),
+      });
+
+      if (response.ok) {
+        setIsFollowing(!isFollowing);
+      }
+    } catch (error) {
+      console.error("Failed to toggle follow:", error);
+    }
   };
 
   return (
@@ -101,14 +119,16 @@ export function DeveloperCard({
           <Badge tone="default" className="text-[11px] shrink-0">
             {level}
           </Badge>
-          <Button
-            variant={isFollowing ? "secondary" : "primary"}
-            size="sm"
-            onClick={handleFollowToggle}
-            className="shrink-0"
-          >
-            {isFollowing ? "Following" : "Follow"}
-          </Button>
+          {!isOwnProfile && (
+            <Button
+              variant={isFollowing ? "secondary" : "primary"}
+              size="sm"
+              onClick={handleFollowToggle}
+              className="shrink-0"
+            >
+              {isFollowing ? "Following" : "Follow"}
+            </Button>
+          )}
         </div>
       </div>
 
