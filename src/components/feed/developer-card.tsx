@@ -212,12 +212,12 @@ export function DeveloperCard({
                   e.stopPropagation();
                   stat.onClick();
                 }}
-                className="flex min-w-0 flex-col gap-1 text-left transition-colors duration-200 hover:text-accent"
+                className="group/stat flex min-w-0 flex-col gap-1 text-left"
               >
-                <span className="text-sm font-semibold text-fg tabular-nums">
+                <span className="text-sm font-semibold text-fg tabular-nums transition-colors duration-200 group-hover/stat:text-accent">
                   {stat.value.toLocaleString("en-US")}
                 </span>
-                <span className="text-[11px] text-fg-subtle">{stat.label}</span>
+                <span className="text-[11px] text-fg-subtle transition-colors duration-200 group-hover/stat:text-accent">{stat.label}</span>
               </button>
             ))}
           </div>
