@@ -839,3 +839,439 @@ export function unstarGitHubRepo(userId: string, owner: string, repo: string) {
   return setGitHubRepoStar(userId, owner, repo, false);
 }
 
+// ---------- GitHub Organizations API ----------
+
+export interface GitHubOrganizationSummary {
+  id: number;
+  login: string;
+  name: string | null;
+  description: string | null;
+  avatar_url: string | null;
+  blog: string | null;
+  location: string | null;
+  html_url: string;
+  public_repos: number;
+  created_at?: string;
+  role?: "admin" | "member" | null;
+}
+
+export interface GitHubOrgMembershipInfo {
+  state: "active" | "pending";
+  role: "admin" | "member";
+}
+
+function parseScopesHeader(scopesHeader: string | null): Set<string> | null {
+  if (scopesHeader === null) return null;
+  return new Set(
+    scopesHeader
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+function hasOrgReadScope(scopesHeader: string | null): boolean {
+  const scopes = parseScopesHeader(scopesHeader);
+  if (!scopes) return true;
+  return (
+    scopes.has("admin:org") ||
+    scopes.has("write:org") ||
+    scopes.has("read:org")
+  );
+}
+
+function hasOrgAdminScope(scopesHeader: string | null): boolean {
+  const scopes = parseScopesHeader(scopesHeader);
+  if (!scopes) return true;
+  return scopes.has("admin:org");
+}
+
+/**
+ * Busca detalhes de uma organização no GitHub (`GET /orgs/{org}`).
+ */
+export async function getGitHubOrgDetails(
+  userId: string,
+  orgLogin: string,
+): Promise<GitHubOrganizationSummary> {
+  if (!isValidGitHubSegment(orgLogin)) {
+    throw new InvalidGitHubPathError("Invalid organization handle");
+  }
+
+  const response = await fetchGitHubApi(
+    userId,
+    `/orgs/${encodeURIComponent(orgLogin)}`,
+  );
+
+  const data = (await response.json()) as {
+    id: number;
+    login: string;
+    name?: string | null;
+    description?: string | null;
+    avatar_url?: string | null;
+    blog?: string | null;
+    location?: string | null;
+    html_url?: string;
+    public_repos?: number;
+    created_at?: string;
+  };
+
+  return {
+    id: data.id,
+    login: data.login,
+    name: data.name ?? data.login,
+    description: data.description ?? null,
+    avatar_url: data.avatar_url ?? null,
+    blog: data.blog ?? null,
+    location: data.location ?? null,
+    html_url: data.html_url ?? `https://github.com/${data.login}`,
+    public_repos: typeof data.public_repos === "number" ? data.public_repos : 0,
+    created_at: data.created_at,
+  };
+}
+
+/**
+ * Verifica o papel do usuário autenticado na organização (`GET /user/memberships/orgs/{org}`).
+ */
+export async function getGitHubOrgMembershipRole(
+  userId: string,
+  orgLogin: string,
+): Promise<GitHubOrgMembershipInfo | null> {
+  if (!isValidGitHubSegment(orgLogin)) return null;
+  const token = await getUserGitHubToken(userId);
+  if (!token) return null;
+
+  try {
+    const response = await fetch(
+      `https://api.github.com/user/memberships/orgs/${encodeURIComponent(orgLogin)}`,
+      {
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "gitflow",
+        },
+      },
+    );
+    if (!response.ok) return null;
+    const data = (await response.json()) as {
+      state?: string;
+      role?: string;
+    };
+    if (
+      (data.state === "active" || data.state === "pending") &&
+      (data.role === "admin" || data.role === "member")
+    ) {
+      return { state: data.state, role: data.role };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lista todas as organizações do usuário autenticado no GitHub (`GET /user/orgs`)
+ * enriquecidas com os detalhes de perfil e papel.
+ */
+export async function getUserGitHubOrgs(userId: string): Promise<{
+  orgs: GitHubOrganizationSummary[];
+  missingScope: boolean;
+}> {
+  const token = await getUserGitHubToken(userId);
+  if (!token) {
+    throw new GitHubApiError("User not authenticated or GitHub token missing", 401);
+  }
+
+  const response = await fetch(
+    "https://api.github.com/user/orgs?per_page=100",
+    {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "gitflow",
+      },
+    },
+  );
+
+  const scopesHeader = response.headers.get("x-oauth-scopes");
+  const missingScope = !hasOrgReadScope(scopesHeader);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new GitHubApiError("GitHub token expired or invalid", 401);
+    }
+    if (response.status === 403 && missingScope) {
+      return { orgs: [], missingScope: true };
+    }
+    throw new GitHubApiError(`GitHub API error: ${response.status}`, response.status);
+  }
+
+  const rawOrgs = (await response.json()) as Array<{
+    id: number;
+    login: string;
+    description: string | null;
+    avatar_url: string | null;
+  }>;
+
+  const enriched = await Promise.all(
+    rawOrgs.slice(0, 25).map(async (item) => {
+      try {
+        const [details, membership] = await Promise.all([
+          getGitHubOrgDetails(userId, item.login),
+          getGitHubOrgMembershipRole(userId, item.login),
+        ]);
+        return {
+          ...details,
+          role: membership?.role ?? null,
+        };
+      } catch {
+        return {
+          id: item.id,
+          login: item.login,
+          name: item.login,
+          description: item.description,
+          avatar_url: item.avatar_url,
+          blog: null,
+          location: null,
+          html_url: `https://github.com/${item.login}`,
+          public_repos: 0,
+          role: null,
+        } satisfies GitHubOrganizationSummary;
+      }
+    }),
+  );
+
+  return { orgs: enriched, missingScope };
+}
+
+/**
+ * Verifica disponibilidade e existência de um handle de organização no GitHub.
+ */
+export async function checkGitHubOrgHandle(
+  userId: string,
+  handle: string,
+): Promise<{
+  status: "available" | "admin_org" | "member_org" | "taken_other" | "unknown";
+  org?: GitHubOrganizationSummary;
+}> {
+  if (!isValidGitHubSegment(handle)) {
+    throw new InvalidGitHubPathError("Invalid GitHub handle");
+  }
+
+  const token = await getUserGitHubToken(userId);
+  if (!token) {
+    throw new GitHubApiError("User not authenticated or GitHub token missing", 401);
+  }
+
+  const accountRes = await fetch(
+    `https://api.github.com/users/${encodeURIComponent(handle)}`,
+    {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "gitflow",
+      },
+    },
+  );
+
+  if (accountRes.status === 404) {
+    return { status: "available" };
+  }
+
+  if (!accountRes.ok) {
+    return { status: "unknown" };
+  }
+
+  const account = (await accountRes.json()) as {
+    type?: string;
+    login: string;
+  };
+
+  if (account.type !== "Organization") {
+    return { status: "taken_other" };
+  }
+
+  try {
+    const [orgDetails, membership] = await Promise.all([
+      getGitHubOrgDetails(userId, account.login),
+      getGitHubOrgMembershipRole(userId, account.login),
+    ]);
+
+    if (membership?.role === "admin") {
+      return {
+        status: "admin_org",
+        org: { ...orgDetails, role: "admin" },
+      };
+    }
+    if (membership?.role === "member") {
+      return {
+        status: "member_org",
+        org: { ...orgDetails, role: "member" },
+      };
+    }
+
+    return {
+      status: "taken_other",
+      org: { ...orgDetails, role: null },
+    };
+  } catch {
+    return { status: "taken_other" };
+  }
+}
+
+/**
+ * Atualiza os dados públicos de uma organização diretamente no GitHub (`PATCH /orgs/{org}`).
+ * Requer que o usuário autenticado seja Owner/Admin da organização e tenha scope `admin:org`.
+ */
+export async function updateGitHubOrgProfile(
+  userId: string,
+  orgLogin: string,
+  data: {
+    name?: string;
+    description?: string;
+    location?: string;
+    blog?: string;
+  },
+): Promise<GitHubOrganizationSummary> {
+  if (!isValidGitHubSegment(orgLogin)) {
+    throw new InvalidGitHubPathError("Invalid organization handle");
+  }
+
+  const token = await getUserGitHubToken(userId);
+  if (!token) {
+    throw new GitHubApiError("User not authenticated or GitHub token missing", 401);
+  }
+
+  const payload: Record<string, string> = {};
+  if (data.name !== undefined && data.name.trim()) payload.name = data.name.trim();
+  if (data.description !== undefined) payload.description = data.description.trim();
+  if (data.location !== undefined) payload.location = data.location.trim();
+  if (data.blog !== undefined) payload.blog = data.blog.trim();
+
+  const response = await fetch(
+    `https://api.github.com/orgs/${encodeURIComponent(orgLogin)}`,
+    {
+      method: "PATCH",
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+        "User-Agent": "gitflow",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+
+  if (!response.ok) {
+    const scopesHeader = response.headers.get("x-oauth-scopes");
+    if (
+      (response.status === 403 || response.status === 404) &&
+      !hasOrgAdminScope(scopesHeader)
+    ) {
+      throw new GitHubApiError(
+        "Reconnect GitHub to grant admin:org permission to update organization settings.",
+        403,
+        "missing_scope",
+      );
+    }
+    if (response.status === 401) {
+      throw new GitHubApiError("GitHub token expired or invalid", 401);
+    }
+    if (response.status === 403) {
+      throw new GitHubApiError(
+        "Only GitHub organization owners can update organization details on GitHub.",
+        403,
+      );
+    }
+    if (response.status === 404) {
+      throw new GitHubApiError("Organization not found on GitHub.", 404);
+    }
+    throw new GitHubApiError(`GitHub API error: ${response.status}`, response.status);
+  }
+
+  const updated = (await response.json()) as {
+    id: number;
+    login: string;
+    name?: string | null;
+    description?: string | null;
+    avatar_url?: string | null;
+    blog?: string | null;
+    location?: string | null;
+    html_url?: string;
+    public_repos?: number;
+    created_at?: string;
+  };
+
+  return {
+    id: updated.id,
+    login: updated.login,
+    name: updated.name ?? updated.login,
+    description: updated.description ?? null,
+    avatar_url: updated.avatar_url ?? null,
+    blog: updated.blog ?? null,
+    location: updated.location ?? null,
+    html_url: updated.html_url ?? `https://github.com/${updated.login}`,
+    public_repos:
+      typeof updated.public_repos === "number" ? updated.public_repos : 0,
+    created_at: updated.created_at,
+  };
+}
+
+/**
+ * Busca repositórios públicos/acessíveis de uma organização no GitHub (`GET /orgs/{org}/repos`).
+ */
+export async function getGitHubOrgRepos(
+  userId: string,
+  orgLogin: string,
+  perPage = 12,
+): Promise<GitHubRepoResponse[]> {
+  if (!isValidGitHubSegment(orgLogin)) return [];
+
+  try {
+    const response = await fetchGitHubApi(
+      userId,
+      `/orgs/${encodeURIComponent(orgLogin)}/repos?sort=updated&per_page=${perPage}`,
+    );
+    const data: unknown = await response.json();
+    return Array.isArray(data) ? (data as GitHubRepoResponse[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Busca membros públicos/acessíveis de uma organização no GitHub (`GET /orgs/{org}/members`).
+ */
+export async function getGitHubOrgMembers(
+  userId: string,
+  orgLogin: string,
+  perPage = 20,
+): Promise<Array<{ id: number; login: string; avatar_url: string; html_url: string }>> {
+  if (!isValidGitHubSegment(orgLogin)) return [];
+
+  try {
+    const response = await fetchGitHubApi(
+      userId,
+      `/orgs/${encodeURIComponent(orgLogin)}/members?per_page=${perPage}`,
+    );
+    const data: unknown = await response.json();
+    return Array.isArray(data)
+      ? (data as Array<{
+          id: number;
+          login: string;
+          avatar_url: string;
+          html_url: string;
+        }>)
+      : [];
+  } catch {
+    return [];
+  }
+}
+

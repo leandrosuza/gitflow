@@ -18,6 +18,7 @@ export interface TeamProject {
   issues: number;
   pullRequests: number;
   coverImage?: string;
+  owner?: string;
 }
 
 export interface TeamActivity {

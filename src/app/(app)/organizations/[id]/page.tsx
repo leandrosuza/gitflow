@@ -27,12 +27,7 @@ import {
 import { TeamSidebar } from "@/components/teams/team-sidebar";
 import { cn, safeExternalUrl } from "@/lib/utils";
 import { useTimedFlag } from "@/lib/use-timed-flag";
-import type { TeamDetail } from "@/lib/teams";
-import {
-  findOrganizationById,
-  toggleOrganizationMembership,
-  useOrganizationsStore,
-} from "@/lib/organizations-store";
+import { TEAMS_DATA, type TeamDetail } from "@/lib/teams";
 import {
   CURRENT_USER,
   prependStoredTask,
@@ -44,17 +39,28 @@ import { getTeamLevelProgress, TEAM_LEVEL_TONES } from "@/lib/levels";
 
 type OrganizationTab = "projects" | "members" | "tasks" | "activity" | "about";
 
+interface ExtendedOrganization extends TeamDetail {
+  githubSynced?: boolean;
+  githubUrl?: string | null;
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function OrganizationProfileContent({
-  organization,
+  initialOrganization,
   allOrganizations,
   organizationBackPath,
 }: {
-  organization: TeamDetail;
+  initialOrganization: ExtendedOrganization;
   allOrganizations: TeamDetail[];
   organizationBackPath: string;
 }) {
+  const [organization, setOrganization] =
+    useState<ExtendedOrganization>(initialOrganization);
   const [activeTab, setActiveTab] = useState<OrganizationTab>("projects");
   const [copiedShare, triggerCopiedShare] = useTimedFlag(2000);
+  const [syncingGithub, setSyncingGithub] = useState(false);
 
   const [projectQuery, setProjectQuery] = useState("");
   const [selectedLanguage, setSelectedLanguage] = useState<string>("All");
@@ -79,10 +85,12 @@ function OrganizationProfileContent({
     tags: "",
   });
 
+  const isDbBacked = UUID_RE.test(organization.id);
   const isMember = organization.isMember;
   const isOrganizationAdmin = isMember && Boolean(organization.isAdmin);
   const levelInfo = getTeamLevelProgress(organization.xp);
   const safeWebsite = safeExternalUrl(organization.website);
+  const safeGithubUrl = safeExternalUrl(organization.githubUrl ?? undefined);
 
   useEffect(() => {
     if (!showCreateTaskModal) return;
@@ -103,7 +111,7 @@ function OrganizationProfileContent({
 
   const storedTaskIds = useMemo(
     () => new Set(storeTasks.map((t) => t.id)),
-    [storeTasks]
+    [storeTasks],
   );
 
   const organizationTasks = useMemo(() => {
@@ -112,7 +120,7 @@ function OrganizationProfileContent({
 
     const matchedFromStore = storeTasks.filter(
       (task) =>
-        projectIds.has(task.projectId) || repoNames.has(task.repository)
+        projectIds.has(task.projectId) || repoNames.has(task.repository),
     );
 
     const starter = buildStarterTeamTasks(organization)
@@ -148,23 +156,23 @@ function OrganizationProfileContent({
     () =>
       organization.teamProjects.reduce(
         (sum, project) => sum + project.stars,
-        0
+        0,
       ),
-    [organization.teamProjects]
+    [organization.teamProjects],
   );
 
   const totalForks = useMemo(
     () =>
       organization.teamProjects.reduce(
         (sum, project) => sum + project.forks,
-        0
+        0,
       ),
-    [organization.teamProjects]
+    [organization.teamProjects],
   );
 
   const availableLanguages = useMemo(() => {
     const unique = Array.from(
-      new Set(organization.teamProjects.map((p) => p.language))
+      new Set(organization.teamProjects.map((p) => p.language)),
     );
     return ["All", ...unique];
   }, [organization.teamProjects]);
@@ -201,9 +209,9 @@ function OrganizationProfileContent({
   const leadsAndMaintainers = useMemo(
     () =>
       organization.teamMembers.filter(
-        (member) => member.role === "Lead" || member.role === "Core Member"
+        (member) => member.role === "Lead" || member.role === "Core Member",
       ),
-    [organization.teamMembers]
+    [organization.teamMembers],
   );
 
   const relatedOrganizations = useMemo(
@@ -211,20 +219,103 @@ function OrganizationProfileContent({
       allOrganizations
         .filter((other) => other.id !== organization.id)
         .slice(0, 3),
-    [allOrganizations, organization.id]
+    [allOrganizations, organization.id],
   );
 
-  const handleToggleMembership = () => {
-    const result = toggleOrganizationMembership(organization.id);
-    if (!result) return;
-    if (!result.isMember && activeTab === "tasks") {
+  const handleToggleMembership = async () => {
+    const nextIsMember = !isMember;
+
+    if (isDbBacked) {
+      try {
+        const res = await fetch(
+          `/api/organizations/${encodeURIComponent(organization.id)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: nextIsMember ? "join" : "leave" }),
+          },
+        );
+        if (!res.ok) {
+          toast("Failed to update membership.");
+          return;
+        }
+        const data = (await res.json()) as {
+          isMember: boolean;
+          membersCount: number;
+        };
+        setOrganization((prev) => ({
+          ...prev,
+          isMember: data.isMember,
+          members: data.membersCount,
+        }));
+        if (!data.isMember && activeTab === "tasks") {
+          setActiveTab("projects");
+        }
+        toast(
+          data.isMember
+            ? `Joined ${organization.name}.`
+            : `Left ${organization.name}.`,
+        );
+        return;
+      } catch {
+        toast("Failed to update membership.");
+        return;
+      }
+    }
+
+    setOrganization((prev) => ({
+      ...prev,
+      isMember: nextIsMember,
+      members: nextIsMember
+        ? prev.members + 1
+        : Math.max(0, prev.members - 1),
+    }));
+    if (!nextIsMember && activeTab === "tasks") {
       setActiveTab("projects");
     }
     toast(
-      result.isMember
-        ? `Joined ${result.name}.`
-        : `Left ${result.name}.`
+      nextIsMember
+        ? `Joined ${organization.name}.`
+        : `Left ${organization.name}.`,
     );
+  };
+
+  const handleSyncFromGitHub = async () => {
+    if (!isDbBacked) return;
+    setSyncingGithub(true);
+    try {
+      const response = await fetch(
+        `/api/organizations/${encodeURIComponent(organization.id)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "sync_github" }),
+        },
+      );
+      if (!response.ok) {
+        const err = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        toast(err?.error || "Organization could not be synced from GitHub.");
+        return;
+      }
+
+      const refreshed = await fetch(
+        `/api/organizations/${encodeURIComponent(organization.slug)}`,
+        { cache: "no-store" },
+      );
+      if (refreshed.ok) {
+        const payload = (await refreshed.json()) as {
+          organization?: ExtendedOrganization;
+        };
+        if (payload.organization) {
+          setOrganization(payload.organization);
+        }
+      }
+      toast("Synchronized with GitHub.");
+    } finally {
+      setSyncingGithub(false);
+    }
   };
 
   const handleCreateTask = (e: React.FormEvent) => {
@@ -292,7 +383,7 @@ function OrganizationProfileContent({
   const updateOrganizationTaskStatus = (
     taskId: string,
     patch: Partial<TaskDetail>,
-    successMessage: string
+    successMessage: string,
   ) => {
     if (storedTaskIds.has(taskId)) {
       updateStoredTask(taskId, (task) => ({ ...task, ...patch }));
@@ -406,6 +497,11 @@ function OrganizationProfileContent({
                       <span className="text-xs font-medium text-fg-muted">
                         @{organization.slug}
                       </span>
+                      {organization.githubSynced && (
+                        <Badge tone="accent" className="shrink-0 text-[11px]">
+                          GitHub Synced
+                        </Badge>
+                      )}
                       {isMember && (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-success-fg">
                           <Octicon name="check" className="h-3.5 w-3.5" />
@@ -459,7 +555,7 @@ function OrganizationProfileContent({
                   <Button
                     type="button"
                     variant={isMember ? "secondary" : "primary"}
-                    onClick={handleToggleMembership}
+                    onClick={() => void handleToggleMembership()}
                     className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
                   >
                     <Octicon
@@ -468,6 +564,34 @@ function OrganizationProfileContent({
                     />
                     {isMember ? "Joined" : "Join Organization"}
                   </Button>
+
+                  {safeGithubUrl && (
+                    <a
+                      href={safeGithubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-none border border-border-muted bg-canvas-inset px-4 text-sm font-medium text-fg transition-colors hover:bg-panel-hover"
+                    >
+                      <Octicon
+                        name="markGithub"
+                        className="mr-1.5 h-4 w-4 text-fg-muted"
+                      />
+                      GitHub
+                    </a>
+                  )}
+
+                  {isDbBacked && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => void handleSyncFromGitHub()}
+                      disabled={syncingGithub}
+                      className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
+                    >
+                      <Octicon name="sync" className="mr-1.5 h-4 w-4" />
+                      {syncingGithub ? "Syncing..." : "Sync GitHub"}
+                    </Button>
+                  )}
 
                   {safeWebsite && (
                     <a
@@ -565,7 +689,7 @@ function OrganizationProfileContent({
                       "flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors",
                       activeTab === tab.id
                         ? "border-accent text-accent"
-                        : "border-transparent text-fg-muted hover:border-border hover:text-fg"
+                        : "border-transparent text-fg-muted hover:border-border hover:text-fg",
                     )}
                   >
                     <span>{tab.label}</span>
@@ -655,7 +779,7 @@ function OrganizationProfileContent({
                                 ? "text-accent"
                                 : activity.type === "member"
                                   ? "text-success-fg"
-                                  : "text-fg-muted"
+                                  : "text-fg-muted",
                             )}
                           />
                         </div>
@@ -756,10 +880,67 @@ function OrganizationProfileContent({
 
 export default function OrganizationProfilePage() {
   const params = useParams<{ id: string }>();
-  const organizations = useOrganizationsStore();
-  const organization = findOrganizationById(organizations, params?.id);
+  const rawId = params?.id;
+  const [loadedOrg, setLoadedOrg] = useState<ExtendedOrganization | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  if (!organization) {
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!rawId) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const res = await fetch(
+          `/api/organizations/${encodeURIComponent(rawId)}`,
+          { cache: "no-store" },
+        );
+        if (active && res.ok) {
+          const data = (await res.json()) as {
+            organization?: ExtendedOrganization;
+          };
+          if (data.organization) {
+            setLoadedOrg(data.organization);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch {
+        // Fall through to starter fallback
+      }
+
+      const decoded = decodeURIComponent(rawId);
+      const fallback =
+        TEAMS_DATA.find(
+          (item) => item.id === decoded || item.slug === decoded,
+        ) ?? null;
+
+      if (active) {
+        setLoadedOrg(fallback);
+        setLoading(false);
+      }
+    }
+
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [rawId]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-bg">
+        <div className="mx-auto max-w-[1200px] px-4 py-12 text-sm text-fg-muted sm:px-6">
+          Loading organization...
+        </div>
+      </div>
+    );
+  }
+
+  if (!loadedOrg) {
     return (
       <div className="min-h-screen bg-bg">
         <div className="mx-auto max-w-2xl space-y-6 px-6 py-16">
@@ -776,8 +957,7 @@ export default function OrganizationProfilePage() {
               Organization not found
             </h1>
             <p className="mt-1 max-w-sm text-xs text-fg-muted">
-              This organization does not exist or may have been removed from
-              this browser.
+              This organization does not exist in GitFlow yet.
             </p>
             <div className="mt-5 flex items-center gap-3">
               <ButtonLink href="/organizations" variant="secondary" size="sm">
@@ -794,13 +974,13 @@ export default function OrganizationProfilePage() {
     );
   }
 
-  const organizationBackPath = `/organizations/${params?.id ?? organization.slug}`;
+  const organizationBackPath = `/organizations/${rawId ?? loadedOrg.slug}`;
 
   return (
     <OrganizationProfileContent
-      key={organization.id}
-      organization={organization}
-      allOrganizations={organizations}
+      key={loadedOrg.id}
+      initialOrganization={loadedOrg}
+      allOrganizations={TEAMS_DATA}
       organizationBackPath={organizationBackPath}
     />
   );

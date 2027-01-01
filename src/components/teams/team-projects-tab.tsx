@@ -64,7 +64,11 @@ export function TeamProjectsTab({
           {projects.map((project) => (
             <Link
               key={project.id}
-              href={`/projects/${project.id}`}
+              href={
+                project.owner
+                  ? `/projects/${encodeURIComponent(project.name)}?owner=${encodeURIComponent(project.owner)}`
+                  : `/projects/${encodeURIComponent(project.id)}`
+              }
               className="group bg-panel rounded-none border border-border-muted hover:border-accent/50 transition-colors overflow-hidden flex flex-col"
             >
               <div className="relative h-28 overflow-hidden border-b border-border-muted bg-gradient-to-br from-accent-emphasis/15 via-canvas-inset to-panel">

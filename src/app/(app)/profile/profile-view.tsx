@@ -515,9 +515,10 @@ export function ProfileView({
                     {profile.teams && profile.teams.length > 0 ? (
                       <div className="space-y-4">
                         {profile.teams.map((team) => (
-                          <div
+                          <Link
                             key={team.id}
-                            className="bg-panel rounded-none border border-border-muted p-5"
+                            href={`/organizations/${encodeURIComponent(team.slug)}${nextFromQuery ? `?${nextFromQuery.slice(1)}` : ""}`}
+                            className="block bg-panel rounded-none border border-border-muted p-5 hover:border-border-emphasis transition-colors"
                           >
                             <div className="flex items-start gap-4">
                               {team.avatar ? (
@@ -533,7 +534,9 @@ export function ProfileView({
                               )}
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <h3 className="text-base font-semibold text-fg">{team.name}</h3>
+                                  <h3 className="text-base font-semibold text-fg hover:text-accent transition-colors">
+                                    {team.name}
+                                  </h3>
                                   <Badge tone="accent" className="text-xs">{team.role}</Badge>
                                 </div>
                                 <p className="text-sm text-fg-muted mt-1 line-clamp-2">
@@ -553,7 +556,7 @@ export function ProfileView({
                                 )}
                               </div>
                             </div>
-                          </div>
+                          </Link>
                         ))}
                       </div>
                     ) : (
@@ -561,9 +564,25 @@ export function ProfileView({
                         <Octicon name="organization" className="h-12 w-12 text-fg-muted mx-auto mb-3" />
                         <p className="text-sm text-fg-muted">Sem organização</p>
                         {isOwnProfile && (
-                          <p className="text-xs text-fg-subtle mt-2">
-                            Você ainda não faz parte de nenhuma organização
-                          </p>
+                          <>
+                            <p className="text-xs text-fg-subtle mt-2">
+                              Você ainda não faz parte de nenhuma organização
+                            </p>
+                            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                              <Link
+                                href="/organizations/new"
+                                className="inline-flex h-8 items-center justify-center rounded-none border border-accent bg-accent-emphasis px-3 text-xs font-semibold text-white hover:bg-accent transition-colors"
+                              >
+                                New Organization
+                              </Link>
+                              <Link
+                                href="/organizations"
+                                className="inline-flex h-8 items-center justify-center rounded-none border border-border-muted bg-canvas-inset px-3 text-xs font-medium text-fg hover:bg-panel-hover transition-colors"
+                              >
+                                Browse Organizations
+                              </Link>
+                            </div>
+                          </>
                         )}
                       </div>
                     )}

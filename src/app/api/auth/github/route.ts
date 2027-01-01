@@ -9,9 +9,10 @@ import {
 } from "@/lib/oauth";
 
 const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
-// GitHub's "user" scope grants profile/email/follow access, and "public_repo"
-// allows starring/unstarring public repositories on GitHub.
-const GITHUB_SCOPE = "user public_repo";
+// GitHub's "user" scope grants profile/email/follow access, "public_repo"
+// allows starring public repositories, and "admin:org" enables reading org
+// memberships and syncing organization profiles via PATCH /orgs/{org}.
+const GITHUB_SCOPE = "user public_repo admin:org";
 
 function isSecureRequest(request: Request): boolean {
   if (isHttpsAppUrl()) return true;

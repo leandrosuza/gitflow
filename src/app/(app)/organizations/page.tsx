@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PageBanner } from "@/components/layout/page-banner";
 import { TeamCard } from "@/components/feed/team-card";
 import { Octicon } from "@/components/ui/octicon";
@@ -16,14 +16,31 @@ import {
 } from "@/components/ui/filter-bar";
 import { toast } from "@/components/ui/toaster";
 import { getTeamLevelFromXP, type TeamLevel } from "@/lib/levels";
-import {
-  toggleOrganizationMembership,
-  useOrganizationsStore,
-} from "@/lib/organizations-store";
+import { TEAMS_DATA, type TeamDetail } from "@/lib/teams";
 
 type ShowFilter = "all" | "joined" | "open" | "popular";
 type LevelFilter = "All" | TeamLevel;
 type SortOption = "xp" | "members" | "projects";
+
+interface DbOrganizationSummary {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  mission: string;
+  avatar: string;
+  coverImage: string;
+  location: string;
+  website?: string;
+  createdAt: string;
+  members: number;
+  projects: number;
+  xp: number;
+  isMember: boolean;
+  isAdmin: boolean;
+  topics: string[];
+  source?: "db";
+}
 
 const SHOW_FILTERS = [
   { value: "all", label: "All" },
@@ -46,21 +63,73 @@ const SORT_OPTIONS = [
   { value: "projects", label: "Projects" },
 ] as const;
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default function OrganizationsPage() {
-  const organizations = useOrganizationsStore();
+  const [dbOrganizations, setDbOrganizations] = useState<TeamDetail[]>([]);
+  const [showcaseOverrides, setShowcaseOverrides] = useState<
+    Record<string, boolean>
+  >({});
   const [searchQuery, setSearchQuery] = useState("");
   const [showFilter, setShowFilter] = useState<ShowFilter>("all");
   const [levelFilter, setLevelFilter] = useState<LevelFilter>("All");
   const [sortBy, setSortBy] = useState<SortOption>("xp");
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/organizations", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return (await response.json()) as {
+          organizations?: DbOrganizationSummary[];
+        };
+      })
+      .then((data) => {
+        if (!active || !data || !Array.isArray(data.organizations)) return;
+        const mapped: TeamDetail[] = data.organizations.map((org) => ({
+          ...org,
+          teamMembers: [],
+          teamProjects: [],
+          activities: [],
+        }));
+        setDbOrganizations(mapped);
+      })
+      .catch(() => {
+        // Fall back to starter directory if fetch fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const organizations = useMemo(() => {
+    const dbSlugs = new Set(dbOrganizations.map((org) => org.slug.toLowerCase()));
+    const remainingShowcase = TEAMS_DATA.filter(
+      (org) => !dbSlugs.has(org.slug.toLowerCase()),
+    ).map((org) => {
+      const override = showcaseOverrides[org.id];
+      if (typeof override !== "boolean" || override === org.isMember) {
+        return org;
+      }
+      return {
+        ...org,
+        isMember: override,
+        members: override ? org.members + 1 : Math.max(0, org.members - 1),
+      };
+    });
+
+    return [...dbOrganizations, ...remainingShowcase];
+  }, [dbOrganizations, showcaseOverrides]);
+
   const joinedCount = useMemo(
     () => organizations.filter((org) => org.isMember).length,
-    [organizations]
+    [organizations],
   );
 
   const totalProjects = useMemo(
     () => organizations.reduce((acc, org) => acc + org.projects, 0),
-    [organizations]
+    [organizations],
   );
 
   const filteredOrganizations = useMemo(() => {
@@ -96,7 +165,7 @@ export default function OrganizationsPage() {
   }, [organizations, searchQuery, showFilter, levelFilter, sortBy]);
 
   const hasActiveFilters = Boolean(
-    searchQuery || showFilter !== "all" || levelFilter !== "All"
+    searchQuery || showFilter !== "all" || levelFilter !== "All",
   );
 
   const resetFilters = () => {
@@ -105,18 +174,51 @@ export default function OrganizationsPage() {
     setLevelFilter("All");
   };
 
-  const handleJoinToggle = (orgId: string, e: React.MouseEvent) => {
+  const handleJoinToggle = async (org: TeamDetail, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    const result = toggleOrganizationMembership(orgId);
-    if (result) {
-      toast(
-        result.isMember
-          ? `Joined ${result.name}.`
-          : `Left ${result.name}.`
-      );
+    if (UUID_RE.test(org.id)) {
+      const nextJoin = !org.isMember;
+      try {
+        const response = await fetch(
+          `/api/organizations/${encodeURIComponent(org.id)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: nextJoin ? "join" : "leave" }),
+          },
+        );
+        if (response.ok) {
+          const result = (await response.json()) as {
+            isMember: boolean;
+            membersCount: number;
+          };
+          setDbOrganizations((prev) =>
+            prev.map((item) =>
+              item.id === org.id
+                ? {
+                    ...item,
+                    isMember: result.isMember,
+                    members: result.membersCount,
+                  }
+                : item,
+            ),
+          );
+          toast(
+            result.isMember ? `Joined ${org.name}.` : `Left ${org.name}.`,
+          );
+          return;
+        }
+      } catch {
+        toast("Failed to update organization membership.");
+        return;
+      }
     }
+
+    const next = !org.isMember;
+    setShowcaseOverrides((prev) => ({ ...prev, [org.id]: next }));
+    toast(next ? `Joined ${org.name}.` : `Left ${org.name}.`);
   };
 
   return (
@@ -124,7 +226,7 @@ export default function OrganizationsPage() {
       <PageBanner
         eyebrow="Collaboration"
         title="Organizations"
-        description="Join engineering organizations, collaborate on open-source repositories, and climb organization tiers together."
+        description="Join engineering organizations, sync teams from GitHub, and climb organization tiers together."
       >
         <ButtonLink href="/organizations/new">
           <Octicon name="plus" className="h-4 w-4" />
@@ -225,7 +327,7 @@ export default function OrganizationsPage() {
                 topics={org.topics}
                 isMember={org.isMember}
                 isAdmin={org.isAdmin}
-                onJoinToggle={(e) => handleJoinToggle(org.id, e)}
+                onJoinToggle={(e) => void handleJoinToggle(org, e)}
               />
             ))}
           </div>
