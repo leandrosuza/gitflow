@@ -32,8 +32,6 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const currentUser = await getCurrentUser();
-  console.log("[Org API] Current user:", currentUser?.id, currentUser?.username);
-  console.log("[Org API] Checking creator ID");
 
   const { id } = await params;
   const decodedId = decodeURIComponent(id).trim();
@@ -45,10 +43,6 @@ export async function GET(
       { status: 404 },
     );
   }
-
-  console.log("[Org API] dbOrg.creatorUserId:", dbOrg.creatorUserId);
-  console.log("[Org API] currentUser?.id:", currentUser?.id);
-  console.log("[Org API] Is creator?", currentUser?.id === dbOrg.creatorUserId);
 
   const dbMembers = await getOrganizationMembers(dbOrg.id);
   const currentMembership = currentUser ? dbMembers.find((m) => m.id === currentUser.id) : null;
@@ -110,9 +104,6 @@ export async function GET(
     }
   }
 
-  const isCreator = currentUser ? dbOrg.creatorUserId === currentUser.id : false;
-  console.log("[Org API] Computed isCreator:", isCreator);
-
   const organization = {
     id: dbOrg.id,
     name: dbOrg.name,
@@ -131,7 +122,7 @@ export async function GET(
     xp: dbOrg.xp,
     isMember: Boolean(currentMembership),
     isAdmin: currentMembership?.role === "Lead",
-    isCreator,
+    isCreator: currentUser ? dbOrg.creatorUserId === currentUser.id : false,
     creatorUserId: dbOrg.creatorUserId,
     topics: dbOrg.topics,
     teamMembers: dbMembers.map((m) => ({
