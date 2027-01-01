@@ -53,3 +53,39 @@ export async function GET(
     );
   }
 }
+
+// Check if current user is following a specific user
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ username: string }> }
+) {
+  const { username } = await params;
+
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ isFollowing: false }, { status: 200 });
+    }
+
+    const token = await getUserGitHubToken(user.id);
+    if (!token) {
+      return NextResponse.json({ isFollowing: false }, { status: 200 });
+    }
+
+    const response = await fetch(`https://api.github.com/user/following/${username}`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "GitFlow/1.0",
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+    });
+
+    const isFollowing = response.ok;
+    console.log("[GitHubUserAPI] Following status for", username, ":", isFollowing);
+    return NextResponse.json({ isFollowing });
+  } catch (error) {
+    console.error("[GitHubUserAPI] Failed to check following status:", error);
+    return NextResponse.json({ isFollowing: false }, { status: 200 });
+  }
+}

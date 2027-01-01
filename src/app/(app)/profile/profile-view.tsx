@@ -154,8 +154,19 @@ export function ProfileView({
           setIsGithubDataLoading(false);
         });
 
-      // Check if following (this would need auth token, so we'll just set false for now)
-      setIsFollowingOnGitHub(false);
+      // Check if following using the POST endpoint
+      fetch(`/api/github/user/${profile.githubUsername}`, {
+        method: "POST",
+      })
+        .then(res => res.json())
+        .then(data => {
+          console.log("[ProfileView] Following status:", data.isFollowing);
+          setIsFollowingOnGitHub(data.isFollowing);
+        })
+        .catch(err => {
+          console.error("[ProfileView] Failed to check following status:", err);
+          setIsFollowingOnGitHub(false);
+        });
     }
   }, [profile.githubUsername]);
 
@@ -177,28 +188,10 @@ export function ProfileView({
 
       if (result.success) {
         setIsFollowingOnGitHub(true);
-        console.log("[ProfileView] Follow successful, refreshing GitHub data...");
+        console.log("[ProfileView] Follow successful");
         
-        // Refresh GitHub data with retry (GitHub may have delay in updating counters)
-        const refreshFollowData = async (retryCount = 0) => {
-          try {
-            const res = await fetch(`/api/github/user/${profile.githubUsername}`);
-            const data = await res.json();
-            console.log("[ProfileView] Updated GitHub data (attempt", retryCount + 1, "):", data.followers, data.following, data.public_repos);
-            setGithubData({
-              followers: data.followers,
-              following: data.following,
-              repos: data.public_repos,
-            });
-          } catch (err) {
-            console.error("[ProfileView] Failed to refresh GitHub data:", err);
-            if (retryCount < 4) {
-              setTimeout(() => refreshFollowData(retryCount + 1), 2000);
-            }
-          }
-        };
-        
-        refreshFollowData();
+        // Don't refresh counters - GitHub doesn't update them immediately
+        // The following status is now correct, that's what matters
       } else {
         console.error("[ProfileView] Follow failed:", result.error);
         alert("Failed to follow on GitHub. Please check your GitHub permissions.");
@@ -229,28 +222,10 @@ export function ProfileView({
 
       if (result.success) {
         setIsFollowingOnGitHub(false);
-        console.log("[ProfileView] Unfollow successful, refreshing GitHub data...");
+        console.log("[ProfileView] Unfollow successful");
         
-        // Refresh GitHub data with retry (GitHub may have delay in updating counters)
-        const refreshUnfollowData = async (retryCount = 0) => {
-          try {
-            const res = await fetch(`/api/github/user/${profile.githubUsername}`);
-            const data = await res.json();
-            console.log("[ProfileView] Updated GitHub data (attempt", retryCount + 1, "):", data.followers, data.following, data.public_repos);
-            setGithubData({
-              followers: data.followers,
-              following: data.following,
-              repos: data.public_repos,
-            });
-          } catch (err) {
-            console.error("[ProfileView] Failed to refresh GitHub data:", err);
-            if (retryCount < 4) {
-              setTimeout(() => refreshUnfollowData(retryCount + 1), 2000);
-            }
-          }
-        };
-        
-        refreshUnfollowData();
+        // Don't refresh counters - GitHub doesn't update them immediately
+        // The following status is now correct, that's what matters
       } else {
         console.error("[ProfileView] Unfollow failed:", result.error);
         alert("Failed to unfollow on GitHub. Please check your GitHub permissions.");
