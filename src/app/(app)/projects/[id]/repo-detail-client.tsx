@@ -44,11 +44,13 @@ interface RepoDetailPageProps {
   repo: GitHubRepoData;
   files: FileNode[];
   fileContent: string | null;
+  fileContentsCache: Record<string, string>;
 }
 
-export default function RepoDetailPage({ repo, files, fileContent }: RepoDetailPageProps) {
+export default function RepoDetailPage({ repo, files, fileContent, fileContentsCache }: RepoDetailPageProps) {
   const [isStarred, setIsStarred] = useState(false);
   const [selectedFile, setSelectedFile] = useState<FileNode | null>(null);
+  const [currentFileContent, setCurrentFileContent] = useState<string | null>(fileContent);
   const router = useRouter();
 
   const safeHomepageUrl = safeExternalUrl(repo.homepage);
@@ -60,12 +62,19 @@ export default function RepoDetailPage({ repo, files, fileContent }: RepoDetailP
   const handleFileClick = (file: FileNode) => {
     if (file.type === "file") {
       setSelectedFile(file);
+      // Use cached content if available
+      if (fileContentsCache[file.path]) {
+        setCurrentFileContent(fileContentsCache[file.path]);
+      } else {
+        setCurrentFileContent(null);
+      }
       router.push(`/projects/${repo.name}?owner=${repo.owner.login}&path=${file.path}`);
     }
   };
 
   const handleGoToRepo = () => {
     setSelectedFile(null);
+    setCurrentFileContent(null);
     router.push(`/projects/${repo.name}?owner=${repo.owner.login}`);
   };
 
@@ -113,6 +122,7 @@ export default function RepoDetailPage({ repo, files, fileContent }: RepoDetailP
                   repo={repo.name}
                   files={files}
                   onFileClick={handleFileClick}
+                  selectedPath={selectedFile?.path}
                 />
               )}
             </div>
@@ -180,7 +190,7 @@ export default function RepoDetailPage({ repo, files, fileContent }: RepoDetailP
               </div>
             </article>
 
-            {fileContent && (
+            {currentFileContent && (
               <section className="border-t border-border-muted pt-8">
                 <div className="mb-4 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -203,13 +213,13 @@ export default function RepoDetailPage({ repo, files, fileContent }: RepoDetailP
                     </span>
                   </div>
                   <pre className="text-sm text-fg whitespace-pre-wrap font-mono p-4 overflow-x-auto bg-panel">
-                    {fileContent}
+                    {currentFileContent}
                   </pre>
                 </div>
               </section>
             )}
 
-            {!fileContent && files.length > 0 && (
+            {!currentFileContent && files.length > 0 && (
               <section className="border-t border-border-muted pt-8">
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="text-xl font-semibold text-fg">

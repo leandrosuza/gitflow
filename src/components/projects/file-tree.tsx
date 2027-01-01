@@ -19,9 +19,10 @@ interface FileTreeProps {
   repo: string;
   files: FileNode[];
   onFileClick?: (file: FileNode) => void;
+  selectedPath?: string | null;
 }
 
-export function FileTree({ owner, repo, files, onFileClick }: FileTreeProps) {
+export function FileTree({ owner, repo, files, onFileClick, selectedPath }: FileTreeProps) {
   const [expandedDirs, setExpandedDirs] = useState<Set<string>>(new Set());
 
   const toggleDir = (path: string) => {
@@ -36,9 +37,63 @@ export function FileTree({ owner, repo, files, onFileClick }: FileTreeProps) {
     });
   };
 
+  const getFileIcon = (type: string, name: string) => {
+    if (type === "dir") return "gear";
+    const ext = name.split(".").pop()?.toLowerCase();
+    switch (ext) {
+      case "ts":
+      case "tsx":
+      case "js":
+      case "jsx":
+        return "check";
+      case "css":
+        return "check";
+      case "html":
+        return "check";
+      case "json":
+        return "check";
+      case "md":
+        return "book";
+      case "py":
+        return "check";
+      case "rs":
+        return "check";
+      default:
+        return "check";
+    }
+  };
+
+  const getFileColor = (type: string, name: string) => {
+    if (type === "dir") return "text-fg";
+    const ext = name.split(".").pop()?.toLowerCase();
+    switch (ext) {
+      case "ts":
+      case "tsx":
+        return "text-accent";
+      case "js":
+      case "jsx":
+        return "text-accent";
+      case "css":
+        return "text-purple-500";
+      case "html":
+        return "text-orange-500";
+      case "json":
+        return "text-yellow-500";
+      case "md":
+        return "text-blue-500";
+      case "py":
+        return "text-green-500";
+      case "rs":
+        return "text-orange-600";
+      default:
+        return "text-fg";
+    }
+  };
+
   const renderNode = (node: FileNode, depth: number = 0) => {
     const isExpanded = expandedDirs.has(node.path);
-    const paddingLeft = depth * 16;
+    const isSelected = selectedPath === node.path;
+    const paddingLeft = depth * 12;
 
     if (node.type === "dir") {
       return (
@@ -46,14 +101,19 @@ export function FileTree({ owner, repo, files, onFileClick }: FileTreeProps) {
           <button
             type="button"
             onClick={() => toggleDir(node.path)}
-            className="flex items-center gap-2 w-full py-1.5 text-left hover:bg-panel-hover transition-colors border-b border-border-muted last:border-b-0"
-            style={{ paddingLeft: `${paddingLeft + 8}px` }}
+            className={`flex items-center gap-1 w-full py-1 text-left hover:bg-panel-hover transition-colors ${
+              isSelected ? "bg-panel-hover" : ""
+            }`}
+            style={{ paddingLeft: `${paddingLeft + 4}px` }}
           >
             <Octicon
               name={isExpanded ? "arrowLeft" : "arrowLeft"}
               className={`h-3.5 w-3.5 text-fg-muted shrink-0 transition-transform ${isExpanded ? "rotate-90" : ""}`}
             />
-            <Octicon name="gear" className="h-4 w-4 text-fg-muted shrink-0" />
+            <Octicon
+              name={getFileIcon(node.type, node.name)}
+              className={`h-4 w-4 shrink-0 ${isExpanded ? "text-fg" : "text-fg-muted"}`}
+            />
             <span className="text-sm text-fg truncate font-medium">{node.name}</span>
           </button>
           {isExpanded && (
@@ -70,14 +130,16 @@ export function FileTree({ owner, repo, files, onFileClick }: FileTreeProps) {
         key={node.path}
         type="button"
         onClick={() => onFileClick?.(node)}
-        className="flex items-center gap-2 w-full py-1.5 text-left hover:bg-panel-hover transition-colors border-b border-border-muted last:border-b-0"
-        style={{ paddingLeft: `${paddingLeft + 24}px` }}
+        className={`flex items-center gap-1 w-full py-1 text-left hover:bg-panel-hover transition-colors ${
+          isSelected ? "bg-panel-hover" : ""
+        }`}
+        style={{ paddingLeft: `${paddingLeft + 20}px` }}
       >
-        <Octicon name="check" className="h-4 w-4 text-fg-muted shrink-0" />
+        <Octicon
+          name={getFileIcon(node.type, node.name)}
+          className={`h-4 w-4 shrink-0 ${getFileColor(node.type, node.name)}`}
+        />
         <span className="text-sm text-fg truncate">{node.name}</span>
-        <span className="ml-auto text-xs text-fg-muted tabular-nums">
-          {node.size > 0 ? formatSize(node.size) : ""}
-        </span>
       </button>
     );
   };
@@ -139,19 +201,22 @@ export function FileTree({ owner, repo, files, onFileClick }: FileTreeProps) {
 
   return (
     <div className="rounded-none border border-border-muted bg-panel overflow-hidden">
-      <div className="px-4 py-3 border-b border-border-muted flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-          Files
-        </h3>
-        <Badge className="text-xs">{files.length} items</Badge>
+      <div className="px-3 py-2 border-b border-border-muted flex items-center justify-between bg-canvas-inset">
+        <div className="flex items-center gap-2">
+          <Octicon name="gear" className="h-4 w-4 text-fg-muted" />
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+            Files
+          </h3>
+        </div>
+        <Badge className="text-xs bg-panel">{files.length}</Badge>
       </div>
-      <div className="max-h-[calc(100vh-200px)] overflow-y-auto">
+      <div className="max-h-[calc(100vh-280px)] overflow-y-auto">
         {tree.length === 0 ? (
           <div className="p-4 text-center text-fg-muted text-sm">
             No files found
           </div>
         ) : (
-          <div className="space-y-0">
+          <div className="space-y-0 py-1">
             {tree.map((node) => renderNode(node))}
           </div>
         )}

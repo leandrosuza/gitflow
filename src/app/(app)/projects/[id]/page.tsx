@@ -37,6 +37,7 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
     html_url: string | null;
   }> = [];
   let fileContent: string | null = null;
+  let fileContentsCache: Record<string, string> = {};
 
   // If owner is provided, fetch that user's repos
   if (owner) {
@@ -53,6 +54,19 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
         if (repoData) {
           try {
             files = await getGitHubRepoContents(currentUser.id, owner, repoData.name);
+
+            // Preload content for small files (< 50KB)
+            const smallFiles = files.filter((f) => f.type === "file" && f.size < 50000);
+            for (const file of smallFiles) {
+              try {
+                const content = await getGitHubFileContent(currentUser.id, owner, repoData.name, file.path);
+                if (content) {
+                  fileContentsCache[file.path] = content;
+                }
+              } catch (error) {
+                console.error(`Failed to preload content for ${file.path}:`, error);
+              }
+            }
 
             // Fetch file content if path is provided
             if (path) {
@@ -83,6 +97,19 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
       if (repoData) {
         try {
           files = await getGitHubRepoContents(currentUser.id, repoData.full_name.split("/")[0], repoData.name);
+
+          // Preload content for small files (< 50KB)
+          const smallFiles = files.filter((f) => f.type === "file" && f.size < 50000);
+          for (const file of smallFiles) {
+            try {
+              const content = await getGitHubFileContent(currentUser.id, repoData.full_name.split("/")[0], repoData.name, file.path);
+              if (content) {
+                fileContentsCache[file.path] = content;
+              }
+            } catch (error) {
+              console.error(`Failed to preload content for ${file.path}:`, error);
+            }
+          }
 
           // Fetch file content if path is provided
           if (path) {
@@ -128,5 +155,5 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
     },
   };
 
-  return <RepoDetailPage repo={repo} files={files} fileContent={fileContent} />;
+  return <RepoDetailPage repo={repo} files={files} fileContent={fileContent} fileContentsCache={fileContentsCache} />;
 }
