@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { isAllowedRequestOrigin } from "@/lib/oauth";
 import {
   getOrganizationByIdOrSlug,
   getOrganizationMembers,
@@ -153,10 +152,6 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!isAllowedRequestOrigin(request.headers.get("origin"))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
   const currentUser = await getCurrentUser();
   if (!currentUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
