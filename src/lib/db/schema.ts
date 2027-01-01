@@ -149,6 +149,30 @@ export const organizationMembers = pgTable(
   (t) => [primaryKey({ columns: [t.organizationId, t.userId] })],
 );
 
+const applicationStatusEnum = pgEnum("application_status", ["pending", "approved", "rejected"]);
+
+export const organizationApplications = pgTable(
+  "organization_applications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: applicationStatusEnum("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    index("organization_applications_org_idx").on(t.organizationId),
+    index("organization_applications_user_idx").on(t.userId),
+    index("organization_applications_status_idx").on(t.status),
+  ],
+);
+
 // ---------- Marketplace ----------
 
 export const marketplaceListings = pgTable("marketplace_listings", {
