@@ -1244,7 +1244,7 @@ export async function getGitHubOrgMembers(
   userId: string,
   orgLogin: string,
   perPage = 20,
-): Promise<Array<{ id: number; login: string; avatar_url: string; html_url: string }>> {
+): Promise<Array<{ id: number; login: string; avatar_url: string; html_url: string; role: string }>> {
   if (!isValidGitHubSegment(orgLogin)) return [];
 
   try {
@@ -1259,6 +1259,7 @@ export async function getGitHubOrgMembers(
           login: string;
           avatar_url: string;
           html_url: string;
+          role: string;
         }>)
       : [];
   } catch {

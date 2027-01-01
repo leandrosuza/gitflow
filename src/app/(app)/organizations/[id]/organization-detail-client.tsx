@@ -45,7 +45,7 @@ interface OrganizationDetail {
     name: string;
     username: string;
     avatar: string;
-    role: string;
+    role: "Lead" | "Core Member" | "Member";
     joinedAt: string;
   }>;
   teamProjects: Array<{
@@ -56,6 +56,8 @@ interface OrganizationDetail {
     languageColor: string;
     stars: number;
     forks: number;
+    issues: number;
+    pullRequests: number;
   }>;
   activities: any[];
   githubSynced: boolean;
@@ -379,7 +381,7 @@ function OrganizationProfileContent({
                         </Badge>
                       )}
                       {organization.githubSynced && (
-                        <Badge tone="muted" className="shrink-0 text-[11px]">
+                        <Badge tone="accent" className="shrink-0 text-[11px]">
                           <Octicon name="markGithub" className="h-3 w-3 mr-1" />
                           Synced
                         </Badge>
@@ -637,7 +639,7 @@ function OrganizationProfileContent({
 
               {activeTab === "members" && (
                 <TeamMembersTab
-                  members={filteredMembers}
+                  members={filteredMembers as any}
                   memberQuery={memberQuery}
                   onMemberQueryChange={setMemberQuery}
                   roleFilter={roleFilter}
@@ -751,7 +753,7 @@ function OrganizationProfileContent({
           </div>
 
           <TeamSidebar
-            team={organization}
+            team={organization as any}
             levelInfo={levelInfo}
             leadsAndMaintainers={leadsAndMaintainers}
             relatedTeams={[]}

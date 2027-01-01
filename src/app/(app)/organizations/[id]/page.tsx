@@ -20,7 +20,7 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
     name: string;
     username: string;
     avatar: string;
-    role: string;
+    role: "Lead" | "Core Member" | "Member";
     joinedAt: string;
   }> = [];
 
@@ -96,7 +96,6 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
     githubSynced: githubTeamMembers.length > 0,
     githubUrl: githubTeamMembers.length > 0 ? `https://github.com/${dbOrg.slug}` : undefined,
   };
-}
 
   return organization;
 }

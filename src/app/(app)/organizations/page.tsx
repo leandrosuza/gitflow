@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/filter-bar";
 import { toast } from "@/components/ui/toaster";
 import { getTeamLevelFromXP, type TeamLevel } from "@/lib/levels";
+import { type TeamDetail } from "@/lib/teams";
 
 type ShowFilter = "all" | "joined" | "open" | "popular";
 type LevelFilter = "All" | TeamLevel;
@@ -85,11 +86,12 @@ export default function OrganizationsPage() {
       })
       .then((data) => {
         if (!active || !data || !Array.isArray(data.organizations)) return;
-        const mapped: TeamDetail[] = data.organizations.map((org) => ({
+        const mapped: OrganizationDetail[] = data.organizations.map((org) => ({
           ...org,
           teamMembers: [],
           teamProjects: [],
           activities: [],
+          isAdmin: org.isAdmin ?? false,
         }));
         setDbOrganizations(mapped);
       })
