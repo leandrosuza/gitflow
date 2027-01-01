@@ -4,6 +4,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { getUserGitHubRepos } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
 
+export const dynamic = "force-dynamic";
+
 interface ProfilePageProps {
   searchParams: {
     developer?: string;
