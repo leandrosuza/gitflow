@@ -9,20 +9,14 @@ import {
 } from "@/components/ui/filter-bar";
 import { Heading } from "@/components/ui/text";
 import { DevelopersFilter } from "./developers-filter";
-import { getDevelopers, getDeveloperCount } from "@/lib/db/queries";
+import { getDevelopers, getDeveloperCount, DEVELOPER_SHOW_FILTERS, DEVELOPER_LEVEL_FILTERS } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
-
-const SHOW_FILTERS = ["all", "following", "popular", "recent"] as const;
-const LEVEL_FILTERS = ["All", "Senior", "Pleno", "Junior", "Aprendiz"] as const;
-
-type ShowFilter = (typeof SHOW_FILTERS)[number];
-type LevelFilter = (typeof LEVEL_FILTERS)[number];
 
 interface DevelopersPageProps {
   searchParams: Promise<{
     search?: string;
-    show?: ShowFilter;
-    level?: LevelFilter;
+    show?: (typeof DEVELOPER_SHOW_FILTERS)[number];
+    level?: (typeof DEVELOPER_LEVEL_FILTERS)[number];
   }>;
 }
 
@@ -41,8 +35,8 @@ async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
 
   const developers = await getDevelopers({
     search,
-    show,
-    level,
+    show: show as any,
+    level: level as any,
     currentUserId: currentUser?.id,
     limit: 30,
     offset: 0,
@@ -50,8 +44,8 @@ async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
 
   const totalCount = await getDeveloperCount({
     search,
-    show,
-    level,
+    show: show as any,
+    level: level as any,
     currentUserId: currentUser?.id,
   });
 
@@ -68,8 +62,8 @@ async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
           search={search ?? ""}
           show={show}
           level={level}
-          showOptions={SHOW_FILTERS}
-          levelOptions={LEVEL_FILTERS}
+          showOptions={DEVELOPER_SHOW_FILTERS}
+          levelOptions={DEVELOPER_LEVEL_FILTERS}
         />
 
         <div className="flex items-center justify-between">
@@ -98,8 +92,9 @@ async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
                   repositories={developer.githubPublicRepos}
                   languages={developer.skills}
                   xp={developer.xp}
-                  isFollowing={false}
+                  isFollowing={developer.isFollowing}
                   isOwnProfile={developer.id === currentUser?.id}
+                  userId={developer.id}
                 />
               </a>
             ))}

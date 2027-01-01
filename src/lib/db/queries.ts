@@ -319,6 +319,12 @@ export async function getFollowing(userId: string, limit = 20, offset = 0) {
 
 // ---------- Developer Listing Queries ----------
 
+export const DEVELOPER_SHOW_FILTERS = ["all", "following", "popular", "recent"] as const;
+export const DEVELOPER_LEVEL_FILTERS = ["All", "Senior", "Pleno", "Junior", "Aprendiz"] as const;
+
+export type DeveloperShowFilter = (typeof DEVELOPER_SHOW_FILTERS)[number];
+export type DeveloperLevelFilter = (typeof DEVELOPER_LEVEL_FILTERS)[number];
+
 export async function getDevelopers(filters: {
   search?: string;
   level?: string;
@@ -359,9 +365,12 @@ export async function getDevelopers(filters: {
     conditions.push(gte(users.githubFollowers, 2000));
   } else if (show === "recent") {
     conditions.push(gte(users.githubPublicRepos, 50));
+  } else if (show === "following" && currentUserId) {
+    conditions.push(sql`${follows.followerId} IS NOT NULL`);
   }
 
-  const query = db
+  // Build base query with LEFT JOIN for follow status (optimized)
+  const developers = await db
     .select({
       id: users.id,
       name: users.name,
@@ -379,35 +388,65 @@ export async function getDevelopers(filters: {
       skills: users.skills,
       company: users.company,
       website: users.website,
+      isFollowing: sql`CASE WHEN ${follows.followerId} IS NOT NULL THEN true ELSE false END`,
     })
     .from(users)
+    .leftJoin(follows, and(
+      eq(follows.followingId, users.id),
+      currentUserId ? eq(follows.followerId, currentUserId) : sql`false`
+    ))
+    .where(and(...conditions))
     .orderBy(desc(users.xp))
     .limit(limit)
     .offset(offset);
 
-  if (conditions.length > 0) {
-    query.where(and(...conditions));
-  }
+  // Map boolean from SQL to actual boolean
+  return developers.map((d: any) => ({
+    ...d,
+    isFollowing: Boolean(d.isFollowing),
+  }));
+}
 
-  const developers = await query;
+// ---------- User Followers/Following/Repos Queries ----------
 
-  // If filtering by following, check follow status for each developer
-  if (show === "following" && currentUserId) {
-    const followingIds = developers.map((d) => d.id);
-    const followRecords = await db
-      .select({ followingId: follows.followingId })
-      .from(follows)
-      .where(
-        and(
-          eq(follows.followerId, currentUserId),
-          sql`${follows.followingId} = ANY(${followingIds})`
-        )
-      );
-    const followingSet = new Set(followRecords.map((f) => f.followingId));
-    return developers.filter((d) => followingSet.has(d.id));
-  }
+export async function getUserFollowers(userId: string, limit = 50, offset = 0) {
+  return db
+    .select({
+      id: users.id,
+      name: users.name,
+      username: users.username,
+      avatar: users.avatar,
+      bio: users.bio,
+      githubFollowers: users.githubFollowers,
+      level: users.level,
+      xp: users.xp,
+    })
+    .from(follows)
+    .innerJoin(users, eq(follows.followerId, users.id))
+    .where(eq(follows.followingId, userId))
+    .orderBy(desc(follows.createdAt))
+    .limit(limit)
+    .offset(offset);
+}
 
-  return developers;
+export async function getUserFollowing(userId: string, limit = 50, offset = 0) {
+  return db
+    .select({
+      id: users.id,
+      name: users.name,
+      username: users.username,
+      avatar: users.avatar,
+      bio: users.bio,
+      githubFollowers: users.githubFollowers,
+      level: users.level,
+      xp: users.xp,
+    })
+    .from(follows)
+    .innerJoin(users, eq(follows.followingId, users.id))
+    .where(eq(follows.followerId, userId))
+    .orderBy(desc(follows.createdAt))
+    .limit(limit)
+    .offset(offset);
 }
 
 export async function getDeveloperCount(filters: {

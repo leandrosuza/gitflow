@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Octicon } from "@/components/ui/octicon";
 import { useState } from "react";
 import { getLevelFromXP, LEVEL_THRESHOLDS } from "@/lib/levels";
+import { UserStatsModal } from "@/components/profile/user-stats-modal";
 
 function getXPProgress(xp: number): { current: number; max: number; percentage: number } {
   const level = getLevelFromXP(xp);
@@ -37,6 +38,8 @@ export interface DeveloperCardProps {
   isFollowing?: boolean;
   isOwnProfile?: boolean;
   className?: string;
+  userId?: string;
+  githubRepos?: any[];
 }
 
 export function DeveloperCard({
@@ -53,8 +56,13 @@ export function DeveloperCard({
   isFollowing: initialIsFollowing = false,
   isOwnProfile = false,
   className,
+  userId,
+  githubRepos,
 }: DeveloperCardProps) {
   const [isFollowing, setIsFollowing] = useState(initialIsFollowing);
+  const [followersModalOpen, setFollowersModalOpen] = useState(false);
+  const [followingModalOpen, setFollowingModalOpen] = useState(false);
+  const [reposModalOpen, setReposModalOpen] = useState(false);
   const level = getLevelFromXP(xp);
   const xpProgress = getXPProgress(xp);
 
@@ -179,29 +187,79 @@ export function DeveloperCard({
         </div>
 
         <div className="mt-auto grid grid-cols-3 gap-2 border-t border-border/50 pt-4 text-xs text-fg-muted">
-          <div className="flex min-w-0 flex-col gap-0.5">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setFollowersModalOpen(true);
+            }}
+            className="flex min-w-0 flex-col gap-0.5 hover:text-accent transition-colors cursor-pointer text-left"
+          >
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
               <Octicon name="star" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
               <span className="truncate">{followers.toLocaleString("en-US")}</span>
             </span>
             <span className="truncate text-[11px] text-fg-subtle">followers</span>
-          </div>
-          <div className="flex min-w-0 flex-col gap-0.5">
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setFollowingModalOpen(true);
+            }}
+            className="flex min-w-0 flex-col gap-0.5 hover:text-accent transition-colors cursor-pointer text-left"
+          >
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
               <Octicon name="heart" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
               <span className="truncate">{following.toLocaleString("en-US")}</span>
             </span>
             <span className="truncate text-[11px] text-fg-subtle">following</span>
-          </div>
-          <div className="flex min-w-0 flex-col gap-0.5">
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setReposModalOpen(true);
+            }}
+            className="flex min-w-0 flex-col gap-0.5 hover:text-accent transition-colors cursor-pointer text-left"
+          >
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
               <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
               <span className="truncate">{repositories.toLocaleString("en-US")}</span>
             </span>
             <span className="truncate text-[11px] text-fg-subtle">repos</span>
-          </div>
+          </button>
         </div>
       </div>
+
+      <UserStatsModal
+        isOpen={followersModalOpen}
+        onClose={() => setFollowersModalOpen(false)}
+        title="Followers"
+        type="followers"
+        userId={userId}
+        username={username}
+      />
+      <UserStatsModal
+        isOpen={followingModalOpen}
+        onClose={() => setFollowingModalOpen(false)}
+        title="Following"
+        type="following"
+        userId={userId}
+        username={username}
+      />
+      <UserStatsModal
+        isOpen={reposModalOpen}
+        onClose={() => setReposModalOpen(false)}
+        title="Repositories"
+        type="repos"
+        userId={userId}
+        username={username}
+        initialData={githubRepos}
+      />
     </div>
   );
 }
