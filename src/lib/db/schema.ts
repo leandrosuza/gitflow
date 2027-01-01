@@ -170,6 +170,7 @@ export const organizationApplications = pgTable(
     index("organization_applications_org_idx").on(t.organizationId),
     index("organization_applications_user_idx").on(t.userId),
     index("organization_applications_status_idx").on(t.status),
+    index("organization_applications_org_status_idx").on(t.organizationId, t.status),
   ],
 );
 

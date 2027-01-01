@@ -99,6 +99,7 @@ function OrganizationProfileContent({
   const [pendingApplications, setPendingApplications] = useState<PendingApplication>([]);
   const [loadingApplication, setLoadingApplication] = useState(false);
   const [reviewingApplicationId, setReviewingApplicationId] = useState<string | null>(null);
+  const [loadingApplicationsList, setLoadingApplicationsList] = useState(false);
 
   const isMember = organization.isMember;
   const isOrganizationAdmin = isMember && Boolean(organization.isAdmin);
@@ -172,6 +173,7 @@ function OrganizationProfileContent({
   };
 
   const handleOpenApplicationsModal = async () => {
+    setLoadingApplicationsList(true);
     try {
       const res = await fetch(`/api/organizations/${organization.id}/applications/pending`);
       if (res.ok) {
@@ -183,6 +185,8 @@ function OrganizationProfileContent({
       }
     } catch {
       toast("Failed to load applications");
+    } finally {
+      setLoadingApplicationsList(false);
     }
   };
 
@@ -488,13 +492,14 @@ function OrganizationProfileContent({
                       type="button"
                       variant="secondary"
                       onClick={handleOpenApplicationsModal}
+                      disabled={loadingApplicationsList}
                       className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
                     >
                       <Octicon
-                        name="file"
-                        className="mr-1.5 h-4 w-4"
+                        name={loadingApplicationsList ? "sync" : "file"}
+                        className={`mr-1.5 h-4 w-4 ${loadingApplicationsList ? "animate-spin" : ""}`}
                       />
-                      Review Applications
+                      {loadingApplicationsList ? "Loading..." : "Review Applications"}
                     </Button>
                   )}
 
