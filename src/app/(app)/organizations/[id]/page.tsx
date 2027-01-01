@@ -2,11 +2,27 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { getOrganizationByIdOrSlug, getOrganizationMembers } from "@/lib/db/queries";
-import { getGitHubOrgMembers } from "@/lib/github-api";
+import { getGitHubOrgMembers, getGitHubOrgRepos } from "@/lib/github-api";
 import { OrganizationDetailClient } from "./organization-detail-client";
 import { Card } from "@/components/ui/card";
 import { Octicon } from "@/components/ui/octicon";
 import { BackButton } from "@/components/ui/back-button";
+
+const LANGUAGE_COLORS: Record<string, string> = {
+  TypeScript: "#3178c6",
+  JavaScript: "#f1e05a",
+  Python: "#3572a5",
+  Go: "#00add8",
+  Rust: "#dea584",
+  Java: "#b07219",
+  CSS: "#563d7c",
+  HTML: "#e34c26",
+  Other: "#8b949e",
+};
+
+function getLanguageColor(language: string): string {
+  return LANGUAGE_COLORS[language] || "#8b949e";
+}
 
 export const instant = false;
 
@@ -24,9 +40,26 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
     joinedAt: string;
   }> = [];
 
+  // Try to get GitHub repos if user is authenticated
+  let githubRepos: Array<{
+    id: string;
+    name: string;
+    description: string;
+    language: string;
+    languageColor: string;
+    stars: number;
+    forks: number;
+    issues: number;
+    pullRequests: number;
+  }> = [];
+
   if (currentUser) {
     try {
-      const ghMembers = await getGitHubOrgMembers(currentUser.id, dbOrg.slug, 20);
+      const [ghMembers, ghRepos] = await Promise.all([
+        getGitHubOrgMembers(currentUser.id, dbOrg.slug, 20),
+        getGitHubOrgRepos(currentUser.id, dbOrg.slug, 30),
+      ]);
+
       githubTeamMembers = ghMembers.map((member) => ({
         id: member.id.toString(),
         name: member.login,
@@ -35,6 +68,21 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
         role: (member.role === "admin" ? "Lead" : "Member") as "Lead" | "Core Member" | "Member",
         joinedAt: "",
       }));
+
+      githubRepos = ghRepos.map((repo) => {
+        const lang = repo.language || "Other";
+        return {
+          id: repo.full_name,
+          name: repo.name,
+          description: repo.description || "GitHub repository",
+          language: lang,
+          languageColor: getLanguageColor(lang),
+          stars: repo.stargazers_count,
+          forks: repo.forks_count,
+          issues: repo.open_issues_count,
+          pullRequests: 0,
+        };
+      });
     } catch {
       // GitHub fetch failed, use DB members
     }
@@ -54,6 +102,21 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
           year: "numeric",
         }),
       }));
+
+  // Use GitHub repos if available
+  const teamProjects = githubRepos.length > 0
+    ? githubRepos
+    : [] as Array<{
+        id: string;
+        name: string;
+        description: string;
+        language: string;
+        languageColor: string;
+        stars: number;
+        forks: number;
+        issues: number;
+        pullRequests: number;
+      }>;
 
   // Check if current user is member based on GitHub membership
   const isGitHubMember = currentUser && githubTeamMembers.some(m => m.username === currentUser.githubUsername);
@@ -81,17 +144,7 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
     creatorUserId: dbOrg.creatorUserId,
     topics: dbOrg.topics,
     teamMembers,
-    teamProjects: [] as Array<{
-      id: string;
-      name: string;
-      description: string;
-      language: string;
-      languageColor: string;
-      stars: number;
-      forks: number;
-      issues: number;
-      pullRequests: number;
-    }>,
+    teamProjects,
     activities: [],
     githubSynced: githubTeamMembers.length > 0,
     githubUrl: githubTeamMembers.length > 0 ? `https://github.com/${dbOrg.slug}` : undefined,
