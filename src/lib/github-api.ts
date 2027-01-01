@@ -291,6 +291,53 @@ export async function updateUserGitHubProfileOnGitHub(userId: string, data: {
 }
 
 /**
+ * Atualiza os dados de followers/following do GitHub no banco local
+ * Isso garante que os contadores estejam sincronizados com o GitHub
+ */
+export async function syncGitHubFollowCounts(userId: string) {
+  const token = await getUserGitHubToken(userId);
+  if (!token) return null;
+
+  try {
+    const response = await fetch("https://api.github.com/user", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "User-Agent": "gitflow",
+      },
+    });
+
+    if (!response.ok) {
+      console.error("Failed to fetch GitHub user for sync:", response.status);
+      return null;
+    }
+
+    const ghUser = (await response.json()) as GitHubUserResponse;
+
+    await updateUserGitHubProfile(userId, {
+      githubUsername: ghUser.login,
+      githubUrl: ghUser.html_url,
+      company: ghUser.company,
+      website: ghUser.blog,
+      twitterUsername: ghUser.twitter_username,
+      openToWork: ghUser.hireable ?? false,
+      githubPublicRepos: ghUser.public_repos,
+      githubFollowers: ghUser.followers,
+      githubFollowing: ghUser.following,
+      githubUpdatedAt: new Date(ghUser.updated_at),
+    });
+
+    return {
+      githubFollowers: ghUser.followers,
+      githubFollowing: ghUser.following,
+    };
+  } catch (error) {
+    console.error("Error syncing GitHub follow counts:", error);
+    return null;
+  }
+}
+
+/**
  * Segue um usuário no GitHub
  * Documentação: https://docs.github.com/en/rest/users/followers#follow-a-user
  * Scopes necessários: user:follow ou user (mais amplo)

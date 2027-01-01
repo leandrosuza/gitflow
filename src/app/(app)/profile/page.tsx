@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { getUserByUsername, getProjectsByOwner, getUserById, getUserTeams } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
-import { getUserGitHubRepos } from "@/lib/github-api";
+import { getUserGitHubRepos, syncGitHubFollowCounts } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
 import { isFollowing } from "@/lib/db/queries";
 
@@ -17,7 +17,7 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
   const developerParam = awaitedParams.developer;
   const fromParam = awaitedParams.from;
 
-  const currentUser = await getCurrentUser();
+  let currentUser = await getCurrentUser();
   let profile;
   let isOwnProfile = false;
 
@@ -68,27 +68,37 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     isProfileFollowing = await isFollowing(currentUser.id, profile.id);
   }
 
+  // Sync GitHub follow counts for the current user to ensure fresh data
+  if (currentUser && currentUser.githubAccessToken) {
+    await syncGitHubFollowCounts(currentUser.id);
+    // Refresh current user data to get updated counts
+    currentUser = await getUserById(currentUser.id);
+  }
+
+  // Use updated currentUser data if viewing own profile
+  const displayProfile = isOwnProfile && currentUser ? currentUser : profile;
+
   const profileData = {
-    id: profile.id,
-    name: profile.name,
-    username: profile.username,
-    headline: profile.headline ?? undefined,
-    location: profile.location ?? undefined,
-    avatar: profile.avatar ?? undefined,
-    coverImage: profile.coverImage ?? undefined,
-    bio: profile.bio ?? undefined,
-    xp: profile.xp,
-    level: profile.level,
-    skills: profile.skills,
-    openToWork: profile.openToWork,
-    workMode: profile.workMode ?? undefined,
-    workLocation: profile.workLocation ?? undefined,
-    company: profile.company ?? undefined,
-    website: profile.website ?? undefined,
-    githubUrl: profile.githubUrl ?? undefined,
-    githubPublicRepos: profile.githubPublicRepos,
-    githubFollowers: profile.githubFollowers,
-    githubFollowing: profile.githubFollowing,
+    id: displayProfile.id,
+    name: displayProfile.name,
+    username: displayProfile.username,
+    headline: displayProfile.headline ?? undefined,
+    location: displayProfile.location ?? undefined,
+    avatar: displayProfile.avatar ?? undefined,
+    coverImage: displayProfile.coverImage ?? undefined,
+    bio: displayProfile.bio ?? undefined,
+    xp: displayProfile.xp,
+    level: displayProfile.level,
+    skills: displayProfile.skills,
+    openToWork: displayProfile.openToWork,
+    workMode: displayProfile.workMode ?? undefined,
+    workLocation: displayProfile.workLocation ?? undefined,
+    company: displayProfile.company ?? undefined,
+    website: displayProfile.website ?? undefined,
+    githubUrl: displayProfile.githubUrl ?? undefined,
+    githubPublicRepos: displayProfile.githubPublicRepos,
+    githubFollowers: displayProfile.githubFollowers,
+    githubFollowing: displayProfile.githubFollowing,
     isFollowing: isProfileFollowing,
     projects: gitflowProjects,
     teams: userTeams,

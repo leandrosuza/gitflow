@@ -3,6 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { followUser, unfollowUser, isFollowing, createProjectFromGitHubRepo, getProjectByGithubRepoId } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
+import { syncGitHubFollowCounts } from "@/lib/github-api";
 
 export async function toggleFollow(followingUsername: string) {
   const currentUser = await getCurrentUser();
@@ -19,6 +20,9 @@ export async function toggleFollow(followingUsername: string) {
   } else {
     await followUser(currentUser.id, targetUser.id, targetUser.githubUsername ?? undefined);
   }
+
+  // Sync GitHub follow counts to ensure local data is up-to-date
+  await syncGitHubFollowCounts(currentUser.id);
 
   // Revalidate the specific profile path
   revalidatePath(`/profile?developer=${followingUsername}`);
