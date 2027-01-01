@@ -291,6 +291,33 @@ export async function updateUserGitHubProfileOnGitHub(userId: string, data: {
 }
 
 /**
+ * Busca dados públicos de um usuário do GitHub (sem token)
+ * Usado para garantir dados atualizados de followers/following/repos
+ */
+export async function getPublicGitHubUser(githubUsername: string) {
+  try {
+    const response = await fetch(`https://api.github.com/users/${githubUsername}`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "gitflow",
+      },
+      // Adiciona timestamp para evitar cache
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      console.error("Failed to fetch public GitHub user:", response.status);
+      return null;
+    }
+
+    return (await response.json()) as GitHubUserResponse;
+  } catch (error) {
+    console.error("Error fetching public GitHub user:", error);
+    return null;
+  }
+}
+
+/**
  * Segue um usuário no GitHub
  * Documentação: https://docs.github.com/en/rest/users/followers#follow-a-user
  * Scopes necessários: user:follow ou user (mais amplo)
