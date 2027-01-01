@@ -182,7 +182,7 @@ export function DeveloperCard({
         )}
 
         <div className="mt-auto border-t border-border/50 pt-4">
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-2 justify-items-center">
             {stats.map((stat) => (
               <button
                 key={stat.label}
@@ -195,7 +195,7 @@ export function DeveloperCard({
                 }}
                 onMouseEnter={(e) => e.stopPropagation()}
                 onMouseLeave={(e) => e.stopPropagation()}
-                className="group/stat flex min-w-0 flex-col gap-1 text-left cursor-pointer"
+                className="group/stat flex min-w-0 flex-col gap-1 text-center cursor-pointer"
               >
                 <span className="text-sm font-semibold text-fg tabular-nums transition-colors duration-200 group-hover/stat:text-accent">
                   {stat.value.toLocaleString("en-US")}
