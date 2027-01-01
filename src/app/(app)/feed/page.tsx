@@ -1,9 +1,8 @@
+import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import FeedPageClient from "./page-client";
 
-export const dynamic = "force-dynamic";
-
-export default async function FeedPage() {
+async function FeedContent() {
   const currentUser = await getCurrentUser();
 
   const userProfile = currentUser
@@ -19,4 +18,12 @@ export default async function FeedPage() {
     : undefined;
 
   return <FeedPageClient currentUser={userProfile} />;
+}
+
+export default async function FeedPage() {
+  return (
+    <Suspense fallback={<div className="border border-border bg-panel p-4">Loading feed...</div>}>
+      <FeedContent />
+    </Suspense>
+  );
 }
