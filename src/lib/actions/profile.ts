@@ -5,25 +5,42 @@ import { followUser, unfollowUser, isFollowing, getUserByUsername, createProject
 import { getCurrentUser } from "@/lib/auth";
 
 export async function toggleFollow(followingUsername: string) {
+  console.log("[toggleFollow] START - Target:", followingUsername);
+
   const currentUser = await getCurrentUser();
-  if (!currentUser) return { error: "Not authenticated" };
+  if (!currentUser) {
+    console.log("[toggleFollow] ERROR: Not authenticated");
+    return { error: "Not authenticated" };
+  }
+
+  console.log("[toggleFollow] Current user:", currentUser.username, "ID:", currentUser.id);
 
   const targetUser = await getUserByUsername(followingUsername);
-  if (!targetUser) return { error: "User not found" };
+  if (!targetUser) {
+    console.log("[toggleFollow] ERROR: User not found:", followingUsername);
+    return { error: "User not found" };
+  }
+
+  console.log("[toggleFollow] Target user:", targetUser.username, "ID:", targetUser.id, "GitHub:", targetUser.githubUsername);
 
   const isAlreadyFollowing = await isFollowing(currentUser.id, targetUser.id);
+  console.log("[toggleFollow] Current follow status:", isAlreadyFollowing);
 
   if (isAlreadyFollowing) {
+    console.log("[toggleFollow] UNFOLLOWING...");
     await unfollowUser(currentUser.id, targetUser.id, targetUser.githubUsername ?? undefined);
   } else {
+    console.log("[toggleFollow] FOLLOWING...");
     await followUser(currentUser.id, targetUser.id, targetUser.githubUsername ?? undefined);
   }
 
   // Revalidate paths to force refresh
+  console.log("[toggleFollow] Revalidating paths...");
   revalidatePath(`/profile?developer=${followingUsername}`);
   revalidatePath(`/profile`);
   revalidatePath(`/developers`);
 
+  console.log("[toggleFollow] DONE - New follow status:", !isAlreadyFollowing);
   return { success: true, isFollowing: !isAlreadyFollowing };
 }
 
