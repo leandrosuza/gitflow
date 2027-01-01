@@ -374,12 +374,23 @@ export async function getAllOrganizationsWithDetails(currentUserId?: string) {
 }
 
 export async function getOrganizationByIdOrSlug(idOrSlug: string) {
-  const [org] = await db
+  // First try to find by slug (string), then by id (uuid)
+  const [bySlug] = await db
     .select()
     .from(organizations)
-    .where(or(eq(organizations.id, idOrSlug), eq(organizations.slug, idOrSlug)))
+    .where(eq(organizations.slug, idOrSlug))
     .limit(1);
-  return org ?? null;
+  
+  if (bySlug) return bySlug;
+
+  // If not found by slug, try by id
+  const [byId] = await db
+    .select()
+    .from(organizations)
+    .where(eq(organizations.id, idOrSlug))
+    .limit(1);
+  
+  return byId ?? null;
 }
 
 export async function upsertOrganization(data: {
