@@ -145,13 +145,7 @@ export function ProfileView({
       ? `&from=${encodeURIComponent(fromParam)}`
       : "";
 
-  const displayedFollowers =
-    profile.followers +
-    (!isOwnProfile && isFollowing !== Boolean(profile.isFollowing)
-      ? isFollowing
-        ? 1
-        : -1
-      : 0);
+  const displayedFollowers = profile.githubFollowers;
 
   return (
     <div className="min-h-screen bg-bg">
