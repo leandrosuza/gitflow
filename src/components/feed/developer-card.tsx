@@ -191,13 +191,13 @@ export function DeveloperCard({
               e.stopPropagation();
               setFollowersModalOpen(true);
             }}
-            className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200"
+            className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200 hover:text-accent"
           >
-            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums group-hover:text-accent">
-              <Octicon name="star" className="h-3.5 w-3.5 shrink-0 text-fg-muted group-hover:text-accent" />
-              <span className="truncate">{followers.toLocaleString("en-US")}</span>
+            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
+              <Octicon name="star" className="h-3.5 w-3.5 shrink-0 text-fg-muted transition-colors duration-200 hover:text-accent" />
+              <span className="truncate transition-colors duration-200 hover:text-accent">{followers.toLocaleString("en-US")}</span>
             </span>
-            <span className="truncate text-[11px] text-fg-subtle group-hover:text-accent">followers</span>
+            <span className="truncate text-[11px] text-fg-subtle transition-colors duration-200 hover:text-accent">followers</span>
           </button>
           <button
             type="button"
@@ -206,13 +206,13 @@ export function DeveloperCard({
               e.stopPropagation();
               setFollowingModalOpen(true);
             }}
-            className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200"
+            className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200 hover:text-accent"
           >
-            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums group-hover:text-accent">
-              <Octicon name="heart" className="h-3.5 w-3.5 shrink-0 text-fg-muted group-hover:text-accent" />
-              <span className="truncate">{following.toLocaleString("en-US")}</span>
+            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
+              <Octicon name="heart" className="h-3.5 w-3.5 shrink-0 text-fg-muted transition-colors duration-200 hover:text-accent" />
+              <span className="truncate transition-colors duration-200 hover:text-accent">{following.toLocaleString("en-US")}</span>
             </span>
-            <span className="truncate text-[11px] text-fg-subtle group-hover:text-accent">following</span>
+            <span className="truncate text-[11px] text-fg-subtle transition-colors duration-200 hover:text-accent">following</span>
           </button>
           <button
             type="button"
@@ -221,13 +221,13 @@ export function DeveloperCard({
               e.stopPropagation();
               setReposModalOpen(true);
             }}
-            className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200"
+            className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200 hover:text-accent"
           >
-            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums group-hover:text-accent">
-              <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-muted group-hover:text-accent" />
-              <span className="truncate">{repositories.toLocaleString("en-US")}</span>
+            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
+              <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-muted transition-colors duration-200 hover:text-accent" />
+              <span className="truncate transition-colors duration-200 hover:text-accent">{repositories.toLocaleString("en-US")}</span>
             </span>
-            <span className="truncate text-[11px] text-fg-subtle group-hover:text-accent">repos</span>
+            <span className="truncate text-[11px] text-fg-subtle transition-colors duration-200 hover:text-accent">repos</span>
           </button>
         </div>
       </div>
