@@ -96,6 +96,7 @@ function OrganizationProfileContent({
   const [showApplicationsModal, setShowApplicationsModal] = useState(false);
   const [pendingApplications, setPendingApplications] = useState<PendingApplication>([]);
   const [loadingApplication, setLoadingApplication] = useState(false);
+  const [reviewingApplicationId, setReviewingApplicationId] = useState<string | null>(null);
 
   const isMember = organization.isMember;
   const isOrganizationAdmin = isMember && Boolean(organization.isAdmin);
@@ -184,6 +185,7 @@ function OrganizationProfileContent({
   };
 
   const handleReviewApplication = async (applicationId: string, status: "approved" | "rejected") => {
+    setReviewingApplicationId(applicationId);
     try {
       const res = await fetch(`/api/organizations/${organization.id}/applications/${applicationId}`, {
         method: "POST",
@@ -206,6 +208,8 @@ function OrganizationProfileContent({
       }
     } catch {
       toast("Failed to review application");
+    } finally {
+      setReviewingApplicationId(null);
     }
   };
 
@@ -802,19 +806,21 @@ function OrganizationProfileContent({
                         size="sm"
                         variant="secondary"
                         onClick={() => void handleReviewApplication(app.id, "approved")}
+                        disabled={reviewingApplicationId === app.id}
                         className="text-success-fg hover:bg-success-fg/10"
                       >
-                        <Octicon name="check" className="h-3.5 w-3.5 mr-1" />
-                        Approve
+                        <Octicon name={reviewingApplicationId === app.id ? "sync" : "check"} className={`h-3.5 w-3.5 mr-1 ${reviewingApplicationId === app.id ? "animate-spin" : ""}`} />
+                        {reviewingApplicationId === app.id ? "Approving..." : "Approve"}
                       </Button>
                       <Button
                         size="sm"
                         variant="secondary"
                         onClick={() => void handleReviewApplication(app.id, "rejected")}
+                        disabled={reviewingApplicationId === app.id}
                         className="text-danger-fg hover:bg-danger-fg/10"
                       >
-                        <Octicon name="x" className="h-3.5 w-3.5 mr-1" />
-                        Reject
+                        <Octicon name={reviewingApplicationId === app.id ? "sync" : "x"} className={`h-3.5 w-3.5 mr-1 ${reviewingApplicationId === app.id ? "animate-spin" : ""}`} />
+                        {reviewingApplicationId === app.id ? "Rejecting..." : "Reject"}
                       </Button>
                     </div>
                   </div>
