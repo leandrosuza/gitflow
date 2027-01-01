@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useFormStatus } from "react-dom";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -124,6 +123,7 @@ export function ProfileView({
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<ProfileTab>("about");
   const [isFollowing, setIsFollowing] = useState(Boolean(profile.isFollowing));
+  const [isFollowLoading, setIsFollowLoading] = useState(false);
   const [publishingRepoId, setPublishingRepoId] = useState<number | null>(null);
 
   const levelInfo = getLevelProgress(profile.xp);
@@ -328,12 +328,15 @@ export function ProfileView({
                       </Link>
                     </>
                   ) : (
-                    <form action={async () => {
-                      const result = await toggleFollow(profile.username);
-                      if (result.success && result.isFollowing !== undefined) {
-                        setIsFollowing(result.isFollowing);
-                      }
-                    }}>
+                    <form
+                      action={async (formData) => {
+                        const result = await toggleFollow(profile.username);
+                        if (result.success && result.isFollowing !== undefined) {
+                          setIsFollowing(result.isFollowing);
+                        }
+                        return result;
+                      }}
+                    >
                       <Button
                         variant={isFollowing ? "secondary" : "primary"}
                         type="submit"
