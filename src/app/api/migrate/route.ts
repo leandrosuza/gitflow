@@ -1,22 +1,34 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
-import { readFileSync } from "fs";
-import { join } from "path";
 
 export async function POST() {
   try {
-    const migrationPath = join(process.cwd(), "drizzle", "0006_apply_applications.sql");
-    const migrationSQL = readFileSync(migrationPath, "utf-8");
+    // Create enum
+    await db.execute(`
+      DO $$ BEGIN
+        CREATE TYPE application_status AS ENUM ('pending', 'approved', 'rejected');
+      EXCEPTION
+        WHEN duplicate_object THEN null;
+      END $$;
+    `);
 
-    // Split by semicolon and execute each statement
-    const statements = migrationSQL
-      .split(";")
-      .map(s => s.trim())
-      .filter(s => s.length > 0);
+    // Create table
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS organization_applications (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status application_status NOT NULL DEFAULT 'pending',
+        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+        reviewed_at TIMESTAMP WITH TIME ZONE,
+        reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL
+      )
+    `);
 
-    for (const statement of statements) {
-      await db.execute(statement);
-    }
+    // Create indexes
+    await db.execute(`CREATE INDEX IF NOT EXISTS organization_applications_org_idx ON organization_applications(organization_id)`);
+    await db.execute(`CREATE INDEX IF NOT EXISTS organization_applications_user_idx ON organization_applications(user_id)`);
+    await db.execute(`CREATE INDEX IF NOT EXISTS organization_applications_status_idx ON organization_applications(status)`);
 
     return NextResponse.json({ success: true, message: "Migration applied successfully" });
   } catch (error) {

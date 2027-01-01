@@ -1,6 +1,6 @@
 import { eq, and, desc, sql, or, like, gte } from "drizzle-orm";
 import { db } from "./client";
-import { users, sessions, projects, organizations, organizationMembers } from "./schema";
+import { users, sessions, projects, organizations, organizationMembers, organizationApplications } from "./schema";
 
 // ---------- Session Queries ----------
 
@@ -515,6 +515,108 @@ export async function setOrganizationMembership(
     isMember: join,
     membersCount: Number(countRow?.membersCount ?? 0),
   };
+}
+
+// ---------- Organization Application Queries ----------
+
+export async function createApplication(organizationId: string, userId: string) {
+  const [existing] = await db
+    .select()
+    .from(organizationApplications)
+    .where(
+      and(
+        eq(organizationApplications.organizationId, organizationId),
+        eq(organizationApplications.userId, userId),
+        eq(organizationApplications.status, "pending")
+      )
+    )
+    .limit(1);
+
+  if (existing) {
+    return { success: false, message: "Application already pending" };
+  }
+
+  await db.insert(organizationApplications).values({
+    organizationId,
+    userId,
+    status: "pending",
+  });
+
+  return { success: true, message: "Application submitted" };
+}
+
+export async function getApplicationsByOrganization(organizationId: string) {
+  return db
+    .select({
+      id: organizationApplications.id,
+      userId: organizationApplications.userId,
+      status: organizationApplications.status,
+      createdAt: organizationApplications.createdAt,
+      reviewedAt: organizationApplications.reviewedAt,
+      reviewedBy: organizationApplications.reviewedBy,
+      userName: users.name,
+      userUsername: users.username,
+      userAvatar: users.avatar,
+    })
+    .from(organizationApplications)
+    .innerJoin(users, eq(organizationApplications.userId, users.id))
+    .where(eq(organizationApplications.organizationId, organizationId))
+    .orderBy(desc(organizationApplications.createdAt));
+}
+
+export async function reviewApplication(
+  applicationId: string,
+  status: "approved" | "rejected",
+  reviewedBy: string
+) {
+  const [application] = await db
+    .select()
+    .from(organizationApplications)
+    .where(eq(organizationApplications.id, applicationId))
+    .limit(1);
+
+  if (!application) {
+    return { success: false, message: "Application not found" };
+  }
+
+  await db
+    .update(organizationApplications)
+    .set({
+      status,
+      reviewedAt: new Date(),
+      reviewedBy,
+    })
+    .where(eq(organizationApplications.id, applicationId));
+
+  // If approved, add user as member
+  if (status === "approved") {
+    await db
+      .insert(organizationMembers)
+      .values({
+        organizationId: application.organizationId,
+        userId: application.userId,
+        role: "Member",
+      })
+      .onConflictDoNothing();
+  }
+
+  return { success: true, message: `Application ${status}` };
+}
+
+export async function getUserApplicationStatus(organizationId: string, userId: string) {
+  const [application] = await db
+    .select()
+    .from(organizationApplications)
+    .where(
+      and(
+        eq(organizationApplications.organizationId, organizationId),
+        eq(organizationApplications.userId, userId)
+      )
+    )
+    .orderBy(desc(organizationApplications.createdAt))
+    .limit(1);
+
+  return application ?? null;
 }
 
 
