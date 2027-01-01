@@ -36,6 +36,13 @@
       "when": 1798776751927,
       "tag": "0004_easy_talos",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798829245674,
+      "tag": "0005_long_enchantress",
+      "breakpoints": true
     }
   ]
 }
