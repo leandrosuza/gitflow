@@ -174,19 +174,27 @@ export async function POST(
   };
 
   if (body.action === "delete") {
-    // Allow creator, admin, or if organization has no members (user can delete their own sync)
+    // Allow creator, admin in DB, or admin in GitHub to delete
     const members = await getOrganizationMembers(dbOrg.id);
     const isAdmin = members.some((m) => m.id === currentUser.id && m.role === "Lead");
-    const hasMembers = members.length > 0;
+    
+    // Check GitHub role as fallback
+    let isGitHubAdmin = false;
+    try {
+      const githubRole = await getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug);
+      isGitHubAdmin = githubRole?.role === "admin";
+    } catch {
+      // If GitHub check fails, continue without it
+    }
     
     console.log("[Delete Org] currentUser.id:", currentUser.id);
     console.log("[Delete Org] dbOrg.creatorUserId:", dbOrg.creatorUserId);
     console.log("[Delete Org] isAdmin:", isAdmin);
-    console.log("[Delete Org] hasMembers:", hasMembers);
+    console.log("[Delete Org] isGitHubAdmin:", isGitHubAdmin);
     
-    if (dbOrg.creatorUserId !== currentUser.id && !isAdmin && hasMembers) {
+    if (dbOrg.creatorUserId !== currentUser.id && !isAdmin && !isGitHubAdmin) {
       return NextResponse.json(
-        { error: "Only the creator or admin can delete this organization with members" },
+        { error: "Only the creator or admin can delete this organization" },
         { status: 403 },
       );
     }
