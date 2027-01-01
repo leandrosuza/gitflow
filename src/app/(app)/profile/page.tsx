@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getUserByUsername, getProjectsByOwner } from "@/lib/db/queries";
+import { getUserByUsername, getProjectsByOwner, getUserById } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
 import { getUserGitHubRepos } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
@@ -28,7 +28,8 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
   }
 
   if (!profile && currentUser) {
-    profile = currentUser;
+    // Always fetch fresh data from DB for own profile
+    profile = await getUserById(currentUser.id);
     isOwnProfile = true;
   }
 
@@ -39,6 +40,13 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
       </div>
     );
   }
+
+  console.log("Profile data from DB:", {
+    id: profile.id,
+    githubFollowers: profile.githubFollowers,
+    githubFollowing: profile.githubFollowing,
+    githubPublicRepos: profile.githubPublicRepos,
+  });
 
   // Load GitFlow projects
   const gitflowProjects = await getProjectsByOwner(profile.id);
