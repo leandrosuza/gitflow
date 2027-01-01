@@ -49,7 +49,7 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
 
       // Load children if not loaded
       const node = findNode(treeData, path);
-      console.log(`Toggle dir ${path}, node:`, node, `loaded: ${node?.loaded}`);
+      console.log(`Toggle dir ${path}, node:`, node, `loaded: ${node?.loaded}, type: ${node?.type}`);
       if (node && node.type === "dir" && !node.loaded && onExpandDir) {
         setLoadingDirs((prev) => {
           const next = new Set(prev);
@@ -59,10 +59,11 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
 
         try {
           const children = await onExpandDir(path);
-          console.log(`Loaded ${children.length} items for ${path}`, children);
+          console.log(`Loaded ${children.length} items for ${path}:`, children);
           const newTreeData = cloneTree(treeData);
           const updated = updateNodeChildren(newTreeData, path, children);
           console.log(`Updated node ${path}:`, updated);
+          console.log(`New treeData:`, newTreeData);
           setTreeData(newTreeData);
         } catch (error) {
           console.error(`Failed to load directory ${path}:`, error);
@@ -73,6 +74,8 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
             return next;
           });
         }
+      } else {
+        console.log(`Skipping load for ${path}: node=${!!node}, type=${node?.type}, loaded=${node?.loaded}`);
       }
     }
   };
@@ -96,16 +99,21 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
   };
 
   const updateNodeChildren = (nodes: FileNode[], path: string, children: FileNode[]) => {
+    console.log(`updateNodeChildren called with path=${path}, children.length=${children.length}`);
     for (const node of nodes) {
+      console.log(`Checking node: ${node.path} (target: ${path})`);
       if (node.path === path) {
+        console.log(`Found node, setting children:`, children);
         node.children = children;
         node.loaded = true;
         return true;
       }
       if (node.children) {
+        console.log(`Recursing into children of ${node.path}`);
         if (updateNodeChildren(node.children, path, children)) return true;
       }
     }
+    console.log(`Node not found: ${path}`);
     return false;
   };
 
@@ -114,6 +122,8 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
     const isSelected = selectedPath === node.path;
     const isLoading = loadingDirs.has(node.path);
     const paddingLeft = depth * 16;
+
+    console.log(`Rendering node: ${node.path}, type: ${node.type}, children: ${node.children?.length || 0}, loaded: ${node.loaded}`);
 
     if (node.type === "dir") {
       return (
@@ -178,7 +188,7 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
             name: part,
             path: currentPath,
             type: isFile ? item.type : "dir",
-            children: isFile ? undefined : [],
+            children: undefined, // Don't initialize children for dirs
             loaded: isFile, // Files are loaded, dirs are not
           };
         }
