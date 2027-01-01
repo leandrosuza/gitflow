@@ -5,6 +5,7 @@ import {
   getTeamByIdOrSlug,
   getTeamMembers,
   setTeamMembership,
+  setTeamMemberRole,
   upsertTeamOrganization,
 } from "@/lib/db/queries";
 import {
@@ -145,11 +146,13 @@ export async function GET(
     githubUrl,
   };
 
-  // If user is admin/owner on GitHub but not in DB members, add them automatically
+  // If user is admin/owner on GitHub, ensure they have Lead role in DB
   if (ghMembership?.role === "admin" || ghMembership?.role === "owner") {
     if (!currentMembership) {
       try {
         await setTeamMembership(dbTeam.id, currentUser.id, true);
+        // After adding, update role to Lead
+        await setTeamMemberRole(dbTeam.id, currentUser.id, "Lead");
         // Refresh members list after adding
         const refreshedMembers = await getTeamMembers(dbTeam.id);
         organization.teamMembers = refreshedMembers.map((m) => ({
@@ -168,6 +171,26 @@ export async function GET(
         organization.members = Math.max(refreshedMembers.length, githubMembersCount);
       } catch {
         // Silently fail if auto-add fails
+      }
+    } else if (currentMembership.role !== "Lead") {
+      try {
+        await setTeamMemberRole(dbTeam.id, currentUser.id, "Lead");
+        // Refresh members list after updating role
+        const refreshedMembers = await getTeamMembers(dbTeam.id);
+        organization.teamMembers = refreshedMembers.map((m) => ({
+          id: m.id,
+          name: m.name,
+          username: m.username,
+          avatar: m.avatar ?? "",
+          role: m.role,
+          joinedAt: m.joinedAt.toLocaleDateString("en-US", {
+            month: "short",
+            year: "numeric",
+          }),
+        }));
+        organization.isAdmin = true;
+      } catch {
+        // Silently fail if role update fails
       }
     }
   }

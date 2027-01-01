@@ -550,6 +550,13 @@ export async function getTeamMembers(teamId: string) {
     .orderBy(desc(teamMembers.joinedAt));
 }
 
+export async function setTeamMemberRole(teamId: string, userId: string, role: "Lead" | "Core Member" | "Member") {
+  await db
+    .update(teamMembers)
+    .set({ role })
+    .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)));
+}
+
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
