@@ -48,16 +48,11 @@ interface RepoDetailPageProps {
 }
 
 export default function RepoDetailPage({ repo, files, fileContent, fileContentsCache }: RepoDetailPageProps) {
-  const [isStarred, setIsStarred] = useState(false);
   const [selectedFile, setSelectedFile] = useState<FileNode | null>(null);
   const [currentFileContent, setCurrentFileContent] = useState<string | null>(fileContent);
   const router = useRouter();
 
   const safeHomepageUrl = safeExternalUrl(repo.homepage);
-
-  const handleStarToggle = () => {
-    setIsStarred((prev) => !prev);
-  };
 
   const handleFileClick = (file: FileNode) => {
     if (file.type === "file") {
@@ -70,12 +65,6 @@ export default function RepoDetailPage({ repo, files, fileContent, fileContentsC
       }
       router.push(`/projects/${repo.name}?owner=${repo.owner.login}&path=${file.path}`);
     }
-  };
-
-  const handleGoToRepo = () => {
-    setSelectedFile(null);
-    setCurrentFileContent(null);
-    router.push(`/projects/${repo.name}?owner=${repo.owner.login}`);
   };
 
   return (
@@ -163,50 +152,18 @@ export default function RepoDetailPage({ repo, files, fileContent, fileContentsC
                   </Badge>
                 ))}
               </div>
-
-              <div className="mt-8 flex items-center gap-3 border-t border-border-muted pt-6">
-                <Button
-                  variant={isStarred ? "primary" : "secondary"}
-                  onClick={handleStarToggle}
-                  className="gap-2"
-                >
-                  <Octicon name="star" className="h-4 w-4" />
-                  <span className="tabular-nums">
-                    {(repo.stargazers_count + (isStarred ? 1 : 0)).toLocaleString("en-US")}
-                  </span>
-                </Button>
-                <Button variant="secondary" className="gap-2">
-                  <Octicon name="repoForked" className="h-4 w-4" />
-                  <span className="tabular-nums">
-                    {repo.forks_count.toLocaleString("en-US")}
-                  </span>
-                </Button>
-                <Button variant="secondary" className="gap-2">
-                  <Octicon name="issueOpened" className="h-4 w-4" />
-                  <span className="tabular-nums">
-                    {repo.open_issues_count.toLocaleString("en-US")}
-                  </span>
-                </Button>
-              </div>
             </article>
 
             {currentFileContent && (
               <section className="border-t border-border-muted pt-8">
-                <div className="mb-4 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-xl font-semibold text-fg">
-                      {selectedFile?.name || "File"}
-                    </h2>
-                    <Badge className="text-xs">{selectedFile?.type || "file"}</Badge>
-                  </div>
-                  <Button variant="secondary" size="sm" onClick={handleGoToRepo}>
-                    <Octicon name="arrowLeft" className="mr-1 h-3 w-3" />
-                    Back to Tree
-                  </Button>
+                <div className="mb-4 flex items-center gap-2">
+                  <h2 className="text-xl font-semibold text-fg">
+                    {selectedFile?.name || "File"}
+                  </h2>
+                  <Badge className="text-xs">{selectedFile?.type || "file"}</Badge>
                 </div>
                 <div className="rounded-none border border-border-muted bg-panel p-0 overflow-hidden">
                   <div className="bg-canvas-inset border-b border-border-muted px-4 py-2 flex items-center gap-2 text-xs text-fg-muted">
-                    <Octicon name="check" className="h-4 w-4" />
                     <span>{selectedFile?.path}</span>
                     <span className="ml-auto">
                       {selectedFile?.size && selectedFile.size > 0 ? `${(selectedFile.size / 1024).toFixed(1)} KB` : ""}
@@ -238,29 +195,6 @@ export default function RepoDetailPage({ repo, files, fileContent, fileContentsC
 
           <aside className="hidden lg:block">
             <div className="sticky top-24 space-y-4">
-              <div className="rounded-none border border-border-muted bg-panel p-4">
-                <div className="space-y-2">
-                  <Button
-                    variant={isStarred ? "primary" : "secondary"}
-                    onClick={handleStarToggle}
-                    className="w-full justify-start gap-2"
-                  >
-                    <Octicon name="star" className="h-4 w-4" />
-                    <span>Star</span>
-                    <span className="ml-auto tabular-nums">
-                      {(repo.stargazers_count + (isStarred ? 1 : 0)).toLocaleString("en-US")}
-                    </span>
-                  </Button>
-                  <Button variant="secondary" className="w-full justify-start gap-2">
-                    <Octicon name="repoForked" className="h-4 w-4" />
-                    <span>Fork</span>
-                    <span className="ml-auto tabular-nums">
-                      {repo.forks_count.toLocaleString("en-US")}
-                    </span>
-                  </Button>
-                </div>
-              </div>
-
               <div className="rounded-none border border-border-muted bg-panel p-4">
                 <div className="mb-3 flex items-center gap-3">
                   <img
