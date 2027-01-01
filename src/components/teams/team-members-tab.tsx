@@ -29,7 +29,7 @@ export function TeamMembersTab({
     <div className="space-y-5">
       <div className="bg-panel rounded-none border border-border-muted p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <SearchInput
-          placeholder="Search team members..."
+          placeholder="Search organization members..."
           value={memberQuery}
           onChange={onMemberQueryChange}
           className="sm:max-w-xs"

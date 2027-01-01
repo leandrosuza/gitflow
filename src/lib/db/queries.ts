@@ -389,6 +389,7 @@ export async function getDevelopers(filters: {
       company: users.company,
       website: users.website,
       isFollowing: sql`CASE WHEN ${follows.followerId} IS NOT NULL THEN true ELSE false END`,
+      teamsCount: sql<number>`(SELECT count(*)::int FROM ${teamMembers} tm WHERE tm.user_id = ${users.id})`,
     })
     .from(users)
     .leftJoin(follows, and(
@@ -400,10 +401,11 @@ export async function getDevelopers(filters: {
     .limit(limit)
     .offset(offset);
 
-  // Map boolean from SQL to actual boolean
-  return developers.map((d: any) => ({
+  // Map SQL fields to strongly typed booleans/numbers
+  return developers.map((d) => ({
     ...d,
     isFollowing: Boolean(d.isFollowing),
+    teamsCount: Number(d.teamsCount ?? 0),
   }));
 }
 
@@ -445,6 +447,28 @@ export async function getUserFollowing(userId: string, limit = 50, offset = 0) {
     .innerJoin(users, eq(follows.followingId, users.id))
     .where(eq(follows.followerId, userId))
     .orderBy(desc(follows.createdAt))
+    .limit(limit)
+    .offset(offset);
+}
+
+export async function getUserTeams(userId: string, limit = 50, offset = 0) {
+  return db
+    .select({
+      id: teams.id,
+      name: teams.name,
+      slug: teams.slug,
+      description: teams.description,
+      avatar: teams.avatar,
+      location: teams.location,
+      xp: teams.xp,
+      role: teamMembers.role,
+      joinedAt: teamMembers.joinedAt,
+      membersCount: sql<number>`(SELECT count(*)::int FROM ${teamMembers} tm WHERE tm.team_id = ${teams.id})`,
+    })
+    .from(teamMembers)
+    .innerJoin(teams, eq(teamMembers.teamId, teams.id))
+    .where(eq(teamMembers.userId, userId))
+    .orderBy(desc(teamMembers.joinedAt))
     .limit(limit)
     .offset(offset);
 }

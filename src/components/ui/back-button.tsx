@@ -99,8 +99,17 @@ export function getBackLabelForPath(
   if (cleanPath === "/projects") return "Back to Projects";
   if (cleanPath.startsWith("/projects/")) return "Back to Project";
   if (cleanPath === "/developers") return "Back to Developers";
-  if (cleanPath === "/teams") return "Back to Teams";
-  if (cleanPath.startsWith("/teams/")) return "Back to Team";
+  if (cleanPath === "/organizations" || cleanPath === "/teams") {
+    return "Back to Organizations";
+  }
+  if (
+    cleanPath.startsWith("/organizations/") ||
+    cleanPath.startsWith("/teams/")
+  ) {
+    return cleanPath === "/organizations/new"
+      ? "Back to New Organization"
+      : "Back to Organization";
+  }
   if (cleanPath === "/tasks") return "Back to Tasks";
   if (cleanPath.startsWith("/tasks/")) return "Back to Task";
   if (cleanPath === "/jobs") return "Back to Jobs";

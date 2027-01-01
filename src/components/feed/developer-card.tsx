@@ -33,6 +33,7 @@ export interface DeveloperCardProps {
   followers?: number;
   following?: number;
   repositories?: number;
+  teamsCount?: number;
   languages?: string[];
   xp?: number;
   isFollowing?: boolean;
@@ -51,6 +52,7 @@ export function DeveloperCard({
   followers = 0,
   following = 0,
   repositories = 0,
+  teamsCount = 0,
   languages = [],
   xp = 0,
   isFollowing: initialIsFollowing = false,
@@ -62,6 +64,7 @@ export function DeveloperCard({
   const [followersModalOpen, setFollowersModalOpen] = useState(false);
   const [followingModalOpen, setFollowingModalOpen] = useState(false);
   const [reposModalOpen, setReposModalOpen] = useState(false);
+  const [teamsModalOpen, setTeamsModalOpen] = useState(false);
   const level = getLevelFromXP(xp);
   const xpProgress = getXPProgress(xp);
 
@@ -102,6 +105,11 @@ export function DeveloperCard({
       value: repositories,
       label: "repos",
       onClick: () => setReposModalOpen(true),
+    },
+    {
+      value: teamsCount,
+      label: teamsCount === 1 ? "org" : "orgs",
+      onClick: () => setTeamsModalOpen(true),
     },
   ];
 
@@ -208,7 +216,7 @@ export function DeveloperCard({
         </div>
 
         <div className="mt-auto border-t border-border/50 pt-4">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {stats.map((stat) => (
               <button
                 key={stat.label}
@@ -254,6 +262,14 @@ export function DeveloperCard({
         onClose={() => setReposModalOpen(false)}
         title="Repositories"
         type="repos"
+        userId={userId}
+        username={username}
+      />
+      <UserStatsModal
+        isOpen={teamsModalOpen}
+        onClose={() => setTeamsModalOpen(false)}
+        title="Organizations"
+        type="organizations"
         userId={userId}
         username={username}
       />

@@ -49,7 +49,7 @@ export function CreateTeamTaskModal({
         <div className="flex items-center justify-between gap-3 border-b border-border-muted pb-3">
           <div>
             <h2 className="text-base font-semibold text-fg">
-              Create Team Task
+              Create Organization Task
             </h2>
             <p className="text-xs text-fg-muted mt-0.5">
               Publish a task linked to a {teamName} repository.
@@ -81,7 +81,7 @@ export function CreateTeamTaskModal({
 
         <div>
           <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-fg-muted">
-            Team Project
+            Organization Project
           </label>
           <select
             value={form.projectId}

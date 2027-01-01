@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { BackButton } from "@/components/ui/back-button";
 import { FileTree, type FileTreeNode } from "@/components/projects/file-tree";
 import { MarkdownContent } from "@/components/projects/markdown-content";
+import { signOut } from "@/lib/actions/auth";
 import { useTimedFlag } from "@/lib/use-timed-flag";
 import { cn, safeExternalUrl } from "@/lib/utils";
 
@@ -98,6 +99,7 @@ export default function RepoDetailPage({
   const [isLoadingFile, setIsLoadingFile] = useState(false);
   const [viewMode, setViewMode] = useState<"preview" | "raw">("preview");
   const [mobileTreeOpen, setMobileTreeOpen] = useState(false);
+  const [liveRepo, setLiveRepo] = useState<GitHubRepoData>(repo);
   const [starred, setStarred] = useState(initialStarred);
   const [starCount, setStarCount] = useState(repo.stargazers_count);
   const [isTogglingStar, setIsTogglingStar] = useState(false);
@@ -108,10 +110,98 @@ export default function RepoDetailPage({
   const [copied, triggerCopied] = useTimedFlag(1800);
 
   const requestIdRef = useRef(0);
+  const isTogglingStarRef = useRef(false);
 
-  const safeHomepageUrl = safeExternalUrl(repo.homepage);
-  const safeRepoUrl = safeExternalUrl(repo.html_url);
-  const safeOwnerAvatar = safeExternalUrl(repo.owner.avatar_url);
+  useEffect(() => {
+    let activeController: AbortController | null = null;
+    let isMounted = true;
+
+    async function refreshRepoDetails() {
+      activeController?.abort();
+      const controller = new AbortController();
+      activeController = controller;
+
+      try {
+        const response = await fetch(
+          `/api/repo/${encodeURIComponent(repo.owner.login)}/${encodeURIComponent(repo.name)}`,
+          { cache: "no-store", signal: controller.signal },
+        );
+        if (!response.ok || !isMounted) return;
+
+        const data = (await response.json()) as Partial<GitHubRepoData> & {
+          starred?: boolean;
+        };
+        if (!isMounted) return;
+
+        setLiveRepo((prev) => ({
+          ...prev,
+          description:
+            data.description !== undefined ? data.description : prev.description,
+          language: data.language !== undefined ? data.language : prev.language,
+          html_url: data.html_url ?? prev.html_url,
+          stargazers_count:
+            typeof data.stargazers_count === "number"
+              ? data.stargazers_count
+              : prev.stargazers_count,
+          forks_count:
+            typeof data.forks_count === "number"
+              ? data.forks_count
+              : prev.forks_count,
+          open_issues_count:
+            typeof data.open_issues_count === "number"
+              ? data.open_issues_count
+              : prev.open_issues_count,
+          pushed_at: data.pushed_at ?? prev.pushed_at,
+          updated_at: data.updated_at ?? prev.updated_at,
+          created_at: data.created_at ?? prev.created_at,
+          visibility: data.visibility ?? prev.visibility,
+          private: typeof data.private === "boolean" ? data.private : prev.private,
+          topics: Array.isArray(data.topics) ? data.topics : prev.topics,
+          homepage: data.homepage !== undefined ? data.homepage : prev.homepage,
+          owner: data.owner ?? prev.owner,
+        }));
+
+        if (!isTogglingStarRef.current) {
+          if (typeof data.stargazers_count === "number") {
+            setStarCount(data.stargazers_count);
+          }
+          if (typeof data.starred === "boolean") {
+            setStarred(data.starred);
+          }
+        }
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    const handleFocusOrShow = () => {
+      void refreshRepoDetails();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void refreshRepoDetails();
+      }
+    };
+
+    void refreshRepoDetails();
+    window.addEventListener("focus", handleFocusOrShow);
+    window.addEventListener("pageshow", handleFocusOrShow);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      isMounted = false;
+      activeController?.abort();
+      window.removeEventListener("focus", handleFocusOrShow);
+      window.removeEventListener("pageshow", handleFocusOrShow);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [repo.name, repo.owner.login]);
+
+  const safeHomepageUrl = safeExternalUrl(liveRepo.homepage);
+  const safeRepoUrl = safeExternalUrl(liveRepo.html_url);
+  const safeOwnerAvatar = safeExternalUrl(liveRepo.owner.avatar_url);
   const safeActiveFileUrl = safeExternalUrl(activeFile?.htmlUrl);
 
   const displayName =
@@ -230,6 +320,7 @@ export default function RepoDetailPage({
     const prevCount = starCount;
 
     setStarError(null);
+    isTogglingStarRef.current = true;
     setIsTogglingStar(true);
     setStarred(nextStarred);
     setStarCount((count) => Math.max(0, count + (nextStarred ? 1 : -1)));
@@ -265,6 +356,10 @@ export default function RepoDetailPage({
       }
       if (typeof payload?.stargazersCount === "number") {
         setStarCount(payload.stargazersCount);
+        setLiveRepo((prev) => ({
+          ...prev,
+          stargazers_count: payload.stargazersCount as number,
+        }));
       }
     } catch {
       setStarred(prevStarred);
@@ -274,13 +369,14 @@ export default function RepoDetailPage({
         needsReconnect: false,
       });
     } finally {
+      isTogglingStarRef.current = false;
       setIsTogglingStar(false);
     }
   };
 
   const currentRepoReturnPath = `/projects/${encodeURIComponent(repo.name)}?owner=${encodeURIComponent(repo.owner.login)}${selectedPath ? `&path=${encodeURIComponent(selectedPath)}` : ""}`;
   const ownerProfileHref = `/profile?developer=${encodeURIComponent(repo.owner.login)}&from=${encodeURIComponent(currentRepoReturnPath)}`;
-  const lastUpdatedDate = repo.pushed_at || repo.updated_at;
+  const lastUpdatedDate = liveRepo.pushed_at || liveRepo.updated_at;
 
   const breadcrumbs = selectedPath ? selectedPath.split("/") : [];
 
@@ -311,7 +407,7 @@ export default function RepoDetailPage({
               </span>
             </div>
             <Badge className="shrink-0 border border-border-muted bg-bg text-[11px] font-medium text-fg-muted">
-              {repo.private ? "Private" : "Public"}
+              {liveRepo.private ? "Private" : "Public"}
             </Badge>
           </div>
 
@@ -370,29 +466,31 @@ export default function RepoDetailPage({
               {starError.message}
             </span>
             {starError.needsReconnect && (
-              <Link
-                href="/api/auth/github"
-                className="font-semibold text-accent-hover hover:underline"
-              >
-                Reconnect GitHub
-              </Link>
+              <form action={signOut}>
+                <button
+                  type="submit"
+                  className="cursor-pointer font-semibold text-accent-hover hover:underline"
+                >
+                  Reconnect GitHub
+                </button>
+              </form>
             )}
           </div>
         )}
 
         <div className="flex flex-col gap-3 px-4 py-3.5">
-          {repo.description && (
+          {liveRepo.description && (
             <p className="max-w-3xl text-sm leading-relaxed text-fg-muted">
-              {repo.description}
+              {liveRepo.description}
             </p>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-fg-muted">
-              {repo.language && (
+              {liveRepo.language && (
                 <span className="inline-flex items-center gap-1.5 font-medium text-fg">
                   <span className="h-2 w-2 rounded-full bg-accent" aria-hidden />
-                  {repo.language}
+                  {liveRepo.language}
                 </span>
               )}
               <span className="inline-flex items-center gap-1.5 tabular-nums">
@@ -410,14 +508,14 @@ export default function RepoDetailPage({
                   name="repoForked"
                   className="h-3.5 w-3.5 text-fg-subtle"
                 />
-                {repo.forks_count.toLocaleString("en-US")} forks
+                {liveRepo.forks_count.toLocaleString("en-US")} forks
               </span>
               <span className="inline-flex items-center gap-1.5 tabular-nums">
                 <Octicon
                   name="issueOpened"
                   className="h-3.5 w-3.5 text-fg-subtle"
                 />
-                {repo.open_issues_count.toLocaleString("en-US")} issues
+                {liveRepo.open_issues_count.toLocaleString("en-US")} issues
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Octicon
@@ -428,9 +526,9 @@ export default function RepoDetailPage({
               </span>
             </div>
 
-            {repo.topics.length > 0 && (
+            {liveRepo.topics.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
-                {repo.topics.slice(0, 6).map((topic) => (
+                {liveRepo.topics.slice(0, 6).map((topic) => (
                   <Badge
                     key={topic}
                     className="border border-border-muted bg-bg text-[11px] font-medium text-accent-hover"
@@ -521,7 +619,7 @@ export default function RepoDetailPage({
               <div className="flex justify-between gap-2">
                 <span>Created</span>
                 <span className="tabular-nums text-fg">
-                  {formatDate(repo.created_at)}
+                  {formatDate(liveRepo.created_at)}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
