@@ -188,13 +188,13 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
             name: part,
             path: currentPath,
             type: isFile ? item.type : "dir",
-            children: undefined, // Don't initialize children for dirs
-            loaded: isFile, // Files are loaded, dirs are not
+            children: undefined,
+            loaded: false, // Everything starts as not loaded
           };
         }
 
         if (isFile) {
-          // This is the actual file node - preserve original type
+          // This is the actual file node - mark as loaded
           tree[currentPath] = {
             ...item,
             name: part,
@@ -203,6 +203,7 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
             loaded: true,
           };
         }
+        // For directories, keep loaded: false so they can be expanded later
 
         if (index > 0) {
           const parentPath = parts.slice(0, index).join("/");
@@ -222,6 +223,7 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
       });
     });
 
+    console.log("Built tree:", root);
     return root;
   };
 
