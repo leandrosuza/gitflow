@@ -37,7 +37,7 @@ const PROFILE_TABS: { id: ProfileTab; label: string }[] = [
   { id: "about", label: "About" },
   { id: "experience", label: "Experience" },
   { id: "projects", label: "Projects" },
-  { id: "team", label: "Team" },
+  { id: "team", label: "Organization" },
   { id: "classification", label: "Classification" },
 ];
 
@@ -559,10 +559,10 @@ export function ProfileView({
                     ) : (
                       <div className="bg-panel rounded-none border border-border-muted p-8 text-center">
                         <Octicon name="organization" className="h-12 w-12 text-fg-muted mx-auto mb-3" />
-                        <p className="text-sm text-fg-muted">Sem equipe</p>
+                        <p className="text-sm text-fg-muted">Sem organização</p>
                         {isOwnProfile && (
                           <p className="text-xs text-fg-subtle mt-2">
-                            Você ainda não faz parte de nenhuma equipe
+                            Você ainda não faz parte de nenhuma organização
                           </p>
                         )}
                       </div>
