@@ -88,21 +88,18 @@ export function DeveloperCard({
     }
   };
 
-  const stats: { icon: "star" | "people" | "repo"; value: number; label: string; onClick: () => void }[] = [
+  const stats: { value: number; label: string; onClick: () => void }[] = [
     {
-      icon: "star",
       value: followers,
       label: "followers",
       onClick: () => setFollowersModalOpen(true),
     },
     {
-      icon: "people",
       value: following,
       label: "following",
       onClick: () => setFollowingModalOpen(true),
     },
     {
-      icon: "repo",
       value: repositories,
       label: "repos",
       onClick: () => setReposModalOpen(true),
@@ -215,17 +212,11 @@ export function DeveloperCard({
                   e.stopPropagation();
                   stat.onClick();
                 }}
-                className="flex min-w-0 flex-col gap-1 text-left transition-all duration-200 hover:bg-panel-hover hover:rounded-none hover:p-2 hover:-mx-2"
+                className="flex min-w-0 flex-col gap-1 text-left transition-colors duration-200 hover:text-accent"
               >
-                <div className="flex items-center gap-1.5">
-                  <Octicon
-                    name={stat.icon}
-                    className="h-4 w-4 shrink-0 text-fg-muted"
-                  />
-                  <span className="text-sm font-semibold text-fg tabular-nums">
-                    {stat.value.toLocaleString("en-US")}
-                  </span>
-                </div>
+                <span className="text-sm font-semibold text-fg tabular-nums">
+                  {stat.value.toLocaleString("en-US")}
+                </span>
                 <span className="text-[11px] text-fg-subtle">{stat.label}</span>
               </button>
             ))}
