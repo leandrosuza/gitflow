@@ -44,26 +44,43 @@ interface RepoDetailPageProps {
   repo: GitHubRepoData;
   files: FileNode[];
   fileContent: string | null;
-  fileContentsCache: Record<string, string>;
 }
 
-export default function RepoDetailPage({ repo, files, fileContent, fileContentsCache }: RepoDetailPageProps) {
+export default function RepoDetailPage({ repo, files, fileContent }: RepoDetailPageProps) {
   const [selectedFile, setSelectedFile] = useState<FileNode | null>(null);
   const [currentFileContent, setCurrentFileContent] = useState<string | null>(fileContent);
   const router = useRouter();
 
   const safeHomepageUrl = safeExternalUrl(repo.homepage);
 
-  const handleFileClick = (file: FileNode) => {
+  const handleFileClick = async (file: FileNode) => {
     if (file.type === "file") {
       setSelectedFile(file);
-      // Use cached content if available
-      if (fileContentsCache[file.path]) {
-        setCurrentFileContent(fileContentsCache[file.path]);
-      } else {
-        setCurrentFileContent(null);
-      }
+      setCurrentFileContent(null);
       router.push(`/projects/${repo.name}?owner=${repo.owner.login}&path=${file.path}`);
+
+      // Fetch file content
+      try {
+        const response = await fetch(`/api/repo/${repo.owner.login}/${repo.name}/file?path=${encodeURIComponent(file.path)}`);
+        if (response.ok) {
+          const content = await response.text();
+          setCurrentFileContent(content);
+        }
+      } catch (error) {
+        console.error("Failed to fetch file content:", error);
+      }
+    }
+  };
+
+  const handleExpandDir = async (path: string) => {
+    try {
+      const response = await fetch(`/api/repo/${repo.owner.login}/${repo.name}/contents?path=${encodeURIComponent(path)}`);
+      if (!response.ok) throw new Error("Failed to load directory");
+      const contents = await response.json();
+      return contents;
+    } catch (error) {
+      console.error("Failed to expand directory:", error);
+      return [];
     }
   };
 
@@ -112,6 +129,7 @@ export default function RepoDetailPage({ repo, files, fileContent, fileContentsC
                   files={files}
                   onFileClick={handleFileClick}
                   selectedPath={selectedFile?.path}
+                  onExpandDir={handleExpandDir}
                 />
               )}
             </div>

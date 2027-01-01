@@ -12,6 +12,7 @@ interface FileNode {
   url: string;
   html_url: string | null;
   children?: FileNode[];
+  loaded?: boolean;
 }
 
 interface FileTreeProps {
@@ -20,26 +21,87 @@ interface FileTreeProps {
   files: FileNode[];
   onFileClick?: (file: FileNode) => void;
   selectedPath?: string | null;
+  onExpandDir?: (path: string) => Promise<FileNode[]>;
 }
 
-export function FileTree({ owner, repo, files, onFileClick, selectedPath }: FileTreeProps) {
+export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpandDir }: FileTreeProps) {
   const [expandedDirs, setExpandedDirs] = useState<Set<string>>(new Set());
+  const [loadingDirs, setLoadingDirs] = useState<Set<string>>(new Set());
+  const [treeData, setTreeData] = useState<FileNode[]>(files);
 
-  const toggleDir = (path: string) => {
-    setExpandedDirs((prev) => {
-      const next = new Set(prev);
-      if (next.has(path)) {
+  const toggleDir = async (path: string) => {
+    const isExpanded = expandedDirs.has(path);
+
+    if (isExpanded) {
+      // Collapse
+      setExpandedDirs((prev) => {
+        const next = new Set(prev);
         next.delete(path);
-      } else {
+        return next;
+      });
+    } else {
+      // Expand
+      setExpandedDirs((prev) => {
+        const next = new Set(prev);
         next.add(path);
+        return next;
+      });
+
+      // Load children if not loaded
+      const node = findNode(treeData, path);
+      if (node && node.type === "dir" && !node.loaded && onExpandDir) {
+        setLoadingDirs((prev) => {
+          const next = new Set(prev);
+          next.add(path);
+          return next;
+        });
+
+        try {
+          const children = await onExpandDir(path);
+          updateNodeChildren(treeData, path, children);
+          setTreeData([...treeData]);
+        } catch (error) {
+          console.error(`Failed to load directory ${path}:`, error);
+        } finally {
+          setLoadingDirs((prev) => {
+            const next = new Set(prev);
+            next.delete(path);
+            return next;
+          });
+        }
       }
-      return next;
-    });
+    }
+  };
+
+  const findNode = (nodes: FileNode[], path: string): FileNode | null => {
+    for (const node of nodes) {
+      if (node.path === path) return node;
+      if (node.children) {
+        const found = findNode(node.children, path);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+
+  const updateNodeChildren = (nodes: FileNode[], path: string, children: FileNode[]) => {
+    for (const node of nodes) {
+      if (node.path === path) {
+        node.children = children;
+        node.loaded = true;
+        return true;
+      }
+      if (node.children) {
+        if (updateNodeChildren(node.children, path, children)) return true;
+      }
+    }
+    return false;
   };
 
   const renderNode = (node: FileNode, depth: number = 0) => {
     const isExpanded = expandedDirs.has(node.path);
     const isSelected = selectedPath === node.path;
+    const isLoading = loadingDirs.has(node.path);
     const paddingLeft = depth * 16;
 
     if (node.type === "dir") {
@@ -54,10 +116,13 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath }: File
             style={{ paddingLeft: `${paddingLeft + 8}px` }}
           >
             <Octicon
-              name={isExpanded ? "arrowLeft" : "arrowLeft"}
-              className={`h-3.5 w-3.5 text-fg-muted shrink-0 ${isExpanded ? "-rotate-90" : ""}`}
+              name="arrowLeft"
+              className={`h-3.5 w-3.5 text-fg-muted shrink-0 transition-transform ${isExpanded ? "-rotate-90" : ""}`}
             />
             <span className="text-sm text-fg truncate font-medium">{node.name}</span>
+            {isLoading && (
+              <span className="text-xs text-fg-muted">Loading...</span>
+            )}
           </button>
           {isExpanded && node.children && node.children.length > 0 && (
             <div>
@@ -103,6 +168,7 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath }: File
             path: currentPath,
             type: isFile ? item.type : "dir",
             children: [],
+            loaded: false,
           };
         }
 
@@ -113,6 +179,7 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath }: File
             name: part,
             path: currentPath,
             children: undefined,
+            loaded: true,
           };
         }
 
@@ -137,7 +204,7 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath }: File
     return root;
   };
 
-  const tree = buildTree(files);
+  const tree = buildTree(treeData);
 
   return (
     <div className="rounded-none border border-border-muted bg-panel overflow-hidden">
