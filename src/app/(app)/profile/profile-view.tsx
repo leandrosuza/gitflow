@@ -121,12 +121,15 @@ export function ProfileView({
   const [activeTab, setActiveTab] = useState<ProfileTab>("about");
   const [publishingRepoId, setPublishingRepoId] = useState<number | null>(null);
   const [githubData, setGithubData] = useState<{ followers: number; following: number; repos: number } | null>(null);
+  const [isFollowingOnGitHub, setIsFollowingOnGitHub] = useState<boolean | null>(null);
+  const [isFollowLoading, setIsFollowLoading] = useState(false);
 
   const levelInfo = getLevelProgress(profile.xp);
 
   // Fetch GitHub data on mount
   useEffect(() => {
     if (profile.githubUsername) {
+      // Fetch user data
       fetch(`https://api.github.com/users/${profile.githubUsername}`)
         .then(res => res.json())
         .then(data => {
@@ -137,8 +140,95 @@ export function ProfileView({
           });
         })
         .catch(err => console.error("Failed to fetch GitHub data:", err));
+
+      // Check if following (this would need auth token, so we'll just set false for now)
+      setIsFollowingOnGitHub(false);
     }
   }, [profile.githubUsername]);
+
+  const handleFollowOnGitHub = async () => {
+    if (!profile.githubUsername) return;
+
+    setIsFollowLoading(true);
+    console.log("[ProfileView] Follow on GitHub clicked for:", profile.githubUsername);
+
+    try {
+      const response = await fetch("/api/github/follow", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ githubUsername: profile.githubUsername }),
+      });
+
+      const result = await response.json();
+      console.log("[ProfileView] Follow API result:", result);
+
+      if (result.success) {
+        setIsFollowingOnGitHub(true);
+        // Refresh GitHub data to update counts
+        setTimeout(() => {
+          fetch(`https://api.github.com/users/${profile.githubUsername}`)
+            .then(res => res.json())
+            .then(data => {
+              setGithubData({
+                followers: data.followers,
+                following: data.following,
+                repos: data.public_repos,
+              });
+            });
+        }, 1000);
+      } else {
+        console.error("[ProfileView] Follow failed:", result.error);
+        alert("Failed to follow on GitHub. Please check your GitHub permissions.");
+      }
+    } catch (error) {
+      console.error("[ProfileView] Failed to follow on GitHub:", error);
+      alert("Failed to follow on GitHub");
+    } finally {
+      setIsFollowLoading(false);
+    }
+  };
+
+  const handleUnfollowOnGitHub = async () => {
+    if (!profile.githubUsername) return;
+
+    setIsFollowLoading(true);
+    console.log("[ProfileView] Unfollow on GitHub clicked for:", profile.githubUsername);
+
+    try {
+      const response = await fetch("/api/github/follow", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ githubUsername: profile.githubUsername }),
+      });
+
+      const result = await response.json();
+      console.log("[ProfileView] Unfollow API result:", result);
+
+      if (result.success) {
+        setIsFollowingOnGitHub(false);
+        // Refresh GitHub data to update counts
+        setTimeout(() => {
+          fetch(`https://api.github.com/users/${profile.githubUsername}`)
+            .then(res => res.json())
+            .then(data => {
+              setGithubData({
+                followers: data.followers,
+                following: data.following,
+                repos: data.public_repos,
+              });
+            });
+        }, 1000);
+      } else {
+        console.error("[ProfileView] Unfollow failed:", result.error);
+        alert("Failed to unfollow on GitHub. Please check your GitHub permissions.");
+      }
+    } catch (error) {
+      console.error("[ProfileView] Failed to unfollow on GitHub:", error);
+      alert("Failed to unfollow on GitHub");
+    } finally {
+      setIsFollowLoading(false);
+    }
+  };
 
   const handlePublishRepo = async (repoId: number, repoData: any) => {
     setPublishingRepoId(repoId);
@@ -338,11 +428,27 @@ export function ProfileView({
                   ) : (
                     <>
                       <Button
-                        variant="primary"
+                        variant={isFollowingOnGitHub ? "secondary" : "primary"}
                         className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
+                        onClick={isFollowingOnGitHub ? handleUnfollowOnGitHub : handleFollowOnGitHub}
+                        disabled={isFollowLoading}
                       >
-                        <Octicon name="plus" className="h-3.5 w-3.5 shrink-0" />
-                        Follow on GitHub
+                        {isFollowLoading ? (
+                          <>
+                            <Octicon name="sync" className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                            Loading...
+                          </>
+                        ) : isFollowingOnGitHub ? (
+                          <>
+                            <Octicon name="check" className="h-3.5 w-3.5 shrink-0" />
+                            Following
+                          </>
+                        ) : (
+                          <>
+                            <Octicon name="plus" className="h-3.5 w-3.5 shrink-0" />
+                            Follow
+                          </>
+                        )}
                       </Button>
                       <Button
                         variant="secondary"

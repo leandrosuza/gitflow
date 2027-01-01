@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { getUserByUsername, getProjectsByOwner, getUserById, getUserTeams, updateUserGitHubProfile } from "@/lib/db/queries";
+import { getUserByUsername, getProjectsByOwner, getUserById, getUserTeams } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
-import { getUserGitHubRepos, getPublicGitHubUser } from "@/lib/github-api";
+import { getUserGitHubRepos } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
 
 interface ProfilePageProps {
@@ -42,29 +42,6 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
         <p className="text-fg-muted">Profile not found</p>
       </div>
     );
-  }
-
-  // Fetch fresh GitHub data to ensure counts are up-to-date
-  if (profile.githubUsername) {
-    console.log("[ProfilePage] Fetching fresh GitHub data for:", profile.githubUsername);
-    const ghUser = await getPublicGitHubUser(profile.githubUsername);
-    if (ghUser) {
-      console.log("[ProfilePage] GitHub data received - followers:", ghUser.followers, "following:", ghUser.following, "repos:", ghUser.public_repos);
-      await updateUserGitHubProfile(profile.id, {
-        githubUsername: ghUser.login,
-        githubUrl: ghUser.html_url,
-        company: ghUser.company,
-        website: ghUser.blog,
-        twitterUsername: ghUser.twitter_username,
-        openToWork: ghUser.hireable ?? false,
-        githubUpdatedAt: new Date(ghUser.updated_at),
-      });
-      console.log("[ProfilePage] Database updated with GitHub data");
-      // Refresh profile data after update
-      profile = await getUserById(profile.id);
-    } else {
-      console.log("[ProfilePage] Failed to fetch GitHub data");
-    }
   }
 
   // Load GitFlow projects

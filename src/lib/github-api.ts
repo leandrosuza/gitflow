@@ -241,33 +241,6 @@ export async function getUserGitHubRepos(userId: string, options: {
 }
 
 /**
- * Busca dados públicos de um usuário do GitHub (sem token)
- * Usado para garantir dados atualizados de followers/following/repos
- */
-export async function getPublicGitHubUser(githubUsername: string) {
-  try {
-    const response = await fetch(`https://api.github.com/users/${githubUsername}`, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "User-Agent": "gitflow",
-      },
-      // Adiciona timestamp para evitar cache
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      console.error("Failed to fetch public GitHub user:", response.status);
-      return null;
-    }
-
-    return (await response.json()) as GitHubUserResponse;
-  } catch (error) {
-    console.error("Error fetching public GitHub user:", error);
-    return null;
-  }
-}
-
-/**
  * Busca os seguidores de um usuário no GitHub
  * Documentação: https://docs.github.com/en/rest/users/followers#list-followers-of-a-user
  * Retorna usuários que seguem o usuário especificado
