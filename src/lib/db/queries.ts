@@ -244,32 +244,34 @@ export async function isFollowing(followerId: string, followingId: string) {
 }
 
 export async function followUser(followerId: string, followingId: string, targetGithubUsername?: string) {
-  console.log("[followUser] START - followerId:", followerId, "followingId:", followingId, "targetGithubUsername:", targetGithubUsername);
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] [followUser] START - followerId:`, followerId, "followingId:", followingId, "targetGithubUsername:", targetGithubUsername);
 
   await db.insert(follows).values({
     followerId,
     followingId,
   });
 
-  console.log("[followUser] DB insert done");
+  console.log(`[${timestamp}] [followUser] DB insert done`);
 
   // Tenta seguir no GitHub se tiver o username do alvo
   if (targetGithubUsername) {
-    console.log("[followUser] Calling GitHub API follow...");
+    console.log(`[${timestamp}] [followUser] Calling GitHub API follow...`);
     try {
       await followUserOnGitHub(followerId, targetGithubUsername);
-      console.log("[followUser] GitHub API follow success");
+      console.log(`[${timestamp}] [followUser] GitHub API follow success`);
     } catch (error) {
-      console.error("[followUser] GitHub API follow failed:", error);
+      console.error(`[${timestamp}] [followUser] GitHub API follow failed:`, error);
       // Não falha a operação local se o GitHub falhar
     }
   } else {
-    console.log("[followUser] No GitHub username, skipping GitHub API");
+    console.log(`[${timestamp}] [followUser] No GitHub username, skipping GitHub API`);
   }
 }
 
 export async function unfollowUser(followerId: string, followingId: string, targetGithubUsername?: string) {
-  console.log("[unfollowUser] START - followerId:", followerId, "followingId:", followingId, "targetGithubUsername:", targetGithubUsername);
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] [unfollowUser] START - followerId:`, followerId, "followingId:", followingId, "targetGithubUsername:", targetGithubUsername);
 
   await db
     .delete(follows)
@@ -280,20 +282,20 @@ export async function unfollowUser(followerId: string, followingId: string, targ
       )
     );
 
-  console.log("[unfollowUser] DB delete done");
+  console.log(`[${timestamp}] [unfollowUser] DB delete done`);
 
   // Tenta deixar de seguir no GitHub se tiver o username do alvo
   if (targetGithubUsername) {
-    console.log("[unfollowUser] Calling GitHub API unfollow...");
+    console.log(`[${timestamp}] [unfollowUser] Calling GitHub API unfollow...`);
     try {
       await unfollowUserOnGitHub(followerId, targetGithubUsername);
-      console.log("[unfollowUser] GitHub API unfollow success");
+      console.log(`[${timestamp}] [unfollowUser] GitHub API unfollow success`);
     } catch (error) {
-      console.error("[unfollowUser] GitHub API unfollow failed:", error);
+      console.error(`[${timestamp}] [unfollowUser] GitHub API unfollow failed:`, error);
       // Não falha a operação local se o GitHub falhar
     }
   } else {
-    console.log("[unfollowUser] No GitHub username, skipping GitHub API");
+    console.log(`[${timestamp}] [unfollowUser] No GitHub username, skipping GitHub API`);
   }
 }
 

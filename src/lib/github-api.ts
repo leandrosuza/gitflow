@@ -323,15 +323,16 @@ export async function getPublicGitHubUser(githubUsername: string) {
  * Scopes necessários: user:follow ou user (mais amplo)
  */
 export async function followUserOnGitHub(userId: string, githubUsername: string) {
-  console.log("[followUserOnGitHub] START - userId:", userId, "githubUsername:", githubUsername);
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] [followUserOnGitHub] START - userId:`, userId, "githubUsername:", githubUsername);
 
   const token = await getUserGitHubToken(userId);
   if (!token) {
-    console.log("[followUserOnGitHub] ERROR: No GitHub token found for user");
+    console.log(`[${timestamp}] [followUserOnGitHub] ERROR: No GitHub token found for user`);
     throw new Error("No GitHub token found for user");
   }
 
-  console.log("[followUserOnGitHub] Token found, calling GitHub API...");
+  console.log(`[${timestamp}] [followUserOnGitHub] Token found, calling GitHub API...`);
 
   const response = await fetch(`https://api.github.com/user/following/${githubUsername}`, {
     method: "PUT",
@@ -342,15 +343,15 @@ export async function followUserOnGitHub(userId: string, githubUsername: string)
     },
   });
 
-  console.log("[followUserOnGitHub] GitHub API response status:", response.status);
+  console.log(`[${timestamp}] [followUserOnGitHub] GitHub API response status:`, response.status);
 
   if (!response.ok && response.status !== 204) {
     const errorText = await response.text();
-    console.error("[followUserOnGitHub] FAILED - GitHub API error:", response.status, errorText);
+    console.error(`[${timestamp}] [followUserOnGitHub] FAILED - GitHub API error:`, response.status, errorText);
     throw new Error(`GitHub API error: ${response.status} - ${errorText}`);
   }
 
-  console.log("[followUserOnGitHub] SUCCESS - Status:", response.status);
+  console.log(`[${timestamp}] [followUserOnGitHub] SUCCESS - Status:`, response.status);
   return response.status === 204;
 }
 
@@ -360,15 +361,16 @@ export async function followUserOnGitHub(userId: string, githubUsername: string)
  * Scopes necessários: user:follow ou user (mais amplo)
  */
 export async function unfollowUserOnGitHub(userId: string, githubUsername: string) {
-  console.log("[unfollowUserOnGitHub] START - userId:", userId, "githubUsername:", githubUsername);
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] [unfollowUserOnGitHub] START - userId:`, userId, "githubUsername:", githubUsername);
 
   const token = await getUserGitHubToken(userId);
   if (!token) {
-    console.log("[unfollowUserOnGitHub] ERROR: No GitHub token found for user");
+    console.log(`[${timestamp}] [unfollowUserOnGitHub] ERROR: No GitHub token found for user`);
     throw new Error("No GitHub token found for user");
   }
 
-  console.log("[unfollowUserOnGitHub] Token found, calling GitHub API...");
+  console.log(`[${timestamp}] [unfollowUserOnGitHub] Token found, calling GitHub API...`);
 
   const response = await fetch(`https://api.github.com/user/following/${githubUsername}`, {
     method: "DELETE",
@@ -379,15 +381,15 @@ export async function unfollowUserOnGitHub(userId: string, githubUsername: strin
     },
   });
 
-  console.log("[unfollowUserOnGitHub] GitHub API response status:", response.status);
+  console.log(`[${timestamp}] [unfollowUserOnGitHub] GitHub API response status:`, response.status);
 
   if (!response.ok && response.status !== 204) {
     const errorText = await response.text();
-    console.error("[unfollowUserOnGitHub] FAILED - GitHub API error:", response.status, errorText);
+    console.error(`[${timestamp}] [unfollowUserOnGitHub] FAILED - GitHub API error:`, response.status, errorText);
     throw new Error(`GitHub API error: ${response.status} - ${errorText}`);
   }
 
-  console.log("[unfollowUserOnGitHub] SUCCESS - Status:", response.status);
+  console.log(`[${timestamp}] [unfollowUserOnGitHub] SUCCESS - Status:`, response.status);
   return response.status === 204;
 }
 
