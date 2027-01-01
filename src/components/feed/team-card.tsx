@@ -8,7 +8,7 @@ import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { Octicon } from "@/components/ui/octicon";
 import { CardCover } from "@/components/feed/card-cover";
-import { getTeamLevelProgress, TEAM_LEVEL_TONES } from "@/lib/levels";
+
 
 export interface TeamCardProps {
   id: string;
@@ -40,7 +40,6 @@ export function TeamCard({
   coverImage,
   members,
   projects,
-  xp = 0,
   location,
   website,
   topics = [],
@@ -53,7 +52,6 @@ export function TeamCard({
 }: TeamCardProps) {
   const [localIsMember, setLocalIsMember] = useState(initialIsMember);
   const isMember = onJoinToggle ? initialIsMember : localIsMember;
-  const levelInfo = getTeamLevelProgress(xp);
   const safeWebsite = safeExternalUrl(website);
   const safeAvatar = safeMediaUrl(avatar);
 

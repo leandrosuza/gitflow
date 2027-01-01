@@ -1012,7 +1012,7 @@ export async function getUserGitHubOrgs(userId: string): Promise<{
         allOrgs.set(org.login, { login: org.login, role: "member" });
       }
     }
-  } catch (error) {
+  } catch {
     // Silently fail and try next approach
   }
 
@@ -1040,7 +1040,7 @@ export async function getUserGitHubOrgs(userId: string): Promise<{
         allOrgs.set(membership.organization.login, { login: membership.organization.login, role: membership.role });
       }
     }
-  } catch (error) {
+  } catch {
     // Silently fail
   }
 
@@ -1084,7 +1084,7 @@ export async function getUserGitHubOrgs(userId: string): Promise<{
           ...details,
           role,
         };
-      } catch (error) {
+      } catch {
         return null;
       }
     }),

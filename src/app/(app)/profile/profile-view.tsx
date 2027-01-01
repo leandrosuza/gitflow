@@ -329,7 +329,8 @@ export function ProfileView({
                     </>
                   ) : (
                     <form
-                      action={async (formData) => {
+                      onSubmit={async (e) => {
+                        e.preventDefault();
                         const result = await toggleFollow(profile.username);
                         if (result.success && result.isFollowing !== undefined) {
                           setIsFollowing(result.isFollowing);

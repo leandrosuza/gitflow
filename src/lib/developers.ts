@@ -91,7 +91,7 @@ export const OWN_PROFILE: ProfileData = {
 
 export const DEVELOPER_PROFILES: ProfileData[] = [];
 
-export function findDeveloperProfile(identifier: string | null): ProfileData | null {
+export function findDeveloperProfile(_identifier?: string | null): ProfileData | null {
   return null;
 }
 
