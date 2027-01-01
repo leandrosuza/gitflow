@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { getOrganizationByIdOrSlug, getOrganizationMembers } from "@/lib/db/queries";
+import { getGitHubOrgMembers } from "@/lib/github-api";
 import { OrganizationDetailClient } from "./organization-detail-client";
 import { Card } from "@/components/ui/card";
 import { Octicon } from "@/components/ui/octicon";
@@ -12,6 +13,51 @@ export const instant = false;
 async function buildOrganizationData(dbOrg: any, currentUser: any) {
   const dbMembers = await getOrganizationMembers(dbOrg.id);
   const currentMembership = currentUser ? dbMembers.find((m: any) => m.id === currentUser.id) : null;
+
+  // Try to get GitHub members if user is authenticated
+  let githubTeamMembers: Array<{
+    id: string;
+    name: string;
+    username: string;
+    avatar: string;
+    role: string;
+    joinedAt: string;
+  }> = [];
+
+  if (currentUser) {
+    try {
+      const ghMembers = await getGitHubOrgMembers(currentUser.id, dbOrg.slug, 20);
+      githubTeamMembers = ghMembers.map((member) => ({
+        id: member.id.toString(),
+        name: member.login,
+        username: member.login,
+        avatar: member.avatar_url || "",
+        role: member.role === "admin" ? "Lead" : "Member",
+        joinedAt: "Joined",
+      }));
+    } catch {
+      // GitHub fetch failed, use DB members
+    }
+  }
+
+  // Use GitHub members if available, otherwise fall back to DB members
+  const teamMembers = githubTeamMembers.length > 0 
+    ? githubTeamMembers 
+    : dbMembers.map((m: any) => ({
+        id: m.id,
+        name: m.name,
+        username: m.username,
+        avatar: m.avatar ?? "",
+        role: m.role,
+        joinedAt: m.joinedAt.toLocaleDateString("en-US", {
+          month: "short",
+          year: "numeric",
+        }),
+      }));
+
+  // Check if current user is member based on GitHub membership
+  const isGitHubMember = currentUser && githubTeamMembers.some(m => m.username === currentUser.githubUsername);
+  const isMember = isGitHubMember || Boolean(currentMembership);
 
   const organization = {
     id: dbOrg.id,
@@ -26,29 +72,19 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
       month: "long",
       year: "numeric",
     }),
-    members: dbMembers.length,
+    members: teamMembers.length,
     projects: 0,
     xp: dbOrg.xp,
-    isMember: Boolean(currentMembership),
+    isMember,
     isAdmin: currentMembership?.role === "Lead",
     isCreator: currentUser ? dbOrg.creatorUserId === currentUser.id : false,
     creatorUserId: dbOrg.creatorUserId,
     topics: dbOrg.topics,
-    teamMembers: dbMembers.map((m: any) => ({
-      id: m.id,
-      name: m.name,
-      username: m.username,
-      avatar: m.avatar ?? "",
-      role: m.role,
-      joinedAt: m.joinedAt.toLocaleDateString("en-US", {
-        month: "short",
-        year: "numeric",
-      }),
-    })),
+    teamMembers,
     teamProjects: [],
     activities: [],
-    githubSynced: false,
-    githubUrl: null,
+    githubSynced: githubTeamMembers.length > 0,
+    githubUrl: githubTeamMembers.length > 0 ? `https://github.com/${dbOrg.slug}` : null,
   };
 
   return organization;
