@@ -66,7 +66,7 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     avatar: profile.avatar ?? undefined,
     coverImage: profile.coverImage ?? undefined,
     bio: profile.bio ?? undefined,
-    followers: profile.followersCount,
+    followers: profile.githubFollowers,
     xp: profile.xp,
     skills: profile.skills,
     openToWork: profile.openToWork,
