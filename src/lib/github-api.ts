@@ -1239,6 +1239,7 @@ export async function getGitHubOrgRepos(
 
 /**
  * Busca membros públicos/acessíveis de uma organização no GitHub (`GET /orgs/{org}/members`).
+ * Retorna também o papel (admin/member) buscando separadamente os admins.
  */
 export async function getGitHubOrgMembers(
   userId: string,
@@ -1248,20 +1249,36 @@ export async function getGitHubOrgMembers(
   if (!isValidGitHubSegment(orgLogin)) return [];
 
   try {
+    // Fetch all members
     const response = await fetchGitHubApi(
       userId,
       `/orgs/${encodeURIComponent(orgLogin)}/members?per_page=${perPage}`,
     );
     const data: unknown = await response.json();
-    return Array.isArray(data)
+    const allMembers = Array.isArray(data)
       ? (data as Array<{
           id: number;
           login: string;
           avatar_url: string;
           html_url: string;
-          role: string;
         }>)
       : [];
+
+    // Fetch admins separately to determine roles
+    const adminResponse = await fetchGitHubApi(
+      userId,
+      `/orgs/${encodeURIComponent(orgLogin)}/members?role=admin&per_page=100`,
+    );
+    const adminData: unknown = await adminResponse.json();
+    const admins = Array.isArray(adminData)
+      ? (adminData as Array<{ login: string }>).map((a) => a.login)
+      : [];
+
+    // Mark admins in the member list
+    return allMembers.map((member) => ({
+      ...member,
+      role: admins.includes(member.login) ? "admin" : "member",
+    }));
   } catch {
     return [];
   }
