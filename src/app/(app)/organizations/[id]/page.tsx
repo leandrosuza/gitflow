@@ -81,6 +81,7 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
           forks: repo.forks_count,
           issues: repo.open_issues_count,
           pullRequests: 0,
+          owner: dbOrg.slug,
         };
       });
     } catch {

@@ -72,13 +72,17 @@ export function TeamProjectsTab({
               className="group bg-panel rounded-none border border-border-muted hover:border-accent/50 transition-colors overflow-hidden flex flex-col"
             >
               <div className="relative h-28 overflow-hidden border-b border-border-muted bg-gradient-to-br from-accent-emphasis/15 via-canvas-inset to-panel">
-                {project.coverImage && (
+                {project.coverImage ? (
                   <img
                     src={project.coverImage}
                     alt={project.name}
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover opacity-85 group-hover:opacity-100 transition-opacity"
                   />
+                ) : (
+                  <div className="h-full w-full flex items-center justify-center">
+                    <Octicon name="repo" className="h-12 w-12 text-fg-subtle opacity-50" />
+                  </div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-panel/80 to-transparent" />
               </div>
