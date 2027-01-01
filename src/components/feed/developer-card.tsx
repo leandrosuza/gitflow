@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { Octicon } from "@/components/ui/octicon";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { getLevelFromXP } from "@/lib/levels";
 import { UserStatsModal } from "@/components/profile/user-stats-modal";
 
@@ -16,13 +16,9 @@ export interface DeveloperCardProps {
   avatar?: string;
   bio?: string;
   location?: string;
-  followers?: number;
-  following?: number;
-  repositories?: number;
   teamsCount?: number;
   languages?: string[];
   xp?: number;
-  isFollowing?: boolean;
   isOwnProfile?: boolean;
   userId?: string;
   githubRepos?: any[];
@@ -35,59 +31,47 @@ export function DeveloperCard({
   avatar,
   bio,
   location,
-  followers = 0,
-  following = 0,
-  repositories = 0,
   teamsCount = 0,
   languages = [],
   xp = 0,
-  isFollowing: initialIsFollowing = false,
   isOwnProfile = false,
   userId,
   githubRepos,
 }: DeveloperCardProps) {
-  const [isFollowing, setIsFollowing] = useState(initialIsFollowing);
+  const [githubData, setGithubData] = useState<{ followers: number; following: number; repos: number } | null>(null);
   const [followersModalOpen, setFollowersModalOpen] = useState(false);
   const [followingModalOpen, setFollowingModalOpen] = useState(false);
   const [reposModalOpen, setReposModalOpen] = useState(false);
   const [teamsModalOpen, setTeamsModalOpen] = useState(false);
   const level = getLevelFromXP(xp);
 
-  const handleFollowToggle = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    try {
-      const response = await fetch("/api/follow", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          targetUserId: username,
-          action: isFollowing ? "unfollow" : "follow",
-        }),
-      });
-
-      if (response.ok) {
-        setIsFollowing(!isFollowing);
-      }
-    } catch (error) {
-      console.error("Failed to toggle follow:", error);
-    }
-  };
+  // Fetch GitHub data on mount
+  useEffect(() => {
+    fetch(`https://api.github.com/users/${username}`)
+      .then(res => res.json())
+      .then(data => {
+        setGithubData({
+          followers: data.followers,
+          following: data.following,
+          repos: data.public_repos,
+        });
+      })
+      .catch(err => console.error("Failed to fetch GitHub data:", err));
+  }, [username]);
 
   const stats: { value: number; label: string; onClick: () => void }[] = [
     {
-      value: followers,
+      value: githubData?.followers ?? 0,
       label: "followers",
       onClick: () => setFollowersModalOpen(true),
     },
     {
-      value: following,
+      value: githubData?.following ?? 0,
       label: "following",
       onClick: () => setFollowingModalOpen(true),
     },
     {
-      value: repositories,
+      value: githubData?.repos ?? 0,
       label: "repos",
       onClick: () => setReposModalOpen(true),
     },
@@ -139,17 +123,6 @@ export function DeveloperCard({
             {level}
           </Badge>
         </div>
-
-        {!isOwnProfile && (
-          <Button
-            variant={isFollowing ? "secondary" : "primary"}
-            size="sm"
-            onClick={handleFollowToggle}
-            className="w-full"
-          >
-            {isFollowing ? "Following" : "Follow"}
-          </Button>
-        )}
       </div>
 
       <div className="relative flex flex-1 flex-col gap-4 p-4 sm:p-5">

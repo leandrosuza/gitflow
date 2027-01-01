@@ -67,9 +67,6 @@ export const users = pgTable("users", {
   githubAccessToken: text("github_access_token"),
   githubUsername: text("github_username"), // username do GitHub (pode mudar)
   githubUrl: text("github_url"), // URL do perfil GitHub
-  githubPublicRepos: integer("github_public_repos").notNull().default(0),
-  githubFollowers: integer("github_followers").notNull().default(0),
-  githubFollowing: integer("github_following").notNull().default(0),
   githubUpdatedAt: timestamp("github_updated_at", { withTimezone: true }),
   level: levelEnum("level").notNull().default("Aprendiz"),
   xp: integer("xp").notNull().default(0),
@@ -209,26 +206,6 @@ export const isBookmarked = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.itemType, t.itemId] })],
-);
-
-// ---------- Social: Follows (direcional como Twitter/Instagram) ----------
-
-export const follows = pgTable(
-  "follows",
-  {
-    followerId: uuid("follower_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    followingId: uuid("following_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.followerId, t.followingId] }),
-    index("follows_following_idx").on(t.followingId),
-    index("follows_follower_idx").on(t.followerId),
-  ],
 );
 
 // ---------- Posts ----------

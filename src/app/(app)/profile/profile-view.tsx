@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Octicon } from "@/components/ui/octicon";
@@ -17,7 +17,7 @@ import { ProfileAboutTab } from "@/components/profile/profile-about-tab";
 import { ProfileClassificationTab } from "@/components/profile/profile-classification-tab";
 import { ProfileSidebar } from "@/components/profile/profile-sidebar";
 import { getLevelProgress, type DeveloperLevel } from "@/lib/levels";
-import { publishGitHubRepo, toggleFollow } from "@/lib/actions/profile";
+import { publishGitHubRepo } from "@/lib/actions/profile";
 
 type ProfileTab =
   | "about"
@@ -63,6 +63,7 @@ interface ProfileViewProps {
     id: string;
     name: string;
     username: string;
+    githubUsername?: string | null;
     headline?: string;
     location?: string;
     avatar?: string;
@@ -77,10 +78,6 @@ interface ProfileViewProps {
     company?: string;
     website?: string;
     githubUrl?: string;
-    githubPublicRepos: number;
-    githubFollowers: number;
-    githubFollowing: number;
-    isFollowing?: boolean;
     projects: any[];
     teams?: Array<{
       id: string;
@@ -122,11 +119,26 @@ export function ProfileView({
 }: ProfileViewProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<ProfileTab>("about");
-  const [isFollowing, setIsFollowing] = useState(Boolean(profile.isFollowing));
-  const [isFollowLoading, setIsFollowLoading] = useState(false);
   const [publishingRepoId, setPublishingRepoId] = useState<number | null>(null);
+  const [githubData, setGithubData] = useState<{ followers: number; following: number; repos: number } | null>(null);
 
   const levelInfo = getLevelProgress(profile.xp);
+
+  // Fetch GitHub data on mount
+  useEffect(() => {
+    if (profile.githubUsername) {
+      fetch(`https://api.github.com/users/${profile.githubUsername}`)
+        .then(res => res.json())
+        .then(data => {
+          setGithubData({
+            followers: data.followers,
+            following: data.following,
+            repos: data.public_repos,
+          });
+        })
+        .catch(err => console.error("Failed to fetch GitHub data:", err));
+    }
+  }, [profile.githubUsername]);
 
   const handlePublishRepo = async (repoId: number, repoData: any) => {
     setPublishingRepoId(repoId);
@@ -280,19 +292,21 @@ export function ProfileView({
                         </p>
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-xs sm:text-sm">
-                          <span className="text-fg font-semibold tabular-nums">
-                            {profile.githubFollowing.toLocaleString("en-US")}{" "}
-                            <span className="font-normal text-fg-muted">following</span>
-                          </span>
-                          {profile.githubPublicRepos > 0 && (
+                          {githubData && (
                             <span className="text-fg font-semibold tabular-nums">
-                              {profile.githubPublicRepos.toLocaleString("en-US")}{" "}
+                              {githubData.following.toLocaleString("en-US")}{" "}
+                              <span className="font-normal text-fg-muted">following</span>
+                            </span>
+                          )}
+                          {githubData && githubData.repos > 0 && (
+                            <span className="text-fg font-semibold tabular-nums">
+                              {githubData.repos.toLocaleString("en-US")}{" "}
                               <span className="font-normal text-fg-muted">repos</span>
                             </span>
                           )}
-                          {profile.githubFollowers > 0 && (
+                          {githubData && (
                             <span className="text-fg font-semibold tabular-nums">
-                              {profile.githubFollowers.toLocaleString("en-US")}{" "}
+                              {githubData.followers.toLocaleString("en-US")}{" "}
                               <span className="font-normal text-fg-muted">GitHub followers</span>
                             </span>
                           )}
@@ -322,27 +336,13 @@ export function ProfileView({
                       </Link>
                     </>
                   ) : (
-                    <form
-                      action={async () => {
-                        console.log("[ProfileView] Follow button clicked - username:", profile.username);
-                        const result = await toggleFollow(profile.username);
-                        console.log("[ProfileView] toggleFollow result:", result);
-                        if (result.success && result.isFollowing !== undefined) {
-                          setIsFollowing(result.isFollowing);
-                          router.refresh();
-                        }
-                      }}
-                    >
+                    <>
                       <Button
-                        variant={isFollowing ? "secondary" : "primary"}
-                        type="submit"
+                        variant="primary"
                         className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
                       >
-                        <Octicon
-                          name={isFollowing ? "check" : "plus"}
-                          className="h-3.5 w-3.5 shrink-0"
-                        />
-                        {isFollowing ? "Following" : "Follow"}
+                        <Octicon name="plus" className="h-3.5 w-3.5 shrink-0" />
+                        Follow on GitHub
                       </Button>
                       <Button
                         variant="secondary"
@@ -351,7 +351,7 @@ export function ProfileView({
                         <Octicon name="mail" className="h-3.5 w-3.5 shrink-0" />
                         Message
                       </Button>
-                    </form>
+                    </>
                   )}
                 </div>
               </div>

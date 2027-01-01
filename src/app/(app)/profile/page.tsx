@@ -3,7 +3,6 @@ import { getUserByUsername, getProjectsByOwner, getUserById, getUserTeams, updat
 import { getCurrentUser } from "@/lib/auth";
 import { getUserGitHubRepos, getPublicGitHubUser } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
-import { isFollowing } from "@/lib/db/queries";
 
 interface ProfilePageProps {
   searchParams: {
@@ -58,15 +57,11 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
         website: ghUser.blog,
         twitterUsername: ghUser.twitter_username,
         openToWork: ghUser.hireable ?? false,
-        githubPublicRepos: ghUser.public_repos,
-        githubFollowers: ghUser.followers,
-        githubFollowing: ghUser.following,
         githubUpdatedAt: new Date(ghUser.updated_at),
       });
       console.log("[ProfilePage] Database updated with GitHub data");
       // Refresh profile data after update
       profile = await getUserById(profile.id);
-      console.log("[ProfilePage] Profile refreshed - DB followers:", profile.githubFollowers, "DB following:", profile.githubFollowing);
     } else {
       console.log("[ProfilePage] Failed to fetch GitHub data");
     }
@@ -95,12 +90,6 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     isPublished: publishedRepoIds.has(repo.id),
   }));
 
-  // Check if current user is following the profile user
-  let isProfileFollowing = false;
-  if (currentUser && currentUser.id !== profile.id) {
-    isProfileFollowing = await isFollowing(currentUser.id, profile.id);
-  }
-
   // Use updated profile data after sync
   const displayProfile = profile;
 
@@ -108,6 +97,7 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     id: displayProfile.id,
     name: displayProfile.name,
     username: displayProfile.username,
+    githubUsername: displayProfile.githubUsername,
     headline: displayProfile.headline ?? undefined,
     location: displayProfile.location ?? undefined,
     avatar: displayProfile.avatar ?? undefined,
@@ -122,10 +112,6 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     company: displayProfile.company ?? undefined,
     website: displayProfile.website ?? undefined,
     githubUrl: displayProfile.githubUrl ?? undefined,
-    githubPublicRepos: displayProfile.githubPublicRepos,
-    githubFollowers: displayProfile.githubFollowers,
-    githubFollowing: displayProfile.githubFollowing,
-    isFollowing: isProfileFollowing,
     projects: gitflowProjects,
     teams: userTeams,
     githubRepos: reposWithPublishStatus,

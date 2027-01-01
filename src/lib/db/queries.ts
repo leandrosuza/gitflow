@@ -1,7 +1,6 @@
 import { eq, and, desc, sql, or, like, gte } from "drizzle-orm";
 import { db } from "./client";
-import { users, sessions, follows, projects, teams, teamMembers } from "./schema";
-import { followUserOnGitHub, unfollowUserOnGitHub } from "@/lib/github-api";
+import { users, sessions, projects, teams, teamMembers } from "./schema";
 
 // ---------- Session Queries ----------
 
@@ -31,9 +30,6 @@ export async function updateUserGitHubProfile(userId: string, data: {
   website: string | null;
   openToWork: boolean;
   twitterUsername: string | null;
-  githubPublicRepos: number;
-  githubFollowers: number;
-  githubFollowing: number;
   githubUpdatedAt: Date;
 }) {
   await db
@@ -75,9 +71,6 @@ export async function upsertUserFromGitHub(data: {
   githubAccessToken: string;
   githubUsername: string;
   githubUrl: string;
-  githubPublicRepos: number;
-  githubFollowers: number;
-  githubFollowing: number;
   githubUpdatedAt: Date;
 }) {
   const existingUser = await getUserByGithubId(data.githubId);
@@ -99,9 +92,6 @@ export async function upsertUserFromGitHub(data: {
         githubAccessToken: data.githubAccessToken,
         githubUsername: data.githubUsername,
         githubUrl: data.githubUrl,
-        githubPublicRepos: data.githubPublicRepos,
-        githubFollowers: data.githubFollowers,
-        githubFollowing: data.githubFollowing,
         githubUpdatedAt: data.githubUpdatedAt,
       })
       .where(eq(users.id, existingUser.id))
@@ -125,9 +115,6 @@ export async function upsertUserFromGitHub(data: {
         githubAccessToken: data.githubAccessToken,
         githubUsername: data.githubUsername,
         githubUrl: data.githubUrl,
-        githubPublicRepos: data.githubPublicRepos,
-        githubFollowers: data.githubFollowers,
-        githubFollowing: data.githubFollowing,
         githubUpdatedAt: data.githubUpdatedAt,
       })
       .returning();
@@ -227,109 +214,9 @@ export async function createProjectFromGitHubRepo(data: {
   return project;
 }
 
-// ---------- Follow Queries ----------
-
-export async function isFollowing(followerId: string, followingId: string) {
-  const [follow] = await db
-    .select()
-    .from(follows)
-    .where(
-      and(
-        eq(follows.followerId, followerId),
-        eq(follows.followingId, followingId)
-      )
-    )
-    .limit(1);
-  return !!follow;
-}
-
-export async function followUser(followerId: string, followingId: string, targetGithubUsername?: string) {
-  const timestamp = new Date().toISOString();
-  console.log(`[${timestamp}] [followUser] START - followerId:`, followerId, "followingId:", followingId, "targetGithubUsername:", targetGithubUsername);
-
-  await db.insert(follows).values({
-    followerId,
-    followingId,
-  });
-
-  console.log(`[${timestamp}] [followUser] DB insert done`);
-
-  // Tenta seguir no GitHub se tiver o username do alvo
-  if (targetGithubUsername) {
-    console.log(`[${timestamp}] [followUser] Calling GitHub API follow...`);
-    try {
-      await followUserOnGitHub(followerId, targetGithubUsername);
-      console.log(`[${timestamp}] [followUser] GitHub API follow success`);
-    } catch (error) {
-      console.error(`[${timestamp}] [followUser] GitHub API follow failed:`, error);
-      // Não falha a operação local se o GitHub falhar
-    }
-  } else {
-    console.log(`[${timestamp}] [followUser] No GitHub username, skipping GitHub API`);
-  }
-}
-
-export async function unfollowUser(followerId: string, followingId: string, targetGithubUsername?: string) {
-  const timestamp = new Date().toISOString();
-  console.log(`[${timestamp}] [unfollowUser] START - followerId:`, followerId, "followingId:", followingId, "targetGithubUsername:", targetGithubUsername);
-
-  await db
-    .delete(follows)
-    .where(
-      and(
-        eq(follows.followerId, followerId),
-        eq(follows.followingId, followingId)
-      )
-    );
-
-  console.log(`[${timestamp}] [unfollowUser] DB delete done`);
-
-  // Tenta deixar de seguir no GitHub se tiver o username do alvo
-  if (targetGithubUsername) {
-    console.log(`[${timestamp}] [unfollowUser] Calling GitHub API unfollow...`);
-    try {
-      await unfollowUserOnGitHub(followerId, targetGithubUsername);
-      console.log(`[${timestamp}] [unfollowUser] GitHub API unfollow success`);
-    } catch (error) {
-      console.error(`[${timestamp}] [unfollowUser] GitHub API unfollow failed:`, error);
-      // Não falha a operação local se o GitHub falhar
-    }
-  } else {
-    console.log(`[${timestamp}] [unfollowUser] No GitHub username, skipping GitHub API`);
-  }
-}
-
-export async function getFollowers(userId: string, limit = 20, offset = 0) {
-  return db
-    .select({
-      follower: users,
-      followedAt: follows.createdAt,
-    })
-    .from(follows)
-    .innerJoin(users, eq(follows.followerId, users.id))
-    .where(eq(follows.followingId, userId))
-    .orderBy(desc(follows.createdAt))
-    .limit(limit)
-    .offset(offset);
-}
-
-export async function getFollowing(userId: string, limit = 20, offset = 0) {
-  return db
-    .select({
-      following: users,
-      followedAt: follows.createdAt,
-    })
-    .from(follows)
-    .innerJoin(users, eq(follows.followingId, users.id))
-    .where(eq(follows.followerId, userId))
-    .orderBy(desc(follows.createdAt))
-    .limit(limit)
-    .offset(offset);
-}
-
 // ---------- Developer Listing Queries ----------
 
-export const DEVELOPER_SHOW_FILTERS = ["all", "following", "popular", "recent"] as const;
+export const DEVELOPER_SHOW_FILTERS = ["all", "popular", "recent"] as const;
 export const DEVELOPER_LEVEL_FILTERS = ["All", "Senior", "Pleno", "Junior", "Aprendiz"] as const;
 
 export type DeveloperShowFilter = (typeof DEVELOPER_SHOW_FILTERS)[number];
@@ -338,7 +225,7 @@ export type DeveloperLevelFilter = (typeof DEVELOPER_LEVEL_FILTERS)[number];
 export async function getDevelopers(filters: {
   search?: string;
   level?: string;
-  show?: "all" | "following" | "popular" | "recent";
+  show?: "all" | "popular" | "recent";
   currentUserId?: string;
   limit?: number;
   offset?: number;
@@ -372,14 +259,12 @@ export async function getDevelopers(filters: {
 
   // Show filter
   if (show === "popular") {
-    conditions.push(gte(users.githubFollowers, 2000));
+    conditions.push(sql`true = false`); // Remove popular filter since we don't have githubFollowers
   } else if (show === "recent") {
-    conditions.push(gte(users.githubPublicRepos, 50));
-  } else if (show === "following" && currentUserId) {
-    conditions.push(sql`${follows.followerId} IS NOT NULL`);
+    conditions.push(sql`true = false`); // Remove recent filter since we don't have githubPublicRepos
   }
 
-  // Build base query with LEFT JOIN for follow status (optimized)
+  // Build base query
   const developers = await db
     .select({
       id: users.id,
@@ -389,22 +274,14 @@ export async function getDevelopers(filters: {
       avatar: users.avatar,
       bio: users.bio,
       location: users.location,
-      githubFollowers: users.githubFollowers,
-      githubFollowing: users.githubFollowing,
-      githubPublicRepos: users.githubPublicRepos,
       xp: users.xp,
       level: users.level,
       skills: users.skills,
       company: users.company,
       website: users.website,
-      isFollowing: sql`CASE WHEN ${follows.followerId} IS NOT NULL THEN true ELSE false END`,
       teamsCount: sql<number>`(SELECT count(*)::int FROM ${teamMembers} tm WHERE tm.user_id = ${users.id})`,
     })
     .from(users)
-    .leftJoin(follows, and(
-      eq(follows.followingId, users.id),
-      currentUserId ? eq(follows.followerId, currentUserId) : sql`false`
-    ))
     .where(and(...conditions))
     .orderBy(desc(users.xp))
     .limit(limit)
@@ -413,57 +290,14 @@ export async function getDevelopers(filters: {
   // Map SQL fields to strongly typed booleans/numbers
   return developers.map((d) => ({
     ...d,
-    isFollowing: Boolean(d.isFollowing),
     teamsCount: Number(d.teamsCount ?? 0),
   }));
-}
-
-// ---------- User Followers/Following/Repos Queries ----------
-
-export async function getUserFollowers(userId: string, limit = 50, offset = 0) {
-  return db
-    .select({
-      id: users.id,
-      name: users.name,
-      username: users.username,
-      avatar: users.avatar,
-      bio: users.bio,
-      githubFollowers: users.githubFollowers,
-      level: users.level,
-      xp: users.xp,
-    })
-    .from(follows)
-    .innerJoin(users, eq(follows.followerId, users.id))
-    .where(eq(follows.followingId, userId))
-    .orderBy(desc(follows.createdAt))
-    .limit(limit)
-    .offset(offset);
-}
-
-export async function getUserFollowing(userId: string, limit = 50, offset = 0) {
-  return db
-    .select({
-      id: users.id,
-      name: users.name,
-      username: users.username,
-      avatar: users.avatar,
-      bio: users.bio,
-      githubFollowers: users.githubFollowers,
-      level: users.level,
-      xp: users.xp,
-    })
-    .from(follows)
-    .innerJoin(users, eq(follows.followingId, users.id))
-    .where(eq(follows.followerId, userId))
-    .orderBy(desc(follows.createdAt))
-    .limit(limit)
-    .offset(offset);
 }
 
 export async function getDeveloperCount(filters: {
   search?: string;
   level?: string;
-  show?: "all" | "following" | "popular" | "recent";
+  show?: "all" | "popular" | "recent";
   currentUserId?: string;
 }) {
   const { search, level, show } = filters;
@@ -493,11 +327,9 @@ export async function getDeveloperCount(filters: {
     conditions.push(gte(users.xp, xpMin));
   }
 
-  // Show filter
-  if (show === "popular") {
-    conditions.push(gte(users.githubFollowers, 2000));
-  } else if (show === "recent") {
-    conditions.push(gte(users.githubPublicRepos, 50));
+  // Show filter - disabled since we don't store github data
+  if (show === "popular" || show === "recent") {
+    conditions.push(sql`true = false`);
   }
 
   const query = db

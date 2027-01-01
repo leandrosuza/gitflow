@@ -83,13 +83,9 @@ async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
                 avatar={developer.avatar ?? undefined}
                 bio={developer.bio ?? undefined}
                 location={developer.location ?? undefined}
-                followers={developer.githubFollowers}
-                following={developer.githubFollowing}
-                repositories={developer.githubPublicRepos}
                 teamsCount={developer.teamsCount}
                 languages={developer.skills}
                 xp={developer.xp}
-                isFollowing={developer.isFollowing}
                 isOwnProfile={developer.id === currentUser?.id}
                 userId={developer.id}
                 githubRepos={[]}

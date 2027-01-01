@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { updateLocalProfile } from "@/lib/db/queries";
 import { GITHUB_LIMITS, validateGitHubField } from "@/lib/constants";
-import { updateUserGitHubProfileOnGitHub } from "@/lib/github-api";
 import { isAllowedRequestOrigin } from "@/lib/oauth";
 
 export async function PATCH(request: Request) {
@@ -16,7 +15,7 @@ export async function PATCH(request: Request) {
   }
 
   const body = await request.json();
-  const { name, bio, location, website, company, headline, openToWork, workMode, workLocation, twitterUsername, syncToGitHub } = body;
+  const { name, bio, location, website, company, headline, openToWork, workMode, workLocation, twitterUsername } = body;
 
   // Validate GitHub fields
   const bioCheck = validateGitHubField("BIO_MAX_LENGTH", bio || "");
@@ -43,27 +42,6 @@ export async function PATCH(request: Request) {
       workLocation,
       twitterUsername,
     });
-
-    // Se solicitado, atualiza também no GitHub
-    if (syncToGitHub) {
-      try {
-        await updateUserGitHubProfileOnGitHub(user.id, {
-          name,
-          bio,
-          location,
-          company,
-          blog: website,
-          hireable: openToWork,
-        });
-      } catch (githubError) {
-        console.error("Failed to update GitHub profile:", githubError);
-        // Retorna erro específico mas não falha a atualização local
-        return NextResponse.json({
-          success: true,
-          warning: "Profile updated locally but failed to sync with GitHub. You may need to grant additional permissions.",
-        }, { status: 207 });
-      }
-    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

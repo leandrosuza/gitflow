@@ -191,9 +191,6 @@ export async function GET(request: NextRequest) {
       githubAccessToken: tokenData.access_token,
       githubUsername: ghUser.login,
       githubUrl: ghUser.html_url,
-      githubPublicRepos: ghUser.public_repos,
-      githubFollowers: ghUser.followers,
-      githubFollowing: ghUser.following,
       githubUpdatedAt: Number.isNaN(updatedAt.getTime()) ? new Date() : updatedAt,
     });
 

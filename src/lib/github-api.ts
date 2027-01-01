@@ -1,4 +1,4 @@
-import { getUserGitHubToken, updateUserGitHubProfile } from "@/lib/db/queries";
+import { getUserGitHubToken } from "@/lib/db/queries";
 
 interface GitHubUserResponse {
   login: string;
@@ -212,19 +212,6 @@ export async function syncGitHubProfile(userId: string) {
 
   const ghUser = (await response.json()) as GitHubUserResponse;
 
-  await updateUserGitHubProfile(userId, {
-    githubUsername: ghUser.login,
-    githubUrl: ghUser.html_url,
-    company: ghUser.company,
-    website: ghUser.blog,
-    twitterUsername: ghUser.twitter_username,
-    openToWork: ghUser.hireable ?? false,
-    githubPublicRepos: ghUser.public_repos,
-    githubFollowers: ghUser.followers,
-    githubFollowing: ghUser.following,
-    githubUpdatedAt: new Date(ghUser.updated_at),
-  });
-
   return ghUser;
 }
 
@@ -254,43 +241,6 @@ export async function getUserGitHubRepos(userId: string, options: {
 }
 
 /**
- * Atualiza o perfil no GitHub via API
- * Documentação: https://docs.github.com/en/rest/users/users#update-the-authenticated-user
- * Scopes necessários: user:profile ou user (mais amplo)
- */
-export async function updateUserGitHubProfileOnGitHub(userId: string, data: {
-  name?: string;
-  bio?: string;
-  location?: string;
-  company?: string;
-  blog?: string;
-  hireable?: boolean;
-}) {
-  const token = await getUserGitHubToken(userId);
-  if (!token) {
-    throw new Error("No GitHub token found for user");
-  }
-
-  const response = await fetch("https://api.github.com/user", {
-    method: "PATCH",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`GitHub API error: ${response.status} - ${errorText}`);
-  }
-
-  return response.json();
-}
-
-/**
  * Busca dados públicos de um usuário do GitHub (sem token)
  * Usado para garantir dados atualizados de followers/following/repos
  */
@@ -315,82 +265,6 @@ export async function getPublicGitHubUser(githubUsername: string) {
     console.error("Error fetching public GitHub user:", error);
     return null;
   }
-}
-
-/**
- * Segue um usuário no GitHub
- * Documentação: https://docs.github.com/en/rest/users/followers#follow-a-user
- * Scopes necessários: user:follow ou user (mais amplo)
- */
-export async function followUserOnGitHub(userId: string, githubUsername: string) {
-  const timestamp = new Date().toISOString();
-  console.log(`[${timestamp}] [followUserOnGitHub] START - userId:`, userId, "githubUsername:", githubUsername);
-
-  const token = await getUserGitHubToken(userId);
-  if (!token) {
-    console.log(`[${timestamp}] [followUserOnGitHub] ERROR: No GitHub token found for user`);
-    throw new Error("No GitHub token found for user");
-  }
-
-  console.log(`[${timestamp}] [followUserOnGitHub] Token found, calling GitHub API...`);
-
-  const response = await fetch(`https://api.github.com/user/following/${githubUsername}`, {
-    method: "PUT",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-  });
-
-  console.log(`[${timestamp}] [followUserOnGitHub] GitHub API response status:`, response.status);
-
-  if (!response.ok && response.status !== 204) {
-    const errorText = await response.text();
-    console.error(`[${timestamp}] [followUserOnGitHub] FAILED - GitHub API error:`, response.status, errorText);
-    throw new Error(`GitHub API error: ${response.status} - ${errorText}`);
-  }
-
-  console.log(`[${timestamp}] [followUserOnGitHub] SUCCESS - Status:`, response.status);
-  return response.status === 204;
-}
-
-/**
- * Deixa de seguir um usuário no GitHub
- * Documentação: https://docs.github.com/en/rest/users/followers#unfollow-a-user
- * Scopes necessários: user:follow ou user (mais amplo)
- */
-export async function unfollowUserOnGitHub(userId: string, githubUsername: string) {
-  const timestamp = new Date().toISOString();
-  console.log(`[${timestamp}] [unfollowUserOnGitHub] START - userId:`, userId, "githubUsername:", githubUsername);
-
-  const token = await getUserGitHubToken(userId);
-  if (!token) {
-    console.log(`[${timestamp}] [unfollowUserOnGitHub] ERROR: No GitHub token found for user`);
-    throw new Error("No GitHub token found for user");
-  }
-
-  console.log(`[${timestamp}] [unfollowUserOnGitHub] Token found, calling GitHub API...`);
-
-  const response = await fetch(`https://api.github.com/user/following/${githubUsername}`, {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-  });
-
-  console.log(`[${timestamp}] [unfollowUserOnGitHub] GitHub API response status:`, response.status);
-
-  if (!response.ok && response.status !== 204) {
-    const errorText = await response.text();
-    console.error(`[${timestamp}] [unfollowUserOnGitHub] FAILED - GitHub API error:`, response.status, errorText);
-    throw new Error(`GitHub API error: ${response.status} - ${errorText}`);
-  }
-
-  console.log(`[${timestamp}] [unfollowUserOnGitHub] SUCCESS - Status:`, response.status);
-  return response.status === 204;
 }
 
 /**
