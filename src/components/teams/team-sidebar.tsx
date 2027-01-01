@@ -46,7 +46,7 @@ export function TeamSidebar({
         <div className="space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
             <span className="text-xl font-bold text-fg">
-              {team.xp.toLocaleString("en-US")}{" "}
+              {(team.xp || 0).toLocaleString("en-US")}{" "}
               <span className="text-xs font-medium text-fg-muted">XP</span>
             </span>
             <span className="font-mono text-[11px] text-fg-muted">
@@ -70,7 +70,7 @@ export function TeamSidebar({
         <div className="grid grid-cols-2 gap-1.5 pt-1">
           {TEAM_LEVEL_ORDER.map((tier) => {
             const isCurrent = tier === levelInfo.level;
-            const isReached = team.xp >= TEAM_LEVEL_THRESHOLDS[tier];
+            const isReached = (team.xp || 0) >= TEAM_LEVEL_THRESHOLDS[tier];
 
             return (
               <div
@@ -104,7 +104,7 @@ export function TeamSidebar({
             Organization URL
           </p>
           <p className="truncate text-xs text-fg-muted">
-            gitflow.dev/organizations/{team.slug}
+            gitflow.dev/organizations/{team.slug || 'unknown'}
           </p>
         </div>
 
@@ -116,16 +116,16 @@ export function TeamSidebar({
           <div className="flex items-center justify-between gap-2">
             <dt className="text-fg-muted">Organization XP</dt>
             <dd className="text-right font-mono font-medium text-fg tabular-nums">
-              {team.xp.toLocaleString("en-US")} XP
+              {(team.xp || 0).toLocaleString("en-US")} XP
             </dd>
           </div>
           <div className="flex items-center justify-between gap-2">
             <dt className="text-fg-muted">Location</dt>
-            <dd className="text-right font-medium text-fg">{team.location}</dd>
+            <dd className="text-right font-medium text-fg">{team.location || "Remote"}</dd>
           </div>
           <div className="flex items-center justify-between gap-2">
             <dt className="text-fg-muted">Founded</dt>
-            <dd className="text-right font-medium text-fg">{team.createdAt}</dd>
+            <dd className="text-right font-medium text-fg">{team.createdAt || "N/A"}</dd>
           </div>
           {safeWebsite && (
             <div className="flex items-center justify-between gap-2">
