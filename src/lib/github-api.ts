@@ -865,6 +865,54 @@ export async function getGitHubOrgMembershipRole(
 }
 
 /**
+ * Convida um usuário para uma organização no GitHub (`PUT /orgs/{org}/memberships/{username}`).
+ */
+export async function inviteUserToGitHubOrg(
+  userId: string,
+  orgLogin: string,
+  username: string,
+  role: "admin" | "member" = "member",
+): Promise<{ success: boolean; error?: string }> {
+  if (!isValidGitHubSegment(orgLogin) || !isValidGitHubSegment(username)) {
+    return { success: false, error: "Invalid GitHub handle" };
+  }
+  
+  const token = await getUserGitHubToken(userId);
+  if (!token) {
+    return { success: false, error: "No GitHub token found" };
+  }
+
+  try {
+    const response = await fetch(
+      `https://api.github.com/orgs/${encodeURIComponent(orgLogin)}/memberships/${encodeURIComponent(username)}`,
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "gitflow",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ role }),
+      },
+    );
+
+    if (response.ok) {
+      return { success: true };
+    }
+
+    const error = await response.json().catch(() => ({ message: "Unknown error" }));
+    return { success: false, error: error.message || "Failed to invite user" };
+  } catch (error) {
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : "Failed to invite user" 
+    };
+  }
+}
+
+/**
  * Lista todas as organizações do usuário autenticado no GitHub (`GET /user/orgs`)
  * enriquecidas com os detalhes de perfil e papel.
  */

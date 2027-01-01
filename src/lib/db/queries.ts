@@ -567,7 +567,8 @@ export async function getApplicationsByOrganization(organizationId: string) {
 export async function reviewApplication(
   applicationId: string,
   status: "approved" | "rejected",
-  reviewedBy: string
+  reviewedBy: string,
+  orgSlug: string
 ) {
   const [application] = await db
     .select()
@@ -600,7 +601,7 @@ export async function reviewApplication(
       .onConflictDoNothing();
   }
 
-  return { success: true, message: `Application ${status}` };
+  return { success: true, message: `Application ${status}`, application };
 }
 
 export async function getUserApplicationStatus(organizationId: string, userId: string) {

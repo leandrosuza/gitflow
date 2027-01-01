@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getOrganizationByIdOrSlug, getOrganizationMembers, reviewApplication } from "@/lib/db/queries";
+import { getOrganizationByIdOrSlug, getOrganizationMembers, reviewApplication, getUserById } from "@/lib/db/queries";
+import { inviteUserToGitHubOrg } from "@/lib/github-api";
 
 export async function POST(
   request: NextRequest,
@@ -34,10 +35,29 @@ export async function POST(
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
 
-  const result = await reviewApplication(applicationId, status, currentUser.id);
+  const result = await reviewApplication(applicationId, status, currentUser.id, dbOrg.slug);
 
   if (!result.success) {
     return NextResponse.json({ error: result.message }, { status: 400 });
+  }
+
+  // If approved, send GitHub invitation
+  if (status === "approved" && result.application) {
+    const applicant = await getUserById(result.application.userId);
+    if (applicant?.githubUsername) {
+      const inviteResult = await inviteUserToGitHubOrg(
+        currentUser.id,
+        dbOrg.slug,
+        applicant.githubUsername,
+        "member"
+      );
+      
+      if (!inviteResult.success) {
+        console.error("[GitHub Invite] Failed:", inviteResult.error);
+        // Don't fail the whole operation if GitHub invite fails
+        // The user is already added to GitFlow org
+      }
+    }
   }
 
   return NextResponse.json({ success: true, message: result.message });
