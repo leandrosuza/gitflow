@@ -187,15 +187,15 @@ export function ProfileView({
       console.log("[ProfileView] Follow API result:", result);
 
       if (result.success) {
-        console.log("[ProfileView] Follow successful, checking status...");
+        console.log("[ProfileView] Follow successful");
         
-        // Re-check following status to ensure it's accurate
-        const statusRes = await fetch(`/api/github/user/${profile.githubUsername}`, {
-          method: "POST",
-        });
-        const statusData = await statusRes.json();
-        console.log("[ProfileView] New following status:", statusData.isFollowing);
-        setIsFollowingOnGitHub(statusData.isFollowing);
+        // Update button state immediately
+        setIsFollowingOnGitHub(true);
+        
+        // Increment followers count locally (GitHub may have delay)
+        setGithubData(prev => prev ? { ...prev, followers: prev.followers + 1 } : null);
+        
+        // Don't refresh from API - next page load will get updated data
       } else {
         console.error("[ProfileView] Follow failed:", result.error);
         alert("Failed to follow on GitHub. Please check your GitHub permissions.");
@@ -225,15 +225,15 @@ export function ProfileView({
       console.log("[ProfileView] Unfollow API result:", result);
 
       if (result.success) {
-        console.log("[ProfileView] Unfollow successful, checking status...");
+        console.log("[ProfileView] Unfollow successful");
         
-        // Re-check following status to ensure it's accurate
-        const statusRes = await fetch(`/api/github/user/${profile.githubUsername}`, {
-          method: "POST",
-        });
-        const statusData = await statusRes.json();
-        console.log("[ProfileView] New following status:", statusData.isFollowing);
-        setIsFollowingOnGitHub(statusData.isFollowing);
+        // Update button state immediately
+        setIsFollowingOnGitHub(false);
+        
+        // Decrement followers count locally (GitHub may have delay)
+        setGithubData(prev => prev ? { ...prev, followers: Math.max(0, prev.followers - 1) } : null);
+        
+        // Don't refresh from API - next page load will get updated data
       } else {
         console.error("[ProfileView] Unfollow failed:", result.error);
         alert("Failed to unfollow on GitHub. Please check your GitHub permissions.");
@@ -454,6 +454,7 @@ export function ProfileView({
                   ) : (
                     <>
                       <Button
+                        key={`follow-btn-${isFollowingOnGitHub}`}
                         variant={isFollowingOnGitHub ? "secondary" : "primary"}
                         className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
                         onClick={isFollowingOnGitHub ? handleUnfollowOnGitHub : handleFollowOnGitHub}
