@@ -35,6 +35,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const currentUser = await getCurrentUser();
+  console.log("[Org API GET] currentUser:", currentUser?.id, currentUser?.username);
 
   const { id } = await params;
   const decodedId = decodeURIComponent(id).trim();
@@ -46,6 +47,9 @@ export async function GET(
       { status: 404 },
     );
   }
+
+  console.log("[Org API GET] dbOrg.creatorUserId:", dbOrg.creatorUserId);
+  console.log("[Org API GET] isCreator:", currentUser ? dbOrg.creatorUserId === currentUser.id : false);
 
   const dbMembers = await getOrganizationMembers(dbOrg.id);
   const currentMembership = currentUser ? dbMembers.find((m) => m.id === currentUser.id) : null;
