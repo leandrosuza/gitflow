@@ -33,9 +33,6 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const currentUser = await getCurrentUser();
-  if (!currentUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
 
   const { id } = await params;
   const decodedId = decodeURIComponent(id).trim();
@@ -49,7 +46,7 @@ export async function GET(
   }
 
   const dbMembers = await getOrganizationMembers(dbOrg.id);
-  const currentMembership = dbMembers.find((m) => m.id === currentUser.id);
+  const currentMembership = currentUser ? dbMembers.find((m) => m.id === currentUser.id) : null;
 
   // Best-effort live GitHub org enrichment if the slug exists on GitHub
   let githubSynced = false;
@@ -68,41 +65,44 @@ export async function GET(
   }> = [];
   let githubMembersCount = dbMembers.length;
 
-  try {
-    const [ghOrg, ghMembership, ghRepos, ghMembers] = await Promise.all([
-      getGitHubOrgDetails(currentUser.id, dbOrg.slug),
-      getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug),
-      getGitHubOrgRepos(currentUser.id, dbOrg.slug, 12),
-      getGitHubOrgMembers(currentUser.id, dbOrg.slug, 20),
-    ]);
+  // Only fetch GitHub data if user is authenticated
+  if (currentUser) {
+    try {
+      const [ghOrg, ghMembership, ghRepos, ghMembers] = await Promise.all([
+        getGitHubOrgDetails(currentUser.id, dbOrg.slug),
+        getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug),
+        getGitHubOrgRepos(currentUser.id, dbOrg.slug, 12),
+        getGitHubOrgMembers(currentUser.id, dbOrg.slug, 20),
+      ]);
 
-    githubSynced = Boolean(ghOrg);
-    githubUrl = ghOrg.html_url;
-    if (ghMembers.length > githubMembersCount) {
-      githubMembersCount = ghMembers.length;
+      githubSynced = Boolean(ghOrg);
+      githubUrl = ghOrg.html_url;
+      if (ghMembers.length > githubMembersCount) {
+        githubMembersCount = ghMembers.length;
+      }
+
+      githubRepos = ghRepos.map((repo) => {
+        const lang = repo.language || "Other";
+        return {
+          id: repo.full_name,
+          name: repo.name,
+          description: repo.description || "GitHub repository",
+          language: lang,
+          languageColor: LANGUAGE_COLORS[lang] || "#8b949e",
+          stars: repo.stargazers_count,
+          forks: repo.forks_count,
+          issues: repo.open_issues_count,
+          pullRequests: 0,
+          owner: dbOrg.slug,
+        };
+      });
+
+      if (ghMembership?.role === "admin" && !currentMembership) {
+        githubSynced = true;
+      }
+    } catch {
+      // Organization may exist only in GitFlow DB
     }
-
-    githubRepos = ghRepos.map((repo) => {
-      const lang = repo.language || "Other";
-      return {
-        id: repo.full_name,
-        name: repo.name,
-        description: repo.description || "GitHub repository",
-        language: lang,
-        languageColor: LANGUAGE_COLORS[lang] || "#8b949e",
-        stars: repo.stargazers_count,
-        forks: repo.forks_count,
-        issues: repo.open_issues_count,
-        pullRequests: 0,
-        owner: dbOrg.slug,
-      };
-    });
-
-    if (ghMembership?.role === "admin" && !currentMembership) {
-      githubSynced = true;
-    }
-  } catch {
-    // Organization may exist only in GitFlow DB
   }
 
   const organization = {
