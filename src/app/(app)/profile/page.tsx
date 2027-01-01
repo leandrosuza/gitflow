@@ -81,10 +81,8 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     githubPublicRepos: profile.githubPublicRepos,
     githubFollowers: profile.githubFollowers,
     githubFollowing: profile.githubFollowing,
-    posts: [], // TODO: fetch from DB
     projects: gitflowProjects,
     githubRepos: reposWithPublishStatus,
-    activity: [], // TODO: fetch from DB
   };
 
   return (

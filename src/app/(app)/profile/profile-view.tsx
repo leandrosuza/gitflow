@@ -78,7 +78,6 @@ interface ProfileViewProps {
     githubFollowers: number;
     githubFollowing: number;
     isFollowing?: boolean;
-    posts: any[];
     projects: any[];
     githubRepos?: Array<{
       id: number;
@@ -93,7 +92,6 @@ interface ProfileViewProps {
       updated_at: string;
       isPublished: boolean;
     }>;
-    activity: any[];
   };
   isOwnProfile: boolean;
   fromParam: string | null;

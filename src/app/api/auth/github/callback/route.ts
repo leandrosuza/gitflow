@@ -116,6 +116,13 @@ export async function GET(request: Request) {
 
   const githubId = String(ghUser.id);
 
+  console.log("GitHub user data:", {
+    login: ghUser.login,
+    followers: ghUser.followers,
+    following: ghUser.following,
+    public_repos: ghUser.public_repos,
+  });
+
   const user = await upsertUserFromGitHub({
     githubId,
     username: ghUser.login,
@@ -135,6 +142,13 @@ export async function GET(request: Request) {
     githubFollowers: ghUser.followers,
     githubFollowing: ghUser.following,
     githubUpdatedAt: new Date(ghUser.updated_at),
+  });
+
+  console.log("User upserted:", {
+    id: user.id,
+    githubFollowers: user.githubFollowers,
+    githubFollowing: user.githubFollowing,
+    githubPublicRepos: user.githubPublicRepos,
   });
 
   await createSession(user.id);
