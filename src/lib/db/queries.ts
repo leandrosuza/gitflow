@@ -443,6 +443,7 @@ export async function upsertOrganization(data: {
         location: data.location,
         website: data.website,
         topics: data.topics,
+        creatorUserId: data.creatorUserId,
       })
       .returning();
     orgRecord = inserted;

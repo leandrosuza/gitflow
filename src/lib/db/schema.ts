@@ -130,6 +130,7 @@ export const organizations = pgTable("organizations", {
   website: text("website"),
   xp: integer("xp").notNull().default(0),
   topics: text("topics").array().notNull().default([]),
+  creatorUserId: uuid("creator_user_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

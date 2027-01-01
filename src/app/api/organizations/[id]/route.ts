@@ -33,6 +33,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const currentUser = await getCurrentUser();
+  console.log("[Org API] Current user:", currentUser?.id, currentUser?.username);
 
   const { id } = await params;
   const decodedId = decodeURIComponent(id).trim();
@@ -123,6 +124,8 @@ export async function GET(
     xp: dbOrg.xp,
     isMember: Boolean(currentMembership),
     isAdmin: currentMembership?.role === "Lead",
+    isCreator: currentUser ? dbOrg.creatorUserId === currentUser.id : false,
+    creatorUserId: dbOrg.creatorUserId,
     topics: dbOrg.topics,
     teamMembers: dbMembers.map((m) => ({
       id: m.id,
