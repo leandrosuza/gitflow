@@ -25,28 +25,46 @@ export async function GET() {
   try {
     // Get all synchronized organizations (public feed)
     const dbOrgs = await getAllTeamsWithDetails(currentUser.id);
-    const organizations = dbOrgs.map((org) => ({
-      id: org.id,
-      name: org.name,
-      slug: org.slug,
-      description: org.description,
-      mission: org.mission,
-      avatar: org.avatar ?? "",
-      coverImage: org.coverImage ?? "",
-      location: org.location ?? "Remote",
-      website: org.website ?? undefined,
-      createdAt: org.createdAt.toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric",
+    const organizations = await Promise.all(
+      dbOrgs.map(async (org) => {
+        let isGithubAdmin = false;
+        try {
+          const githubMembership = await getGitHubOrgMembershipRole(
+            currentUser.id,
+            org.slug,
+          );
+          isGithubAdmin =
+            githubMembership?.role === "admin" ||
+            githubMembership?.role === "owner";
+        } catch {
+          // Organization may not be synced with GitHub
+        }
+
+        return {
+          id: org.id,
+          name: org.name,
+          slug: org.slug,
+          description: org.description,
+          mission: org.mission,
+          avatar: org.avatar ?? "",
+          coverImage: org.coverImage ?? "",
+          location: org.location ?? "Remote",
+          website: org.website ?? undefined,
+          createdAt: org.createdAt.toLocaleDateString("en-US", {
+            month: "long",
+            year: "numeric",
+          }),
+          members: org.membersCount,
+          projects: 0,
+          xp: org.xp,
+          isMember: org.isMember,
+          isAdmin: org.isAdmin,
+          isGithubAdmin,
+          topics: org.topics,
+          source: "db" as const,
+        };
       }),
-      members: org.membersCount,
-      projects: 0,
-      xp: org.xp,
-      isMember: org.isMember,
-      isAdmin: org.isAdmin,
-      topics: org.topics,
-      source: "db" as const,
-    }));
+    );
 
     return NextResponse.json(
       { organizations },

@@ -38,6 +38,7 @@ interface DbOrganizationSummary {
   xp: number;
   isMember: boolean;
   isAdmin: boolean;
+  isGithubAdmin?: boolean;
   topics: string[];
   source?: "db";
 }

@@ -25,6 +25,7 @@ export interface TeamCardProps {
   topics?: string[];
   isMember?: boolean;
   isAdmin?: boolean;
+  isGithubAdmin?: boolean;
   onJoinToggle?: (e: React.MouseEvent) => void;
   className?: string;
 }
@@ -44,6 +45,7 @@ export function TeamCard({
   topics = [],
   isMember: initialIsMember = false,
   isAdmin = false,
+  isGithubAdmin = false,
   onJoinToggle,
   className,
 }: TeamCardProps) {
@@ -52,6 +54,8 @@ export function TeamCard({
   const levelInfo = getTeamLevelProgress(xp);
   const safeWebsite = safeExternalUrl(website);
   const safeAvatar = safeMediaUrl(avatar);
+
+  const shouldHideJoinButton = isAdmin || isGithubAdmin;
 
   const handleJoinToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -222,14 +226,16 @@ export function TeamCard({
           </div>
         </div>
 
-        <Button
-          variant={isMember ? "secondary" : "primary"}
-          size="sm"
-          onClick={handleJoinToggle}
-          className="pointer-events-auto relative z-10 mt-auto w-full"
-        >
-          {isMember ? "Joined" : "Join Organization"}
-        </Button>
+        {!shouldHideJoinButton && (
+          <Button
+            variant={isMember ? "secondary" : "primary"}
+            size="sm"
+            onClick={handleJoinToggle}
+            className="pointer-events-auto relative z-10 mt-auto w-full"
+          >
+            {isMember ? "Leave Organization" : "Join Organization"}
+          </Button>
+        )}
       </div>
     </div>
   );
