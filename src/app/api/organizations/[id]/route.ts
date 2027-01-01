@@ -187,11 +187,6 @@ export async function POST(
       // If GitHub check fails, continue without it
     }
     
-    console.log("[Delete Org] currentUser.id:", currentUser.id);
-    console.log("[Delete Org] dbOrg.creatorUserId:", dbOrg.creatorUserId);
-    console.log("[Delete Org] isAdmin:", isAdmin);
-    console.log("[Delete Org] isGitHubAdmin:", isGitHubAdmin);
-    
     if (dbOrg.creatorUserId !== currentUser.id && !isAdmin && !isGitHubAdmin) {
       return NextResponse.json(
         { error: "Only the creator or admin can delete this organization" },
