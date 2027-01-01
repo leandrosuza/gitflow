@@ -34,11 +34,14 @@ export default async function OrganizationPage({
 }
 
 async function OrganizationContent({ id }: { id: string }) {
-  const organization = await fetchOrganization(id);
+  const data = await fetchOrganization(id);
 
-  if (!organization) {
+  if (!data) {
     return notFound();
   }
+
+  // Extract organization from response
+  const organization = data.organization || data;
 
   return <OrganizationDetailClient initialOrganization={organization} />;
 }

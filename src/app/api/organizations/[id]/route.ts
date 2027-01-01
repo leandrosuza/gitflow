@@ -67,7 +67,6 @@ export async function GET(
 
   // Only fetch GitHub data if user is authenticated
   if (currentUser) {
-    console.log("[Org API] Fetching GitHub data for:", dbOrg.slug, "as user:", currentUser.id);
     try {
       const [ghOrg, ghMembership, ghRepos, ghMembers] = await Promise.all([
         getGitHubOrgDetails(currentUser.id, dbOrg.slug),
@@ -75,8 +74,6 @@ export async function GET(
         getGitHubOrgRepos(currentUser.id, dbOrg.slug, 12),
         getGitHubOrgMembers(currentUser.id, dbOrg.slug, 20),
       ]);
-
-      console.log("[Org API] GitHub data received:", { ghOrg, ghRepos: ghRepos.length, ghMembers: ghMembers.length });
 
       githubSynced = Boolean(ghOrg);
       githubUrl = ghOrg.html_url;
@@ -103,12 +100,9 @@ export async function GET(
       if (ghMembership?.role === "admin" && !currentMembership) {
         githubSynced = true;
       }
-    } catch (error) {
-      console.error("[Org API] Failed to fetch GitHub data:", error);
+    } catch {
       // Organization may exist only in GitFlow DB
     }
-  } else {
-    console.log("[Org API] No authenticated user, skipping GitHub enrichment");
   }
 
   const organization = {
