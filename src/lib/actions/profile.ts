@@ -15,9 +15,9 @@ export async function toggleFollow(followingUsername: string) {
   const isAlreadyFollowing = await isFollowing(currentUser.id, targetUser.id);
 
   if (isAlreadyFollowing) {
-    await unfollowUser(currentUser.id, targetUser.id);
+    await unfollowUser(currentUser.id, targetUser.id, targetUser.githubUsername ?? undefined);
   } else {
-    await followUser(currentUser.id, targetUser.id);
+    await followUser(currentUser.id, targetUser.id, targetUser.githubUsername ?? undefined);
   }
 
   revalidatePath(`/profile?developer=${followingUsername}`);
