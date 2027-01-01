@@ -145,6 +145,33 @@ export async function GET(
     githubUrl,
   };
 
+  // If user is admin/owner on GitHub but not in DB members, add them automatically
+  if (ghMembership?.role === "admin" || ghMembership?.role === "owner") {
+    if (!currentMembership) {
+      try {
+        await setTeamMembership(dbTeam.id, currentUser.id, true);
+        // Refresh members list after adding
+        const refreshedMembers = await getTeamMembers(dbTeam.id);
+        organization.teamMembers = refreshedMembers.map((m) => ({
+          id: m.id,
+          name: m.name,
+          username: m.username,
+          avatar: m.avatar ?? "",
+          role: m.role,
+          joinedAt: m.joinedAt.toLocaleDateString("en-US", {
+            month: "short",
+            year: "numeric",
+          }),
+        }));
+        organization.isMember = true;
+        organization.isAdmin = true;
+        organization.members = Math.max(refreshedMembers.length, githubMembersCount);
+      } catch {
+        // Silently fail if auto-add fails
+      }
+    }
+  }
+
   return NextResponse.json(
     { organization },
     { headers: { "Cache-Control": "no-store" } },
