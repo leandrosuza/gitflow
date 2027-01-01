@@ -41,13 +41,6 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     );
   }
 
-  console.log("Profile data from DB:", {
-    id: profile.id,
-    githubFollowers: profile.githubFollowers,
-    githubFollowing: profile.githubFollowing,
-    githubPublicRepos: profile.githubPublicRepos,
-  });
-
   // Load GitFlow projects
   const gitflowProjects = await getProjectsByOwner(profile.id);
 
