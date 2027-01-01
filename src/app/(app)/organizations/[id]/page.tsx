@@ -1,5 +1,21 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { OrganizationDetailClient } from "./organization-detail-client";
+import { Card } from "@/components/ui/card";
+import { Octicon } from "@/components/ui/octicon";
+import { BackButton } from "@/components/ui/back-button";
+
+async function fetchOrganization(id: string) {
+  const response = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/organizations/${id}`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  return response.json();
+}
 
 export default async function OrganizationPage({
   params,
@@ -8,19 +24,39 @@ export default async function OrganizationPage({
 }) {
   const { id } = await params;
   
-  try {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/organizations/${id}`, {
-      cache: "no-store",
-    });
+  return (
+    <Suspense fallback={<OrganizationLoading />}>
+      <OrganizationContent id={id} />
+    </Suspense>
+  );
+}
 
-    if (!response.ok) {
-      return notFound();
-    }
+async function OrganizationContent({ id }: { id: string }) {
+  const organization = await fetchOrganization(id);
 
-    const organization = await response.json();
-    return <OrganizationDetailClient initialOrganization={organization} />;
-  } catch (error) {
-    console.error("Failed to fetch organization:", error);
+  if (!organization) {
     return notFound();
   }
+
+  return <OrganizationDetailClient initialOrganization={organization} />;
+}
+
+function OrganizationLoading() {
+  return (
+    <div className="min-h-screen bg-bg">
+      <div className="mx-auto max-w-2xl space-y-6 px-6 py-16">
+        <BackButton
+          fallbackHref="/organizations"
+          fallbackLabel="Back to Organizations"
+        />
+        <Card className="flex flex-col items-center justify-center border-dashed px-6 py-16 text-center">
+          <Octicon
+            name="organization"
+            className="mb-3 h-8 w-8 text-fg-subtle"
+          />
+          <p className="text-sm font-medium text-fg">Loading organization...</p>
+        </Card>
+      </div>
+    </div>
+  );
 }
