@@ -192,8 +192,8 @@ export function ProfileView({
             });
           } catch (err) {
             console.error("[ProfileView] Failed to refresh GitHub data:", err);
-            if (retryCount < 2) {
-              setTimeout(() => refreshFollowData(retryCount + 1), 1000);
+            if (retryCount < 4) {
+              setTimeout(() => refreshFollowData(retryCount + 1), 2000);
             }
           }
         };
@@ -244,8 +244,8 @@ export function ProfileView({
             });
           } catch (err) {
             console.error("[ProfileView] Failed to refresh GitHub data:", err);
-            if (retryCount < 2) {
-              setTimeout(() => refreshUnfollowData(retryCount + 1), 1000);
+            if (retryCount < 4) {
+              setTimeout(() => refreshUnfollowData(retryCount + 1), 2000);
             }
           }
         };

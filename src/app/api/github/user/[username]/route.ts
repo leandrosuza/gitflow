@@ -20,6 +20,9 @@ export async function GET(
 
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
+      console.log("[GitHubUserAPI] Using authenticated request for:", username);
+    } else {
+      console.log("[GitHubUserAPI] Using public API for:", username);
     }
 
     const response = await fetch(`https://api.github.com/users/${username}`, {
@@ -28,7 +31,7 @@ export async function GET(
     });
 
     if (!response.ok) {
-      console.error("GitHub API error:", response.status);
+      console.error("[GitHubUserAPI] GitHub API error:", response.status);
       return NextResponse.json(
         { error: "Failed to fetch GitHub user" },
         { status: response.status }
@@ -36,9 +39,14 @@ export async function GET(
     }
 
     const data = await response.json();
+    console.log("[GitHubUserAPI] GitHub data received for", username, ":", {
+      followers: data.followers,
+      following: data.following,
+      public_repos: data.public_repos,
+    });
     return NextResponse.json(data);
   } catch (error) {
-    console.error("Failed to fetch GitHub user:", error);
+    console.error("[GitHubUserAPI] Failed to fetch GitHub user:", error);
     return NextResponse.json(
       { error: "Failed to fetch GitHub user" },
       { status: 500 }
