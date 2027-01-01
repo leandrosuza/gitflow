@@ -43,6 +43,13 @@
       "when": 1798829245674,
       "tag": "0005_long_enchantress",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798831025388,
+      "tag": "0006_lucky_puck",
+      "breakpoints": true
     }
   ]
 }
