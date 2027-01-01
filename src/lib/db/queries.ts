@@ -560,7 +560,12 @@ export async function getApplicationsByOrganization(organizationId: string) {
     })
     .from(organizationApplications)
     .innerJoin(users, eq(organizationApplications.userId, users.id))
-    .where(eq(organizationApplications.organizationId, organizationId))
+    .where(
+      and(
+        eq(organizationApplications.organizationId, organizationId),
+        eq(organizationApplications.status, "pending")
+      )
+    )
     .orderBy(desc(organizationApplications.createdAt));
 }
 
