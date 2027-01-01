@@ -106,7 +106,6 @@ async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
             developers={developers.map(d => ({
               ...d,
               isOwnProfile: d.id === currentUser?.id,
-              teamsCount: 0,
             }))} 
             currentUserId={currentUser?.id}
           />

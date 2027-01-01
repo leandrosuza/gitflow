@@ -96,7 +96,6 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
           avatar={developer.avatar ?? undefined}
           bio={developer.bio ?? undefined}
           location={developer.location ?? undefined}
-          teamsCount={0}
           languages={developer.skills}
           xp={developer.xp}
           isOwnProfile={developer.isOwnProfile}
