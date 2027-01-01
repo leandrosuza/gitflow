@@ -121,6 +121,7 @@ export function ProfileView({
   const [activeTab, setActiveTab] = useState<ProfileTab>("about");
   const [publishingRepoId, setPublishingRepoId] = useState<number | null>(null);
   const [githubData, setGithubData] = useState<{ followers: number; following: number; repos: number } | null>(null);
+  const [isGithubDataLoading, setIsGithubDataLoading] = useState(false);
   const [isFollowingOnGitHub, setIsFollowingOnGitHub] = useState<boolean | null>(null);
   const [isFollowLoading, setIsFollowLoading] = useState(false);
 
@@ -130,6 +131,7 @@ export function ProfileView({
   useEffect(() => {
     if (profile.githubUsername) {
       console.log("[ProfileView] Fetching GitHub data on mount for:", profile.githubUsername);
+      setIsGithubDataLoading(true);
       
       // Fetch user data via server API to avoid rate limiting
       fetch(`/api/github/user/${profile.githubUsername}`)
@@ -145,8 +147,12 @@ export function ProfileView({
             following: data.following,
             repos: data.public_repos,
           });
+          setIsGithubDataLoading(false);
         })
-        .catch(err => console.error("[ProfileView] Failed to fetch GitHub data on mount:", err));
+        .catch(err => {
+          console.error("[ProfileView] Failed to fetch GitHub data on mount:", err);
+          setIsGithubDataLoading(false);
+        });
 
       // Check if following (this would need auth token, so we'll just set false for now)
       setIsFollowingOnGitHub(false);
@@ -409,23 +415,33 @@ export function ProfileView({
                         </p>
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-xs sm:text-sm">
-                          {githubData && githubData.following !== undefined && (
-                            <span className="text-fg font-semibold tabular-nums">
-                              {githubData.following.toLocaleString("en-US")}{" "}
-                              <span className="font-normal text-fg-muted">following</span>
-                            </span>
-                          )}
-                          {githubData && githubData.repos !== undefined && githubData.repos > 0 && (
-                            <span className="text-fg font-semibold tabular-nums">
-                              {githubData.repos.toLocaleString("en-US")}{" "}
-                              <span className="font-normal text-fg-muted">repos</span>
-                            </span>
-                          )}
-                          {githubData && githubData.followers !== undefined && (
-                            <span className="text-fg font-semibold tabular-nums">
-                              {githubData.followers.toLocaleString("en-US")}{" "}
-                              <span className="font-normal text-fg-muted">GitHub followers</span>
-                            </span>
+                          {isGithubDataLoading ? (
+                            <>
+                              <div className="h-4 w-16 bg-border-muted rounded animate-pulse" />
+                              <div className="h-4 w-16 bg-border-muted rounded animate-pulse" />
+                              <div className="h-4 w-16 bg-border-muted rounded animate-pulse" />
+                            </>
+                          ) : (
+                            <>
+                              {githubData && githubData.following !== undefined && (
+                                <span className="text-fg font-semibold tabular-nums">
+                                  {githubData.following.toLocaleString("en-US")}{" "}
+                                  <span className="font-normal text-fg-muted">following</span>
+                                </span>
+                              )}
+                              {githubData && githubData.repos !== undefined && githubData.repos > 0 && (
+                                <span className="text-fg font-semibold tabular-nums">
+                                  {githubData.repos.toLocaleString("en-US")}{" "}
+                                  <span className="font-normal text-fg-muted">repos</span>
+                                </span>
+                              )}
+                              {githubData && githubData.followers !== undefined && (
+                                <span className="text-fg font-semibold tabular-nums">
+                                  {githubData.followers.toLocaleString("en-US")}{" "}
+                                  <span className="font-normal text-fg-muted">GitHub followers</span>
+                                </span>
+                              )}
+                            </>
                           )}
                         </div>
                       </div>

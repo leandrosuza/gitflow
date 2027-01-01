@@ -39,6 +39,7 @@ export function DeveloperCard({
   githubRepos,
 }: DeveloperCardProps) {
   const [githubData, setGithubData] = useState<{ followers: number; following: number; repos: number } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [followersModalOpen, setFollowersModalOpen] = useState(false);
   const [followingModalOpen, setFollowingModalOpen] = useState(false);
   const [reposModalOpen, setReposModalOpen] = useState(false);
@@ -48,6 +49,7 @@ export function DeveloperCard({
   // Fetch GitHub data on mount
   useEffect(() => {
     console.log("[DeveloperCard] Fetching GitHub data for:", username);
+    setIsLoading(true);
     fetch(`/api/github/user/${username}`)
       .then(res => res.json())
       .then(data => {
@@ -62,8 +64,12 @@ export function DeveloperCard({
           following: data.following,
           repos: data.public_repos,
         });
+        setIsLoading(false);
       })
-      .catch(err => console.error("[DeveloperCard] Failed to fetch GitHub data:", err));
+      .catch(err => {
+        console.error("[DeveloperCard] Failed to fetch GitHub data:", err);
+        setIsLoading(false);
+      });
   }, [username]);
 
   const stats: { value: number; label: string; onClick: () => void }[] = [
@@ -163,26 +169,37 @@ export function DeveloperCard({
 
         <div className="mt-auto border-t border-border/50 pt-4">
           <div className="grid grid-cols-4 gap-2 justify-items-center">
-            {stats.map((stat) => (
-              <button
-                key={stat.label}
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  e.nativeEvent.stopImmediatePropagation();
-                  stat.onClick();
-                }}
-                onMouseEnter={(e) => e.stopPropagation()}
-                onMouseLeave={(e) => e.stopPropagation()}
-                className="group/stat flex min-w-0 flex-col gap-1 text-center cursor-pointer"
-              >
-                <span className="text-sm font-semibold text-fg tabular-nums transition-colors duration-200 group-hover/stat:text-accent">
-                  {stat.value.toLocaleString("en-US")}
-                </span>
-                <span className="text-[11px] text-fg-subtle transition-colors duration-200 group-hover/stat:text-accent">{stat.label}</span>
-              </button>
-            ))}
+            {isLoading ? (
+              // Skeleton loading state
+              stats.map((_, i) => (
+                <div key={i} className="flex min-w-0 flex-col gap-1 text-center">
+                  <div className="h-5 w-8 bg-border-muted rounded animate-pulse mx-auto" />
+                  <div className="h-3 w-10 bg-border-muted rounded animate-pulse mx-auto" />
+                </div>
+              ))
+            ) : (
+              // Actual stats
+              stats.map((stat) => (
+                <button
+                  key={stat.label}
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.nativeEvent.stopImmediatePropagation();
+                    stat.onClick();
+                  }}
+                  onMouseEnter={(e) => e.stopPropagation()}
+                  onMouseLeave={(e) => e.stopPropagation()}
+                  className="group/stat flex min-w-0 flex-col gap-1 text-center cursor-pointer"
+                >
+                  <span className="text-sm font-semibold text-fg tabular-nums transition-colors duration-200 group-hover/stat:text-accent">
+                    {stat.value.toLocaleString("en-US")}
+                  </span>
+                  <span className="text-[11px] text-fg-subtle transition-colors duration-200 group-hover/stat:text-accent">{stat.label}</span>
+                </button>
+              ))
+            )}
           </div>
         </div>
       </div>

@@ -12,6 +12,35 @@ import { DevelopersFilter } from "./developers-filter";
 import { getDevelopers, getDeveloperCount, DEVELOPER_SHOW_FILTERS, DEVELOPER_LEVEL_FILTERS } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
 
+function DevelopersSkeleton() {
+  return (
+    <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+      <div className="h-8 w-48 bg-border-muted rounded animate-pulse" />
+      <div className="h-6 w-32 bg-border-muted rounded animate-pulse" />
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <div key={i} className="border border-border bg-panel p-5 space-y-4">
+            <div className="flex items-center gap-4">
+              <div className="h-12 w-12 bg-border-muted rounded-full animate-pulse" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 w-3/4 bg-border-muted rounded animate-pulse" />
+                <div className="h-3 w-1/2 bg-border-muted rounded animate-pulse" />
+              </div>
+            </div>
+            <div className="h-3 w-full bg-border-muted rounded animate-pulse" />
+            <div className="h-3 w-2/3 bg-border-muted rounded animate-pulse" />
+            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-border-muted">
+              <div className="h-8 bg-border-muted rounded animate-pulse" />
+              <div className="h-8 bg-border-muted rounded animate-pulse" />
+              <div className="h-8 bg-border-muted rounded animate-pulse" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 interface DevelopersPageProps {
   searchParams: Promise<{
     search?: string;
@@ -22,7 +51,7 @@ interface DevelopersPageProps {
 
 function DevelopersPageContent(props: DevelopersPageProps) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-bg flex items-center justify-center"><p className="text-fg-muted">Loading...</p></div>}>
+    <Suspense fallback={<DevelopersSkeleton />}>
       <DevelopersPageAsync {...props} />
     </Suspense>
   );
