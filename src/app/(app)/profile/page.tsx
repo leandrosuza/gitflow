@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { getUserByUsername, getProjectsByOwner, getUserById, getUserTeams } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
-import { getUserGitHubRepos, syncGitHubFollowCounts } from "@/lib/github-api";
+import { getUserGitHubRepos, syncGitHubFollowCounts, syncPublicGitHubData } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
 import { isFollowing } from "@/lib/db/queries";
 
@@ -39,6 +39,17 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     );
   }
 
+  // Sync GitHub data for the profile being viewed (using public API for others, auth API for own)
+  if (profile.githubUsername) {
+    if (isOwnProfile && profile.githubAccessToken) {
+      await syncGitHubFollowCounts(profile.id);
+    } else {
+      await syncPublicGitHubData(profile.githubUsername, profile.id);
+    }
+    // Refresh profile data after sync
+    profile = await getUserById(profile.id);
+  }
+
   // Load GitFlow projects
   const gitflowProjects = await getProjectsByOwner(profile.id);
 
@@ -68,15 +79,8 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     isProfileFollowing = await isFollowing(currentUser.id, profile.id);
   }
 
-  // Sync GitHub follow counts for the current user to ensure fresh data
-  if (currentUser && currentUser.githubAccessToken) {
-    await syncGitHubFollowCounts(currentUser.id);
-    // Refresh current user data to get updated counts
-    currentUser = await getUserById(currentUser.id);
-  }
-
-  // Use updated currentUser data if viewing own profile
-  const displayProfile = isOwnProfile && currentUser ? currentUser : profile;
+  // Use updated profile data after sync
+  const displayProfile = profile;
 
   const profileData = {
     id: displayProfile.id,

@@ -338,6 +338,49 @@ export async function syncGitHubFollowCounts(userId: string) {
 }
 
 /**
+ * Sincroniza dados públicos do GitHub usando API pública (sem token)
+ * Usado para perfis de outros usuários que não têm token armazenado
+ */
+export async function syncPublicGitHubData(githubUsername: string, userId: string) {
+  try {
+    const response = await fetch(`https://api.github.com/users/${githubUsername}`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "gitflow",
+      },
+    });
+
+    if (!response.ok) {
+      console.error("Failed to fetch public GitHub user:", response.status);
+      return null;
+    }
+
+    const ghUser = (await response.json()) as GitHubUserResponse;
+
+    await updateUserGitHubProfile(userId, {
+      githubUsername: ghUser.login,
+      githubUrl: ghUser.html_url,
+      company: ghUser.company,
+      website: ghUser.blog,
+      twitterUsername: ghUser.twitter_username,
+      openToWork: ghUser.hireable ?? false,
+      githubPublicRepos: ghUser.public_repos,
+      githubFollowers: ghUser.followers,
+      githubFollowing: ghUser.following,
+      githubUpdatedAt: new Date(ghUser.updated_at),
+    });
+
+    return {
+      githubFollowers: ghUser.followers,
+      githubFollowing: ghUser.following,
+    };
+  } catch (error) {
+    console.error("Error syncing public GitHub data:", error);
+    return null;
+  }
+}
+
+/**
  * Segue um usuário no GitHub
  * Documentação: https://docs.github.com/en/rest/users/followers#follow-a-user
  * Scopes necessários: user:follow ou user (mais amplo)
