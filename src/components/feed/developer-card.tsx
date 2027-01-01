@@ -58,6 +58,12 @@ export function DeveloperCard({
 
   // Set initial data from props
   useEffect(() => {
+    console.log("[DeveloperCard] Props received:", {
+      username,
+      githubUsername,
+      initialFollowingStatus,
+      initialFollowersCount,
+    });
     if (initialFollowersCount !== undefined) {
       setGithubData({
         followers: initialFollowersCount,
@@ -66,7 +72,7 @@ export function DeveloperCard({
       });
     }
     setIsFollowing(initialFollowingStatus);
-  }, [initialFollowingStatus, initialFollowersCount]);
+  }, [initialFollowingStatus, initialFollowersCount, githubUsername, username]);
 
   const handleFollow = async () => {
     if (!githubUsername) return;
@@ -244,7 +250,7 @@ export function DeveloperCard({
 
         <div className="mt-auto border-t border-border/50 pt-4">
           <div className="grid grid-cols-4 gap-2 justify-items-center">
-            {isLoading ? (
+            {isLoading || !githubData ? (
               // Skeleton loading state
               stats.map((_, i) => (
                 <div key={i} className="flex min-w-0 flex-col gap-1 text-center">

@@ -33,13 +33,17 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
         .map(d => d.githubUsername)
         .filter((username): username is string => username !== null && username !== undefined);
 
+      console.log("[DevelopersClient] Fetching GitHub data for:", githubUsernames);
+
       if (githubUsernames.length === 0) {
+        console.log("[DevelopersClient] No GitHub usernames, skipping fetch");
         setIsLoading(false);
         return;
       }
 
       try {
         // Fetch all GitHub data in batch
+        console.log("[DevelopersClient] Fetching batch GitHub data...");
         const [githubRes, followingRes] = await Promise.all([
           fetch("/api/github/users/batch", {
             method: "POST",
@@ -56,10 +60,13 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
         const githubData = await githubRes.json();
         const followingData = await followingRes.json();
 
+        console.log("[DevelopersClient] GitHub data received:", githubData);
+        console.log("[DevelopersClient] Following data received:", followingData);
+
         setGithubDataMap(githubData);
         setFollowingMap(followingData);
       } catch (error) {
-        console.error("Failed to fetch batch GitHub data:", error);
+        console.error("[DevelopersClient] Failed to fetch batch GitHub data:", error);
       } finally {
         setIsLoading(false);
       }
