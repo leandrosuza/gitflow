@@ -124,7 +124,6 @@ export const organizations = pgTable("organizations", {
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   description: text("description").notNull(),
-  mission: text("mission").notNull(),
   avatar: text("avatar"),
   coverImage: text("cover_image"),
   location: text("location"),

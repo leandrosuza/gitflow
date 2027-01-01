@@ -350,7 +350,6 @@ export async function getAllOrganizationsWithDetails(currentUserId?: string) {
       name: organizations.name,
       slug: organizations.slug,
       description: organizations.description,
-      mission: organizations.mission,
       avatar: organizations.avatar,
       coverImage: organizations.coverImage,
       location: organizations.location,
@@ -387,7 +386,6 @@ export async function upsertOrganization(data: {
   name: string;
   slug: string;
   description: string;
-  mission: string;
   avatar: string | null;
   coverImage: string | null;
   location: string | null;
@@ -405,7 +403,6 @@ export async function upsertOrganization(data: {
       .set({
         name: data.name,
         description: data.description,
-        mission: data.mission,
         avatar: data.avatar,
         coverImage: data.coverImage ?? existing.coverImage,
         location: data.location,
@@ -422,7 +419,6 @@ export async function upsertOrganization(data: {
         name: data.name,
         slug: data.slug,
         description: data.description,
-        mission: data.mission,
         avatar: data.avatar,
         coverImage: data.coverImage,
         location: data.location,

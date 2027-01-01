@@ -65,7 +65,6 @@ interface CreateOrgPayload {
   name?: string;
   slug?: string;
   description?: string;
-  mission?: string;
   location?: string;
   website?: string;
   topics?: string[];
@@ -158,7 +157,6 @@ export async function POST(request: NextRequest) {
         body.description?.trim() ||
         ghOrg.description?.trim() ||
         `GitHub organization @${ghOrg.login} synchronized with GitFlow.`;
-      const finalMission = body.mission?.trim() || finalDescription;
       const finalLocation =
         body.location?.trim() || ghOrg.location?.trim() || "Remote";
       const finalWebsite =
@@ -170,7 +168,6 @@ export async function POST(request: NextRequest) {
         name: finalName,
         slug: ghOrg.login.toLowerCase(),
         description: finalDescription,
-        mission: finalMission,
         avatar: finalAvatar,
         coverImage: cleanCover,
         location: finalLocation,
