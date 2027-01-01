@@ -214,57 +214,9 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // GitFlow-only creation persisted in PostgreSQL
-  if (rawName.length < 2) {
-    return NextResponse.json(
-      { error: "Organization name must be at least 2 characters." },
-      { status: 400 },
-    );
-  }
-
-  const cleanDescription = (body.description ?? "").trim();
-  if (cleanDescription.length < 10) {
-    return NextResponse.json(
-      { error: "Description must be at least 10 characters." },
-      { status: 400 },
-    );
-  }
-
-  try {
-    const existing = await getTeamByIdOrSlug(slug);
-    if (existing) {
-      return NextResponse.json(
-        { error: `An organization with handle "@${slug}" already exists in GitFlow.` },
-        { status: 409 },
-      );
-    }
-
-    const saved = await upsertTeamOrganization({
-      name: rawName,
-      slug,
-      description: cleanDescription,
-      mission: body.mission?.trim() || cleanDescription,
-      avatar: cleanAvatar,
-      coverImage: cleanCover,
-      location: body.location?.trim() || "Remote",
-      website: cleanWebsite,
-      topics: cleanTopics.length > 0 ? cleanTopics : ["Open Source"],
-      creatorUserId: currentUser.id,
-      creatorRole: "Lead",
-    });
-
-    return NextResponse.json(
-      {
-        organization: saved,
-        githubSynced: false,
-      },
-      { status: 201, headers: { "Cache-Control": "no-store" } },
-    );
-  } catch (error) {
-    console.error("Failed to create organization:", error);
-    return NextResponse.json(
-      { error: "Failed to create organization." },
-      { status: 500 },
-    );
-  }
+  // GitFlow-only creation is disabled; organizations must be synchronized from GitHub
+  return NextResponse.json(
+    { error: "Organizations must be synchronized from an existing GitHub organization." },
+    { status: 400 },
+  );
 }

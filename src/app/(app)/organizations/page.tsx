@@ -224,13 +224,13 @@ export default function OrganizationsPage() {
   return (
     <div>
       <PageBanner
-        eyebrow="Collaboration"
-        title="Organizations"
-        description="Join engineering organizations, sync teams from GitHub, and climb organization tiers together."
+        eyebrow="Colaboração"
+        title="Organizações"
+        description="Sincronize suas organizações existentes do GitHub com o GitFlow, gerencie equipes e colabore em projetos de engenharia."
       >
         <ButtonLink href="/organizations/new">
-          <Octicon name="plus" className="h-4 w-4" />
-          New organization
+          <Octicon name="sync" className="h-4 w-4" />
+          Sincronizar Organização
         </ButtonLink>
       </PageBanner>
 
