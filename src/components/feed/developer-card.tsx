@@ -88,6 +88,27 @@ export function DeveloperCard({
     }
   };
 
+  const stats: { icon: "star" | "people" | "repo"; value: number; label: string; onClick: () => void }[] = [
+    {
+      icon: "star",
+      value: followers,
+      label: "followers",
+      onClick: () => setFollowersModalOpen(true),
+    },
+    {
+      icon: "people",
+      value: following,
+      label: "following",
+      onClick: () => setFollowingModalOpen(true),
+    },
+    {
+      icon: "repo",
+      value: repositories,
+      label: "repos",
+      onClick: () => setReposModalOpen(true),
+    },
+  ];
+
   return (
     <Link
       href={`/profile?developer=${username}&from=developers`}
@@ -183,52 +204,32 @@ export function DeveloperCard({
           </div>
         </div>
 
-        <div className="mt-auto grid grid-cols-3 gap-2 border-t border-border/50 pt-4 text-xs text-fg-muted">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setFollowersModalOpen(true);
-            }}
-            className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200 hover:text-accent"
-          >
-            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
-              <Octicon name="star" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
-              <span className="truncate">{followers.toLocaleString("en-US")}</span>
-            </span>
-            <span className="truncate text-[11px] text-fg-subtle">followers</span>
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setFollowingModalOpen(true);
-            }}
-            className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200 hover:text-accent"
-          >
-            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
-              <Octicon name="heart" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
-              <span className="truncate">{following.toLocaleString("en-US")}</span>
-            </span>
-            <span className="truncate text-[11px] text-fg-subtle">following</span>
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setReposModalOpen(true);
-            }}
-            className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200 hover:text-accent"
-          >
-            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
-              <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
-              <span className="truncate">{repositories.toLocaleString("en-US")}</span>
-            </span>
-            <span className="truncate text-[11px] text-fg-subtle">repos</span>
-          </button>
+        <div className="mt-auto border-t border-border/50 pt-4">
+          <div className="grid grid-cols-3 gap-2">
+            {stats.map((stat) => (
+              <button
+                key={stat.label}
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  stat.onClick();
+                }}
+                className="flex min-w-0 flex-col gap-1 text-left transition-colors duration-200 hover:text-accent"
+              >
+                <div className="flex items-center gap-1.5">
+                  <Octicon
+                    name={stat.icon}
+                    className="h-4 w-4 shrink-0 text-fg-muted"
+                  />
+                  <span className="text-sm font-semibold text-fg tabular-nums">
+                    {stat.value.toLocaleString("en-US")}
+                  </span>
+                </div>
+                <span className="text-[11px] text-fg-subtle">{stat.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
