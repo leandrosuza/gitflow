@@ -187,11 +187,15 @@ export function ProfileView({
       console.log("[ProfileView] Follow API result:", result);
 
       if (result.success) {
-        setIsFollowingOnGitHub(true);
-        console.log("[ProfileView] Follow successful");
+        console.log("[ProfileView] Follow successful, checking status...");
         
-        // Don't refresh counters - GitHub doesn't update them immediately
-        // The following status is now correct, that's what matters
+        // Re-check following status to ensure it's accurate
+        const statusRes = await fetch(`/api/github/user/${profile.githubUsername}`, {
+          method: "POST",
+        });
+        const statusData = await statusRes.json();
+        console.log("[ProfileView] New following status:", statusData.isFollowing);
+        setIsFollowingOnGitHub(statusData.isFollowing);
       } else {
         console.error("[ProfileView] Follow failed:", result.error);
         alert("Failed to follow on GitHub. Please check your GitHub permissions.");
@@ -221,11 +225,15 @@ export function ProfileView({
       console.log("[ProfileView] Unfollow API result:", result);
 
       if (result.success) {
-        setIsFollowingOnGitHub(false);
-        console.log("[ProfileView] Unfollow successful");
+        console.log("[ProfileView] Unfollow successful, checking status...");
         
-        // Don't refresh counters - GitHub doesn't update them immediately
-        // The following status is now correct, that's what matters
+        // Re-check following status to ensure it's accurate
+        const statusRes = await fetch(`/api/github/user/${profile.githubUsername}`, {
+          method: "POST",
+        });
+        const statusData = await statusRes.json();
+        console.log("[ProfileView] New following status:", statusData.isFollowing);
+        setIsFollowingOnGitHub(statusData.isFollowing);
       } else {
         console.error("[ProfileView] Unfollow failed:", result.error);
         alert("Failed to unfollow on GitHub. Please check your GitHub permissions.");
