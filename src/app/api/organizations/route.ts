@@ -23,6 +23,7 @@ export async function GET() {
   }
 
   try {
+    // Get all synchronized organizations (public feed)
     const dbOrgs = await getAllTeamsWithDetails(currentUser.id);
     const organizations = dbOrgs.map((org) => ({
       id: org.id,
@@ -52,7 +53,6 @@ export async function GET() {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    console.error("Failed to list organizations:", error);
     return NextResponse.json(
       { error: "Failed to load organizations" },
       { status: 500 },

@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/filter-bar";
 import { toast } from "@/components/ui/toaster";
 import { getTeamLevelFromXP, type TeamLevel } from "@/lib/levels";
-import { TEAMS_DATA, type TeamDetail } from "@/lib/teams";
+import { type TeamDetail } from "@/lib/teams";
 
 type ShowFilter = "all" | "joined" | "open" | "popular";
 type LevelFilter = "All" | TeamLevel;
@@ -63,14 +63,8 @@ const SORT_OPTIONS = [
   { value: "projects", label: "Projects" },
 ] as const;
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export default function OrganizationsPage() {
   const [dbOrganizations, setDbOrganizations] = useState<TeamDetail[]>([]);
-  const [showcaseOverrides, setShowcaseOverrides] = useState<
-    Record<string, boolean>
-  >({});
   const [searchQuery, setSearchQuery] = useState("");
   const [showFilter, setShowFilter] = useState<ShowFilter>("all");
   const [levelFilter, setLevelFilter] = useState<LevelFilter>("All");
@@ -96,7 +90,7 @@ export default function OrganizationsPage() {
         setDbOrganizations(mapped);
       })
       .catch(() => {
-        // Fall back to starter directory if fetch fails
+        // Silently fail
       });
     return () => {
       active = false;
@@ -104,23 +98,8 @@ export default function OrganizationsPage() {
   }, []);
 
   const organizations = useMemo(() => {
-    const dbSlugs = new Set(dbOrganizations.map((org) => org.slug.toLowerCase()));
-    const remainingShowcase = TEAMS_DATA.filter(
-      (org) => !dbSlugs.has(org.slug.toLowerCase()),
-    ).map((org) => {
-      const override = showcaseOverrides[org.id];
-      if (typeof override !== "boolean" || override === org.isMember) {
-        return org;
-      }
-      return {
-        ...org,
-        isMember: override,
-        members: override ? org.members + 1 : Math.max(0, org.members - 1),
-      };
-    });
-
-    return [...dbOrganizations, ...remainingShowcase];
-  }, [dbOrganizations, showcaseOverrides]);
+    return dbOrganizations;
+  }, [dbOrganizations]);
 
   const joinedCount = useMemo(
     () => organizations.filter((org) => org.isMember).length,
@@ -178,47 +157,41 @@ export default function OrganizationsPage() {
     e.preventDefault();
     e.stopPropagation();
 
-    if (UUID_RE.test(org.id)) {
-      const nextJoin = !org.isMember;
-      try {
-        const response = await fetch(
-          `/api/organizations/${encodeURIComponent(org.id)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: nextJoin ? "join" : "leave" }),
-          },
+    const nextJoin = !org.isMember;
+    try {
+      const response = await fetch(
+        `/api/organizations/${encodeURIComponent(org.id)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: nextJoin ? "join" : "leave" }),
+        },
+      );
+      if (response.ok) {
+        const result = (await response.json()) as {
+          isMember: boolean;
+          membersCount: number;
+        };
+        setDbOrganizations((prev) =>
+          prev.map((item) =>
+            item.id === org.id
+              ? {
+                  ...item,
+                  isMember: result.isMember,
+                  members: result.membersCount,
+                }
+              : item,
+          ),
         );
-        if (response.ok) {
-          const result = (await response.json()) as {
-            isMember: boolean;
-            membersCount: number;
-          };
-          setDbOrganizations((prev) =>
-            prev.map((item) =>
-              item.id === org.id
-                ? {
-                    ...item,
-                    isMember: result.isMember,
-                    members: result.membersCount,
-                  }
-                : item,
-            ),
-          );
-          toast(
-            result.isMember ? `Joined ${org.name}.` : `Left ${org.name}.`,
-          );
-          return;
-        }
-      } catch {
+        toast(
+          result.isMember ? `Joined ${org.name}.` : `Left ${org.name}.`,
+        );
+      } else {
         toast("Failed to update organization membership.");
-        return;
       }
+    } catch {
+      toast("Failed to update organization membership.");
     }
-
-    const next = !org.isMember;
-    setShowcaseOverrides((prev) => ({ ...prev, [org.id]: next }));
-    toast(next ? `Joined ${org.name}.` : `Left ${org.name}.`);
   };
 
   return (

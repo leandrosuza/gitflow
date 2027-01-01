@@ -1091,7 +1091,7 @@ export async function getUserGitHubOrgs(userId: string): Promise<{
   );
 
   // Filter out nulls (orgs where user is not admin/owner)
-  const filteredOrgs = enriched.filter((org): org is GitHubOrganizationSummary => org !== null);
+  const filteredOrgs = enriched.filter((org): org is NonNullable<typeof enriched[number]> => org !== null && org.role !== null) as GitHubOrganizationSummary[];
 
   return { orgs: filteredOrgs, missingScope };
 }
