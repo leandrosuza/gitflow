@@ -12,6 +12,16 @@ const nextConfig: NextConfig = {
         destination: "/settings/profile",
         permanent: false,
       },
+      {
+        source: "/teams",
+        destination: "/organizations",
+        permanent: false,
+      },
+      {
+        source: "/teams/:id",
+        destination: "/organizations/:id",
+        permanent: false,
+      },
     ];
   },
   allowedDevOrigins: [

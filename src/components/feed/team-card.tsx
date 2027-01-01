@@ -73,7 +73,7 @@ export function TeamCard({
       )}
     >
       <Link
-        href={`/teams/${id}`}
+        href={`/organizations/${encodeURIComponent(slug || id)}`}
         aria-label={name}
         className="absolute inset-0 z-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
       />
@@ -228,7 +228,7 @@ export function TeamCard({
           onClick={handleJoinToggle}
           className="pointer-events-auto relative z-10 mt-auto w-full"
         >
-          {isMember ? "Joined" : "Join Team"}
+          {isMember ? "Joined" : "Join Organization"}
         </Button>
       </div>
     </div>

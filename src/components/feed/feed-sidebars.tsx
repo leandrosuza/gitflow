@@ -139,11 +139,11 @@ export function FeedLeftRail({
           </Link>
 
           <Link
-            href="/teams"
+            href="/organizations"
             className="flex items-center gap-2 px-2 py-2 text-xs font-medium text-fg-muted transition-colors hover:bg-panel-hover hover:text-fg"
           >
             <Octicon name="organization" className="h-3.5 w-3.5" />
-            <span>Engineering teams</span>
+            <span>Organizations</span>
           </Link>
 
           <Link
@@ -322,8 +322,8 @@ export function FeedRightRail({
           <Link href="/jobs" className="hover:text-fg-muted">
             Jobs
           </Link>
-          <Link href="/teams" className="hover:text-fg-muted">
-            Teams
+          <Link href="/organizations" className="hover:text-fg-muted">
+            Organizations
           </Link>
           <Link href="/marketplace" className="hover:text-fg-muted">
             Marketplace

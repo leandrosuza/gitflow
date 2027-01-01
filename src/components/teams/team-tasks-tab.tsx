@@ -144,7 +144,7 @@ export function TeamTasksTab({
       <div className="bg-panel rounded-none border border-border-muted p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <SearchInput
-            placeholder="Filter team tasks..."
+            placeholder="Filter organization tasks..."
             value={taskQuery}
             onChange={onTaskQueryChange}
             className="sm:max-w-xs"
@@ -186,11 +186,13 @@ export function TeamTasksTab({
             name="checklist"
             className="h-8 w-8 text-fg-subtle mx-auto mb-2"
           />
-          <p className="text-sm font-medium text-fg">No matching team tasks</p>
+          <p className="text-sm font-medium text-fg">
+            No matching organization tasks
+          </p>
           <p className="text-xs text-fg-muted mt-1">
             {isTeamAdmin
-              ? "Adjust the filters or publish a new task for a team project."
-              : "Adjust the filters to view other tasks from this team."}
+              ? "Adjust the filters or publish a new task for an organization project."
+              : "Adjust the filters to view other tasks from this organization."}
           </p>
           {(taskQuery || taskStatusFilter !== "All") && (
             <Button

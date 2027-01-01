@@ -21,6 +21,7 @@ export const config = {
     "/tasks/:path*",
     "/jobs/:path*",
     "/teams/:path*",
+    "/organizations/:path*",
     "/marketplace/:path*",
     "/profile/:path*",
     "/settings/:path*",

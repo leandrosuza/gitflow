@@ -97,14 +97,14 @@ export function TeamSidebar({
       </div>
 
       <div className="space-y-3.5 rounded-none border border-border-muted bg-panel p-5">
-        <h2 className="text-sm font-semibold text-fg">Team details</h2>
+        <h2 className="text-sm font-semibold text-fg">Organization details</h2>
 
         <div className="rounded-none border border-border-muted bg-canvas-inset p-2.5">
           <p className="mb-0.5 text-[11px] uppercase tracking-wider text-fg-subtle">
-            Team URL
+            Organization URL
           </p>
           <p className="truncate text-xs text-fg-muted">
-            gitflow.dev/teams/{team.slug}
+            gitflow.dev/organizations/{team.slug}
           </p>
         </div>
 
@@ -114,7 +114,7 @@ export function TeamSidebar({
             <dd className="text-right font-medium text-fg">{levelInfo.level}</dd>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <dt className="text-fg-muted">Team XP</dt>
+            <dt className="text-fg-muted">Organization XP</dt>
             <dd className="text-right font-mono font-medium text-fg tabular-nums">
               {team.xp.toLocaleString("en-US")} XP
             </dd>
@@ -185,8 +185,11 @@ export function TeamSidebar({
 
       <div className="space-y-3.5 rounded-none border border-border-muted bg-panel p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-fg">More teams</h2>
-          <Link href="/teams" className="text-xs text-accent hover:underline">
+          <h2 className="text-sm font-semibold text-fg">More organizations</h2>
+          <Link
+            href="/organizations"
+            className="text-xs text-accent hover:underline"
+          >
             Explore
           </Link>
         </div>
@@ -195,7 +198,7 @@ export function TeamSidebar({
           {relatedTeams.map((other) => (
             <Link
               key={other.id}
-              href={`/teams/${other.id}`}
+              href={`/organizations/${encodeURIComponent(other.slug || other.id)}`}
               className="group flex items-center gap-3"
             >
               <img

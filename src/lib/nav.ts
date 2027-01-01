@@ -12,7 +12,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/developers", label: "Developers", icon: "people" },
   { href: "/tasks", label: "Tasks", icon: "checklist" },
   { href: "/jobs", label: "Jobs", icon: "briefcase" },
-  { href: "/teams", label: "Teams", icon: "organization" },
+  { href: "/organizations", label: "Organizations", icon: "organization" },
   { href: "/marketplace", label: "Marketplace", icon: "package" },
 ];
 
