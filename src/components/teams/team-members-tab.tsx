@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Octicon } from "@/components/ui/octicon";
+import { Button } from "@/components/ui/button";
 import { FilterPills, SearchInput } from "@/components/ui/filter-bar";
 import { cn } from "@/lib/utils";
 import type { TeamMember } from "@/lib/teams";
@@ -15,6 +17,9 @@ interface TeamMembersTabProps {
   roleFilter: MemberRoleFilter;
   onRoleFilterChange: (value: MemberRoleFilter) => void;
   teamBackPath: string;
+  organizationId?: string;
+  isAdmin?: boolean;
+  onRemoveMember?: (username: string) => Promise<void>;
 }
 
 export function TeamMembersTab({
@@ -24,7 +29,11 @@ export function TeamMembersTab({
   roleFilter,
   onRoleFilterChange,
   teamBackPath,
+  organizationId,
+  isAdmin,
+  onRemoveMember,
 }: TeamMembersTabProps) {
+  const [removingMember, setRemovingMember] = useState<string | null>(null);
   return (
     <div className="space-y-5">
       <div className="bg-panel rounded-none border border-border-muted p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -103,12 +112,34 @@ export function TeamMembersTab({
                 </p>
               </div>
 
-              <Link
-                href={`/profile?developer=${member.username}&from=${encodeURIComponent(teamBackPath)}`}
-                className="inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-none border border-border-muted bg-canvas-inset text-fg hover:bg-panel-hover transition-colors whitespace-nowrap shrink-0"
-              >
-                View Profile
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/profile?developer=${member.username}&from=${encodeURIComponent(teamBackPath)}`}
+                  className="inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-none border border-border-muted bg-canvas-inset text-fg hover:bg-panel-hover transition-colors whitespace-nowrap shrink-0"
+                >
+                  View Profile
+                </Link>
+                {isAdmin && member.role !== "Lead" && onRemoveMember && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setRemovingMember(member.username);
+                      onRemoveMember(member.username).finally(() => {
+                        setRemovingMember(null);
+                      });
+                    }}
+                    disabled={removingMember === member.username}
+                    className="text-danger-fg hover:bg-danger-fg/10 h-8 px-3 text-xs"
+                  >
+                    <Octicon
+                      name={removingMember === member.username ? "sync" : "trash"}
+                      className={`h-3.5 w-3.5 mr-1 ${removingMember === member.username ? "animate-spin" : ""}`}
+                    />
+                    {removingMember === member.username ? "Removing..." : "Remove"}
+                  </Button>
+                )}
+              </div>
             </div>
           ))}
         </div>

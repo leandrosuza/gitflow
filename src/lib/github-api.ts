@@ -1284,3 +1284,40 @@ export async function getGitHubOrgMembers(
   }
 }
 
+/**
+ * Remove um membro de uma organização no GitHub (`DELETE /orgs/{org}/members/{username}`).
+ */
+export async function removeGitHubOrgMember(
+  userId: string,
+  orgLogin: string,
+  username: string,
+): Promise<{ success: boolean; error?: string }> {
+  if (!isValidGitHubSegment(orgLogin) || !isValidGitHubSegment(username)) {
+    return { success: false, error: "Invalid org or username" };
+  }
+
+  try {
+    const response = await fetchGitHubApi(
+      userId,
+      `/orgs/${encodeURIComponent(orgLogin)}/members/${encodeURIComponent(username)}`,
+      { method: "DELETE" },
+    );
+
+    if (response.status === 204) {
+      return { success: true };
+    }
+
+    if (response.status === 403) {
+      return { success: false, error: "Forbidden: insufficient permissions" };
+    }
+
+    if (response.status === 404) {
+      return { success: false, error: "User not found in organization" };
+    }
+
+    return { success: false, error: `Failed with status ${response.status}` };
+  } catch (error) {
+    return { success: false, error: "Failed to remove member" };
+  }
+}
+

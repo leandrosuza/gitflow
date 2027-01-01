@@ -650,6 +650,30 @@ function OrganizationProfileContent({
                   roleFilter={roleFilter}
                   onRoleFilterChange={setRoleFilter}
                   teamBackPath={`/organizations/${organization.slug}`}
+                  organizationId={organization.id}
+                  isAdmin={isOrganizationAdmin}
+                  onRemoveMember={async (username) => {
+                    try {
+                      const response = await fetch(`/api/organizations/${organization.id}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          action: "remove_member",
+                          username,
+                        }),
+                      });
+                      if (response.ok) {
+                        toast("Member removed successfully");
+                        // Reload page to refresh member list
+                        window.location.reload();
+                      } else {
+                        const data = await response.json();
+                        toast(data.error || "Failed to remove member");
+                      }
+                    } catch {
+                      toast("Failed to remove member");
+                    }
+                  }}
                 />
               )}
 

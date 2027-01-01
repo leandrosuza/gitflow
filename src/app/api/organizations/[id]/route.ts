@@ -17,6 +17,7 @@ import {
   getGitHubOrgMembershipRole,
   getGitHubOrgRepos,
   updateGitHubOrgProfile,
+  removeGitHubOrgMember,
 } from "@/lib/github-api";
 import { safeExternalUrl } from "@/lib/utils";
 
@@ -199,7 +200,8 @@ export async function POST(
   }
 
   const body = (await request.json().catch(() => ({}))) as {
-    action?: "join" | "leave" | "sync_github" | "delete";
+    action?: "join" | "leave" | "sync_github" | "delete" | "remove_member";
+    username?: string;
   };
 
   if (body.action === "delete") {
@@ -224,6 +226,41 @@ export async function POST(
     }
 
     await db.delete(organizations).where(eq(organizations.id, dbOrg.id));
+    return NextResponse.json({ success: true });
+  }
+
+  if (body.action === "remove_member") {
+    if (!body.username) {
+      return NextResponse.json({ error: "Username is required" }, { status: 400 });
+    }
+
+    // Check if current user is admin
+    const members = await getOrganizationMembers(dbOrg.id);
+    const isAdmin = members.some((m) => m.id === currentUser.id && m.role === "Lead");
+    
+    // Check GitHub role as fallback
+    let isGitHubAdmin = false;
+    try {
+      const githubRole = await getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug);
+      isGitHubAdmin = githubRole?.role === "admin";
+    } catch {
+      // If GitHub check fails, continue without it
+    }
+
+    if (!isAdmin && !isGitHubAdmin) {
+      return NextResponse.json(
+        { error: "Only admins can remove members" },
+        { status: 403 },
+      );
+    }
+
+    // Remove from GitHub
+    const result = await removeGitHubOrgMember(currentUser.id, dbOrg.slug, body.username);
+    if (!result.success) {
+      return NextResponse.json({ error: result.error }, { status: 400 });
+    }
+
+    // Remove from local DB (cascade will handle organization_members)
     return NextResponse.json({ success: true });
   }
 
