@@ -379,7 +379,7 @@ function OrganizationProfileContent({
                   <span>Members</span>
                 </div>
                 <p className="mt-1.5 text-xl font-bold text-fg tabular-nums">
-                  {organization.members.toLocaleString("en-US")}
+                  {(organization.members || 0).toLocaleString("en-US")}
                 </p>
               </div>
 
@@ -392,7 +392,7 @@ function OrganizationProfileContent({
                   <span>Repositories</span>
                 </div>
                 <p className="mt-1.5 text-xl font-bold text-fg tabular-nums">
-                  {organization.projects.toLocaleString("en-US")}
+                  {(organization.projects || 0).toLocaleString("en-US")}
                 </p>
               </div>
 
@@ -475,7 +475,7 @@ function OrganizationProfileContent({
 
               {activeTab === "activity" && (
                 <div className="divide-y divide-border-muted rounded-none border border-border-muted bg-panel">
-                  {organization.activities.length === 0 ? (
+                  {(organization.activities || []).length === 0 ? (
                     <div className="p-8 text-center">
                       <Octicon
                         name="gitCommit"
@@ -490,7 +490,7 @@ function OrganizationProfileContent({
                       </p>
                     </div>
                   ) : (
-                    organization.activities.map((activity) => (
+                    (organization.activities || []).map((activity) => (
                       <div
                         key={activity.id}
                         className="flex items-start gap-3.5 p-4 sm:px-5"
