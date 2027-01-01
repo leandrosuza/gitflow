@@ -66,7 +66,7 @@ export function UserStatsModal({
     setLoading(true);
     setData([]); // Clear data before fetching
     try {
-      const endpoint = type === "followers" ? "followers" : "following";
+      const endpoint = type === "followers" ? "followers" : type === "following" ? "following" : "repos";
       const response = await fetch(`/api/user/${userId}/${endpoint}?limit=50`);
       if (response.ok) {
         const result = await response.json();

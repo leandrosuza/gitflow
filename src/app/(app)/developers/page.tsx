@@ -91,6 +91,7 @@ async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
                 isFollowing={developer.isFollowing}
                 isOwnProfile={developer.id === currentUser?.id}
                 userId={developer.id}
+                githubRepos={[]}
               />
             ))}
           </div>

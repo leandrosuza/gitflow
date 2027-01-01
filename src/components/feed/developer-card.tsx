@@ -256,7 +256,6 @@ export function DeveloperCard({
         type="repos"
         userId={userId}
         username={username}
-        initialData={githubRepos}
       />
     </div>
   );
