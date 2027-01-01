@@ -115,44 +115,39 @@ export const projects = pgTable("projects", {
   index("projects_github_repo_idx").on(t.githubRepoId),
 ]);
 
-// ---------- Organizations ----------
+// ---------- Teams (Organizations) ----------
 
-export const organizations = pgTable("organizations", {
+export const teamRoleEnum = pgEnum("team_role", ["Lead", "Core Member", "Member"]);
+
+export const teams = pgTable("teams", {
   id: uuid("id").defaultRandom().primaryKey(),
-  githubOrgId: integer("github_org_id").unique(), // ID da org no GitHub
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   description: text("description").notNull(),
+  mission: text("mission").notNull(),
   avatar: text("avatar"),
+  coverImage: text("cover_image"),
   location: text("location"),
   website: text("website"),
-  twitterUsername: text("twitter_username"),
-  ownerId: uuid("owner_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }), // Dono que publicou a org
   xp: integer("xp").notNull().default(0),
+  topics: text("topics").array().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [
-  index("organizations_slug_idx").on(t.slug),
-  index("organizations_owner_idx").on(t.ownerId),
-  index("organizations_github_idx").on(t.githubOrgId),
-]);
+});
 
-export const organizationMembers = pgTable("organization_members", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  organizationId: uuid("organization_id")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  role: text("role").notNull().default("Member"), // Owner, Admin, Member
-  joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [
-  index("org_members_org_idx").on(t.organizationId),
-  index("org_members_user_idx").on(t.userId),
-]);
+export const teamMembers = pgTable(
+  "team_members",
+  {
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: teamRoleEnum("role").notNull().default("Member"),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.userId] })],
+);
 
 // ---------- Marketplace ----------
 

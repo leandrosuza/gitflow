@@ -1,6 +1,6 @@
 import { eq, and, desc, sql, or, like, gte } from "drizzle-orm";
 import { db } from "./client";
-import { users, sessions, projects, organizations, organizationMembers } from "./schema";
+import { users, sessions, projects, teams, teamMembers } from "./schema";
 
 // ---------- Session Queries ----------
 
@@ -280,7 +280,6 @@ export async function getDevelopers(filters: {
       company: users.company,
       website: users.website,
       isOwnProfile: currentUserId ? sql<boolean>`${users.id} = ${currentUserId}` : sql<boolean>`false`,
-      organizationsCount: sql<number>`(SELECT COUNT(*) FROM ${organizationMembers} WHERE ${organizationMembers.userId} = ${users.id})`,
     })
     .from(users)
     .where(and(...conditions))
@@ -342,142 +341,166 @@ export async function getDeveloperCount(filters: {
   return result?.count ?? 0;
 }
 
-// ---------- Organization Queries ----------
+// ---------- Team (Organization) Queries ----------
 
-export async function getAllOrganizations() {
-  return db
-    .select()
-    .from(organizations)
-    .orderBy(desc(organizations.createdAt));
-}
-
-export async function getOrganizationById(id: string) {
-  const [org] = await db
-    .select()
-    .from(organizations)
-    .where(eq(organizations.id, id))
-    .limit(1);
-  return org ?? null;
-}
-
-export async function getOrganizationBySlug(slug: string) {
-  const [org] = await db
-    .select()
-    .from(organizations)
-    .where(eq(organizations.slug, slug))
-    .limit(1);
-  return org ?? null;
-}
-
-export async function getOrganizationByIdOrSlug(idOrSlug: string) {
-  const [org] = await db
-    .select()
-    .from(organizations)
-    .where(or(eq(organizations.id, idOrSlug), eq(organizations.slug, idOrSlug)))
-    .limit(1);
-  return org ?? null;
-}
-
-export async function getOrganizationMembers(organizationId: string) {
-  return db
+export async function getAllTeamsWithDetails(currentUserId?: string) {
+  const rows = await db
     .select({
-      user: users,
-      role: organizationMembers.role,
-      joinedAt: organizationMembers.joinedAt,
+      id: teams.id,
+      name: teams.name,
+      slug: teams.slug,
+      description: teams.description,
+      mission: teams.mission,
+      avatar: teams.avatar,
+      coverImage: teams.coverImage,
+      location: teams.location,
+      website: teams.website,
+      xp: teams.xp,
+      topics: teams.topics,
+      createdAt: teams.createdAt,
+      membersCount: sql<number>`(SELECT count(*)::int FROM ${teamMembers} tm WHERE tm.team_id = ${teams.id})`,
+      userRole: currentUserId
+        ? sql<string | null>`(SELECT tm.role::text FROM ${teamMembers} tm WHERE tm.team_id = ${teams.id} AND tm.user_id = ${currentUserId} LIMIT 1)`
+        : sql<string | null>`NULL`,
     })
-    .from(organizationMembers)
-    .innerJoin(users, eq(organizationMembers.userId, users.id))
-    .where(eq(organizationMembers.organizationId, organizationId))
-    .orderBy(organizationMembers.joinedAt);
+    .from(teams)
+    .orderBy(desc(teams.createdAt));
+
+  return rows.map((row) => ({
+    ...row,
+    membersCount: Number(row.membersCount ?? 0),
+    isMember: Boolean(row.userRole),
+    isAdmin: row.userRole === "Lead",
+  }));
 }
 
-export async function getUserOrganizations(userId: string) {
-  return db
-    .select({
-      organization: organizations,
-      role: organizationMembers.role,
-      joinedAt: organizationMembers.joinedAt,
-    })
-    .from(organizationMembers)
-    .innerJoin(organizations, eq(organizationMembers.organizationId, organizations.id))
-    .where(eq(organizationMembers.userId, userId))
-    .orderBy(organizationMembers.joinedAt);
+export async function getTeamByIdOrSlug(idOrSlug: string) {
+  const [team] = await db
+    .select()
+    .from(teams)
+    .where(or(eq(teams.id, idOrSlug), eq(teams.slug, idOrSlug)))
+    .limit(1);
+  return team ?? null;
 }
 
-export async function createOrganization(data: {
-  githubOrgId?: number;
+export async function upsertTeamOrganization(data: {
   name: string;
   slug: string;
   description: string;
-  avatar?: string;
-  location?: string;
-  website?: string;
-  twitterUsername?: string;
-  ownerId: string;
+  mission: string;
+  avatar: string | null;
+  coverImage: string | null;
+  location: string | null;
+  website: string | null;
+  topics: string[];
+  creatorUserId: string;
+  creatorRole?: "Lead" | "Core Member" | "Member";
 }) {
-  const [org] = await db
-    .insert(organizations)
-    .values(data)
-    .returning();
-  return org;
-}
+  const existing = await getTeamByIdOrSlug(data.slug);
+  let teamRecord;
 
-export async function updateOrganization(id: string, data: {
-  name?: string;
-  slug?: string;
-  description?: string;
-  avatar?: string;
-  location?: string;
-  website?: string;
-  twitterUsername?: string;
-}) {
-  const [org] = await db
-    .update(organizations)
-    .set({ ...data, updatedAt: new Date() })
-    .where(eq(organizations.id, id))
-    .returning();
-  return org;
-}
+  if (existing) {
+    const [updated] = await db
+      .update(teams)
+      .set({
+        name: data.name,
+        description: data.description,
+        mission: data.mission,
+        avatar: data.avatar,
+        coverImage: data.coverImage ?? existing.coverImage,
+        location: data.location,
+        website: data.website,
+        topics: data.topics.length > 0 ? data.topics : existing.topics,
+      })
+      .where(eq(teams.id, existing.id))
+      .returning();
+    teamRecord = updated;
+  } else {
+    const [inserted] = await db
+      .insert(teams)
+      .values({
+        name: data.name,
+        slug: data.slug,
+        description: data.description,
+        mission: data.mission,
+        avatar: data.avatar,
+        coverImage: data.coverImage,
+        location: data.location,
+        website: data.website,
+        topics: data.topics,
+      })
+      .returning();
+    teamRecord = inserted;
+  }
 
-export async function deleteOrganization(id: string) {
-  await db.delete(organizations).where(eq(organizations.id, id));
-}
-
-export async function addOrganizationMember(organizationId: string, userId: string, role: string = "Member") {
-  const [member] = await db
-    .insert(organizationMembers)
-    .values({ organizationId, userId, role })
-    .returning();
-  return member;
-}
-
-export async function updateOrganizationMemberRole(organizationId: string, userId: string, role: string) {
-  const [member] = await db
-    .update(organizationMembers)
-    .set({ role })
-    .where(and(
-      eq(organizationMembers.organizationId, organizationId),
-      eq(organizationMembers.userId, userId)
-    ))
-    .returning();
-  return member;
-}
-
-export async function removeOrganizationMember(organizationId: string, userId: string) {
   await db
-    .delete(organizationMembers)
-    .where(and(
-      eq(organizationMembers.organizationId, organizationId),
-      eq(organizationMembers.userId, userId)
-    ));
+    .insert(teamMembers)
+    .values({
+      teamId: teamRecord.id,
+      userId: data.creatorUserId,
+      role: data.creatorRole ?? "Lead",
+    })
+    .onConflictDoUpdate({
+      target: [teamMembers.teamId, teamMembers.userId],
+      set: {
+        role: data.creatorRole ?? "Lead",
+      },
+    });
+
+  return teamRecord;
 }
 
-export async function getOrganizationMembersCount(organizationId: string) {
-  const [result] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(organizationMembers)
-    .where(eq(organizationMembers.organizationId, organizationId));
-  return result?.count ?? 0;
+export async function getTeamMembers(teamId: string) {
+  return db
+    .select({
+      id: users.id,
+      name: users.name,
+      username: users.username,
+      avatar: users.avatar,
+      role: teamMembers.role,
+      joinedAt: teamMembers.joinedAt,
+    })
+    .from(teamMembers)
+    .innerJoin(users, eq(teamMembers.userId, users.id))
+    .where(eq(teamMembers.teamId, teamId))
+    .orderBy(teamMembers.joinedAt);
 }
+
+export async function setTeamMembership(
+  teamId: string,
+  userId: string,
+  join: boolean,
+) {
+  if (join) {
+    await db
+      .insert(teamMembers)
+      .values({
+        teamId,
+        userId,
+        role: "Member",
+      })
+      .onConflictDoNothing();
+  } else {
+    await db
+      .delete(teamMembers)
+      .where(
+        and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)),
+      );
+  }
+
+  const [countRow] = await db
+    .select({
+      membersCount: sql<number>`count(*)::int`,
+    })
+    .from(teamMembers)
+    .where(eq(teamMembers.teamId, teamId));
+
+  return {
+    isMember: join,
+    membersCount: Number(countRow?.membersCount ?? 0),
+  };
+}
+
+
 
 
