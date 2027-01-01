@@ -1,7 +1,6 @@
 "use client";
 
 import { useTransition } from "react";
-import { signIn } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
 
 interface SocialLoginProps {
@@ -12,21 +11,13 @@ export function SocialLogin({ className }: SocialLoginProps) {
   const [isPending, startTransition] = useTransition();
 
   function handleGitHubSignIn() {
-    startTransition(async () => {
-      await signIn();
+    startTransition(() => {
+      window.location.href = "/api/auth/github";
     });
   }
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
-      <div className="relative flex items-center">
-        <div className="flex-1 border-t border-border-muted" />
-        <span className="px-3 text-xs font-medium text-fg-subtle">
-          or
-        </span>
-        <div className="flex-1 border-t border-border-muted" />
-      </div>
-
       <button
         type="button"
         onClick={handleGitHubSignIn}

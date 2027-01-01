@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { HeaderBreadcrumb, MobileNav } from "@/components/layout/nav-links";
 import { NotificationMenu } from "@/components/layout/notification-menu";
-import { UserMenu } from "@/components/layout/user-menu";
+import { UserInfo } from "@/components/layout/user-info";
 
 export function Navbar() {
   return (
@@ -36,7 +36,9 @@ export function Navbar() {
             aria-hidden="true"
             className="hidden h-5 w-px bg-border-muted sm:block"
           />
-          <UserMenu />
+          <Suspense fallback={null}>
+            <UserInfo />
+          </Suspense>
         </div>
       </div>
     </header>

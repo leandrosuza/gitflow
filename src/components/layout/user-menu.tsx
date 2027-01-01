@@ -2,11 +2,19 @@
 
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
-import { OWN_PROFILE } from "@/lib/developers";
 import { getLevelProgress, type DeveloperLevel } from "@/lib/levels";
 import { signOut } from "@/lib/actions/auth";
 import { useDismissable } from "@/lib/use-dismissable";
 import { cn } from "@/lib/utils";
+
+interface UserMenuProps {
+  user: {
+    name: string;
+    username: string;
+    xp: number;
+    level: DeveloperLevel;
+  };
+}
 
 const menuItemClass =
   "flex w-full items-center gap-2.5 rounded-none px-3 py-2 text-left text-sm text-fg-muted transition-colors duration-150 hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:bg-panel-hover focus-visible:text-fg cursor-pointer";
@@ -18,11 +26,11 @@ const LEVEL_BADGE_CLASSES: Record<DeveloperLevel, string> = {
   Senior: "bg-success-muted text-success-fg border-success-fg/30",
 };
 
-export function UserMenu() {
+export function UserMenu({ user }: UserMenuProps) {
   const [open, setOpen] = useState(false);
-  const displayName = OWN_PROFILE.name;
-  const username = OWN_PROFILE.username;
-  const levelInfo = getLevelProgress(OWN_PROFILE.xp);
+  const displayName = user.name;
+  const username = user.username;
+  const levelInfo = getLevelProgress(user.xp);
 
   const ref = useRef<HTMLDivElement>(null);
 
@@ -102,7 +110,7 @@ export function UserMenu() {
             <div className="pt-1 space-y-1">
               <div className="flex items-center justify-between text-[11px] text-fg-muted">
                 <span className="font-mono tabular-nums font-medium text-fg">
-                  {OWN_PROFILE.xp.toLocaleString("en-US")} XP
+                  {user.xp.toLocaleString("en-US")} XP
                 </span>
                 <span className="tabular-nums text-fg-subtle">
                   {levelInfo.nextLevel
