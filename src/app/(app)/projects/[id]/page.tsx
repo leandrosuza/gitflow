@@ -3,6 +3,9 @@ import { getUserByUsername } from "@/lib/db/queries";
 import { getUserGitHubRepos } from "@/lib/github-api";
 import { getCurrentUser } from "@/lib/auth";
 import RepoDetailPage from "./repo-detail-client";
+import { unstable_noStore } from "next/cache";
+
+export const instant = false;
 
 interface RepoPageProps {
   params: Promise<{
@@ -14,6 +17,7 @@ interface RepoPageProps {
 }
 
 export default async function RepoPage({ params, searchParams }: RepoPageProps) {
+  unstable_noStore();
   const { id } = await params;
   const { owner } = await searchParams;
 
