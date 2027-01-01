@@ -133,14 +133,15 @@ export default function OrganizationsSyncPage() {
       const res = await fetch(`/api/organizations/${encodeURIComponent(orgId)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "leave" }),
+        body: JSON.stringify({ action: "delete" }),
       });
 
       if (res.ok) {
         toast(`Organização @${slug} desconectada do GitFlow.`);
         setSyncedOrgs((prev) => prev.filter((o) => o.id !== orgId));
       } else {
-        toast("Erro ao desconectar organização.");
+        const data = await res.json().catch(() => null);
+        toast(data?.error || "Erro ao desconectar organização.");
       }
     } catch {
       toast("Erro de conexão ao desconectar.");

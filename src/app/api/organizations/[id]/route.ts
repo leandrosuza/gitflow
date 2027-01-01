@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { organizations } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 import {
   getOrganizationByIdOrSlug,
   getOrganizationMembers,
@@ -167,8 +170,21 @@ export async function POST(
   }
 
   const body = (await request.json().catch(() => ({}))) as {
-    action?: "join" | "leave" | "sync_github";
+    action?: "join" | "leave" | "sync_github" | "delete";
   };
+
+  if (body.action === "delete") {
+    // Only allow creator to delete the organization
+    if (dbOrg.creatorUserId !== currentUser.id) {
+      return NextResponse.json(
+        { error: "Only the creator can delete this organization" },
+        { status: 403 },
+      );
+    }
+
+    await db.delete(organizations).where(eq(organizations.id, dbOrg.id));
+    return NextResponse.json({ success: true });
+  }
 
   if (body.action === "sync_github") {
     try {
