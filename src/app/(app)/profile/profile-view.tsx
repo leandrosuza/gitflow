@@ -23,7 +23,8 @@ type ProfileTab =
   | "about"
   | "experience"
   | "projects"
-  | "classification";
+  | "classification"
+  | "team";
 
 const LEVEL_TONES: Record<DeveloperLevel, "default" | "attention" | "accent" | "success"> = {
   Aprendiz: "default",
@@ -36,6 +37,7 @@ const PROFILE_TABS: { id: ProfileTab; label: string }[] = [
   { id: "about", label: "About" },
   { id: "experience", label: "Experience" },
   { id: "projects", label: "Projects" },
+  { id: "team", label: "Team" },
   { id: "classification", label: "Classification" },
 ];
 
@@ -80,6 +82,21 @@ interface ProfileViewProps {
     githubFollowing: number;
     isFollowing?: boolean;
     projects: any[];
+    teams?: Array<{
+      id: string;
+      name: string;
+      slug: string;
+      description: string;
+      mission: string;
+      avatar?: string | null;
+      coverImage?: string | null;
+      location?: string | null;
+      website?: string | null;
+      xp: number;
+      topics: string[];
+      role: string;
+      joinedAt: Date;
+    }>;
     githubRepos?: Array<{
       id: number;
       name: string;
@@ -488,6 +505,66 @@ export function ProfileView({
                             </div>
                           ))}
                         </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === "team" && (
+                  <div className="space-y-6">
+                    {profile.teams && profile.teams.length > 0 ? (
+                      <div className="space-y-4">
+                        {profile.teams.map((team) => (
+                          <div
+                            key={team.id}
+                            className="bg-panel rounded-none border border-border-muted p-5"
+                          >
+                            <div className="flex items-start gap-4">
+                              {team.avatar ? (
+                                <img
+                                  src={team.avatar}
+                                  alt={team.name}
+                                  className="h-16 w-16 rounded-lg object-cover border border-border-muted"
+                                />
+                              ) : (
+                                <div className="h-16 w-16 rounded-lg bg-border-muted flex items-center justify-center">
+                                  <Octicon name="organization" className="h-8 w-8 text-fg-muted" />
+                                </div>
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <h3 className="text-base font-semibold text-fg">{team.name}</h3>
+                                  <Badge tone="accent" className="text-xs">{team.role}</Badge>
+                                </div>
+                                <p className="text-sm text-fg-muted mt-1 line-clamp-2">
+                                  {team.description}
+                                </p>
+                                <p className="text-xs text-fg-muted mt-2">
+                                  <span className="font-medium">Mission:</span> {team.mission}
+                                </p>
+                                {team.topics && team.topics.length > 0 && (
+                                  <div className="flex flex-wrap gap-2 mt-3">
+                                    {team.topics.map((topic) => (
+                                      <Badge key={topic} tone="default" className="text-xs">
+                                        {topic}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="bg-panel rounded-none border border-border-muted p-8 text-center">
+                        <Octicon name="organization" className="h-12 w-12 text-fg-muted mx-auto mb-3" />
+                        <p className="text-sm text-fg-muted">Sem equipe</p>
+                        {isOwnProfile && (
+                          <p className="text-xs text-fg-subtle mt-2">
+                            Você ainda não faz parte de nenhuma equipe
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>

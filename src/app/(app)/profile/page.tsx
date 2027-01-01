@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getUserByUsername, getProjectsByOwner, getUserById } from "@/lib/db/queries";
+import { getUserByUsername, getProjectsByOwner, getUserById, getUserTeams } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
 import { getUserGitHubRepos } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
@@ -44,6 +44,9 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
   // Load GitFlow projects
   const gitflowProjects = await getProjectsByOwner(profile.id);
 
+  // Load user teams
+  const userTeams = await getUserTeams(profile.id);
+
   // Load GitHub repos only for own profile (need user's token)
   let githubRepos: any[] = [];
   if (isOwnProfile && profile.githubAccessToken) {
@@ -83,6 +86,7 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     githubFollowers: profile.githubFollowers,
     githubFollowing: profile.githubFollowing,
     projects: gitflowProjects,
+    teams: userTeams,
     githubRepos: reposWithPublishStatus,
   };
 

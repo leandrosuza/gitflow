@@ -1,6 +1,6 @@
 import { eq, and, desc, sql, or, like, gte, lte } from "drizzle-orm";
 import { db } from "./client";
-import { users, sessions, follows, projects } from "./schema";
+import { users, sessions, follows, projects, teams, teamMembers } from "./schema";
 import { followUserOnGitHub, unfollowUserOnGitHub } from "@/lib/github-api";
 
 // ---------- Session Queries ----------
@@ -499,4 +499,48 @@ export async function getDeveloperCount(filters: {
 
   const [result] = await query;
   return result?.count ?? 0;
+}
+
+// ---------- Team Queries ----------
+
+export async function getUserTeams(userId: string) {
+  return db
+    .select({
+      id: teams.id,
+      name: teams.name,
+      slug: teams.slug,
+      description: teams.description,
+      mission: teams.mission,
+      avatar: teams.avatar,
+      coverImage: teams.coverImage,
+      location: teams.location,
+      website: teams.website,
+      xp: teams.xp,
+      topics: teams.topics,
+      role: teamMembers.role,
+      joinedAt: teamMembers.joinedAt,
+    })
+    .from(teamMembers)
+    .innerJoin(teams, eq(teamMembers.teamId, teams.id))
+    .where(eq(teamMembers.userId, userId))
+    .orderBy(desc(teamMembers.joinedAt));
+}
+
+export async function getTeamMembers(teamId: string) {
+  return db
+    .select({
+      id: users.id,
+      name: users.name,
+      username: users.username,
+      avatar: users.avatar,
+      bio: users.bio,
+      level: users.level,
+      xp: users.xp,
+      role: teamMembers.role,
+      joinedAt: teamMembers.joinedAt,
+    })
+    .from(teamMembers)
+    .innerJoin(users, eq(teamMembers.userId, users.id))
+    .where(eq(teamMembers.teamId, teamId))
+    .orderBy(desc(teamMembers.joinedAt));
 }
