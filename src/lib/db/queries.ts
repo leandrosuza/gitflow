@@ -1,4 +1,4 @@
-import { eq, and, desc, sql, or, like, gte, lte } from "drizzle-orm";
+import { eq, and, desc, sql, or, like, gte } from "drizzle-orm";
 import { db } from "./client";
 import { users, sessions, follows, projects, teams, teamMembers } from "./schema";
 import { followUserOnGitHub, unfollowUserOnGitHub } from "@/lib/github-api";
@@ -457,7 +457,7 @@ export async function getDeveloperCount(filters: {
   show?: "all" | "following" | "popular" | "recent";
   currentUserId?: string;
 }) {
-  const { search, level, show, currentUserId } = filters;
+  const { search, level, show } = filters;
 
   const conditions = [];
 
