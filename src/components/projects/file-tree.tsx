@@ -106,12 +106,17 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
     const isLoading = loadingDirs.has(node.path);
     const paddingLeft = depth * 16;
 
+    console.log(`Rendering node: ${node.path}, type: ${node.type}, children: ${node.children?.length || 0}, loaded: ${node.loaded}`);
+
     if (node.type === "dir") {
       return (
         <div key={node.path}>
           <button
             type="button"
-            onClick={() => toggleDir(node.path)}
+            onClick={() => {
+              console.log(`Clicked dir: ${node.path}`);
+              toggleDir(node.path);
+            }}
             className={`flex items-center gap-2 w-full py-1.5 text-left hover:bg-panel-hover transition-colors ${
               isSelected ? "bg-panel-hover" : ""
             }`}
