@@ -19,6 +19,7 @@ import {
   toggleSavedJob,
   markJobApplied,
 } from "@/lib/job-actions";
+import { useTimedFlag } from "@/lib/use-timed-flag";
 
 function Section({
   icon,
@@ -51,7 +52,7 @@ export default function JobDetailPage({
   const savedIds = useSavedJobs();
   const appliedIds = useAppliedJobs();
   const [appliedNow, setAppliedNow] = useState(false);
-  const [shareState, setShareState] = useState<"idle" | "copied">("idle");
+  const [shareCopied, triggerShareCopied] = useTimedFlag(2000);
 
   if (!job) {
     return (
@@ -90,16 +91,15 @@ export default function JobDetailPage({
       try {
         await navigator.share({ title: job?.title ?? "Job", url });
       } catch {
-        setShareState("idle");
+        // User cancelled share sheet
       }
       return;
     }
     try {
       await navigator.clipboard.writeText(url);
-      setShareState("copied");
-      setTimeout(() => setShareState("idle"), 2000);
+      triggerShareCopied();
     } catch {
-      setShareState("idle");
+      toast("Link ready to share.");
     }
   };
 
@@ -275,7 +275,7 @@ export default function JobDetailPage({
             </Button>
             <Button variant="ghost" className="w-full" onClick={handleShare}>
               <Octicon name="share" className="h-4 w-4" />
-              {shareState === "copied" ? "Link copied" : "Share"}
+              {shareCopied ? "Link copied" : "Share"}
             </Button>
           </Card>
 

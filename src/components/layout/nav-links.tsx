@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Octicon } from "@/components/ui/octicon";
 import { NAV_ITEMS, isRouteActive, type NavItem } from "@/lib/nav";
+import { useDismissable } from "@/lib/use-dismissable";
 import { cn } from "@/lib/utils";
 
 const EXTRA_ROUTES: readonly NavItem[] = [
@@ -50,30 +51,8 @@ export function MobileNav() {
   const containerRef = useRef<HTMLDivElement>(null);
   const open = openPathname === pathname;
 
-  useEffect(() => {
-    if (!open) return;
-
-    const onEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenPathname(null);
-    };
-
-    const onClickOutside = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        setOpenPathname(null);
-      }
-    };
-
-    document.addEventListener("keydown", onEscape);
-    document.addEventListener("mousedown", onClickOutside);
-
-    return () => {
-      document.removeEventListener("keydown", onEscape);
-      document.removeEventListener("mousedown", onClickOutside);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpenPathname(null), []);
+  useDismissable(containerRef, open, close);
 
   return (
     <div ref={containerRef} className="md:hidden">

@@ -12,7 +12,7 @@ import {
   formatMarketplacePrice,
   type MarketplaceListing,
 } from "@/lib/marketplace";
-import { cn } from "@/lib/utils";
+import { cn, safeMediaUrl } from "@/lib/utils";
 
 interface MarketplaceCardProps {
   listing: MarketplaceListing;
@@ -38,6 +38,7 @@ export function MarketplaceCard({
     listing.billingUnit
   );
   const detailHref = `/marketplace/${listing.id}`;
+  const safeAuthorAvatar = safeMediaUrl(listing.author.avatar);
 
   return (
     <Card
@@ -74,11 +75,11 @@ export function MarketplaceCard({
       <div className="flex flex-1 flex-col gap-4 p-5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            {listing.author.avatar ? (
+            {safeAuthorAvatar ? (
               <div
                 aria-hidden
                 className="h-7 w-7 shrink-0 border border-border bg-canvas-inset bg-cover bg-center"
-                style={{ backgroundImage: `url(${listing.author.avatar})` }}
+                style={{ backgroundImage: `url(${safeAuthorAvatar})` }}
               />
             ) : (
               <div className="flex h-7 w-7 shrink-0 items-center justify-center border border-border bg-canvas-inset text-[10px] font-bold text-accent">

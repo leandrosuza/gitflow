@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { OWN_PROFILE } from "@/lib/developers";
 import { getLevelProgress, type DeveloperLevel } from "@/lib/levels";
 import { signOut } from "@/lib/actions/auth";
+import { useDismissable } from "@/lib/use-dismissable";
 import { cn } from "@/lib/utils";
 
 const menuItemClass =
@@ -25,27 +26,8 @@ export function UserMenu() {
 
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-
-    const onClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-
-    const onEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-
-    document.addEventListener("mousedown", onClickOutside);
-    document.addEventListener("keydown", onEscape);
-
-    return () => {
-      document.removeEventListener("mousedown", onClickOutside);
-      document.removeEventListener("keydown", onEscape);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
+  useDismissable(ref, open, close);
 
   return (
     <div ref={ref} className="relative flex items-center">

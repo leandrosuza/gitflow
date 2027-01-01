@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import type { DeveloperExperience } from "@/lib/developers";
@@ -20,6 +20,25 @@ export function ProfileExperienceTab({
   const [editingExpId, setEditingExpId] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const tabTopRef = useRef<HTMLDivElement>(null);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) {
+        clearTimeout(scrollTimerRef.current);
+      }
+    };
+  }, []);
+
+  const scrollToTop = () => {
+    if (scrollTimerRef.current !== null) {
+      clearTimeout(scrollTimerRef.current);
+    }
+    scrollTimerRef.current = setTimeout(() => {
+      scrollTimerRef.current = null;
+      tabTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  };
 
   const [formState, setFormState] = useState({
     company: "",
@@ -37,9 +56,7 @@ export function ProfileExperienceTab({
     });
     setEditingExpId(null);
     setEditorMode("create");
-    setTimeout(() => {
-      tabTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
+    scrollToTop();
   };
 
   const handleOpenEdit = (exp: DeveloperExperience) => {
@@ -51,9 +68,7 @@ export function ProfileExperienceTab({
     });
     setEditingExpId(exp.id);
     setEditorMode("edit");
-    setTimeout(() => {
-      tabTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
+    scrollToTop();
   };
 
   const handleSave = (e: React.FormEvent) => {

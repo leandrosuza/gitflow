@@ -9,16 +9,16 @@ import {
   SettingsSaveBar,
 } from "@/components/settings/settings-ui";
 import { Octicon } from "@/components/ui/octicon";
+import { useTimedFlag } from "@/lib/use-timed-flag";
 
 export default function AccountSettingsPage() {
   const [email, setEmail] = useState("");
   const [emailVerified] = useState(true);
-  const [saved, setSaved] = useState(false);
+  const [saved, triggerSaved] = useTimedFlag(3000);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    triggerSaved();
   };
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Octicon } from "@/components/ui/octicon";
 import { cn } from "@/lib/utils";
 
@@ -49,17 +49,45 @@ const toneStyles: Record<
 
 export function Toaster() {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+
+  const dismissToast = (id: number) => {
+    const timer = timersRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((x) => x.id !== id));
+  };
 
   useEffect(() => {
+    const timers = timersRef.current;
     const handler = (e: Event) => {
       const t = (e as CustomEvent<Toast>).detail;
-      setToasts((prev) => [...prev.slice(-3), t]);
-      setTimeout(() => {
+      setToasts((prev) => {
+        const overflow = prev.slice(0, Math.max(0, prev.length - 3));
+        for (const item of overflow) {
+          const oldTimer = timers.get(item.id);
+          if (oldTimer) {
+            clearTimeout(oldTimer);
+            timers.delete(item.id);
+          }
+        }
+        return [...prev.slice(-3), t];
+      });
+      const timer = setTimeout(() => {
+        timers.delete(t.id);
         setToasts((prev) => prev.filter((x) => x.id !== t.id));
       }, TOAST_DURATION);
+      timers.set(t.id, timer);
     };
+
     window.addEventListener(TOAST_EVENT, handler);
-    return () => window.removeEventListener(TOAST_EVENT, handler);
+    return () => {
+      window.removeEventListener(TOAST_EVENT, handler);
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+    };
   }, []);
 
   if (toasts.length === 0) return null;
@@ -88,9 +116,7 @@ export function Toaster() {
             </p>
             <button
               type="button"
-              onClick={() =>
-                setToasts((prev) => prev.filter((x) => x.id !== t.id))
-              }
+              onClick={() => dismissToast(t.id)}
               aria-label="Dismiss notification"
               className="shrink-0 text-fg-subtle transition-colors hover:text-fg cursor-pointer"
             >

@@ -10,6 +10,16 @@ const TASKS_UPDATED_EVENT = "gitflow-tasks-updated";
 
 let cachedTasks: TaskDetail[] | null = null;
 
+function isValidTaskEntry(value: unknown): value is TaskDetail {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<TaskDetail>;
+  return (
+    typeof candidate.id === "string" &&
+    typeof candidate.title === "string" &&
+    Array.isArray(candidate.subtasks)
+  );
+}
+
 function readTasksSnapshot(): TaskDetail[] {
   if (typeof window === "undefined") return TASKS_DATA;
   if (cachedTasks) return cachedTasks;
@@ -17,8 +27,8 @@ function readTasksSnapshot(): TaskDetail[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as TaskDetail[];
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0 && parsed.every(isValidTaskEntry)) {
         cachedTasks = parsed;
         return cachedTasks;
       }
@@ -56,14 +66,14 @@ function subscribeTasksStore(onStoreChange: () => void): () => void {
   };
 }
 
-export function writeTasksStore(nextTasks: TaskDetail[]) {
+function writeTasksStore(nextTasks: TaskDetail[]) {
   cachedTasks = nextTasks;
 
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextTasks));
     } catch {
-      cachedTasks = nextTasks;
+      void 0;
     }
     window.dispatchEvent(new Event(TASKS_UPDATED_EVENT));
   }

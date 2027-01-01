@@ -66,6 +66,13 @@ export function MessagesDock() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const replyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeIdRef = useRef<string | null>(activeId);
+  const expandedRef = useRef<boolean>(expanded);
+
+  useEffect(() => {
+    activeIdRef.current = activeId;
+    expandedRef.current = expanded;
+  }, [activeId, expanded]);
 
   const totalUnread = conversations.reduce((sum, c) => sum + c.unread, 0);
   const activeConversation =
@@ -138,15 +145,24 @@ export function MessagesDock() {
     );
     setDraft("");
 
-    typingTimerRef.current = setTimeout(() => setTypingFor(conversationId), 900);
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+
+    typingTimerRef.current = setTimeout(() => {
+      typingTimerRef.current = null;
+      setTypingFor(conversationId);
+    }, 900);
     replyTimerRef.current = setTimeout(() => {
+      replyTimerRef.current = null;
       setTypingFor(null);
+      const isViewingConversation =
+        expandedRef.current && activeIdRef.current === conversationId;
       setConversations((prev) =>
         prev.map((c) =>
           c.id === conversationId
             ? {
                 ...c,
-                unread: activeId === conversationId ? 0 : c.unread + 1,
+                unread: isViewingConversation ? 0 : c.unread + 1,
                 messages: [
                   ...c.messages,
                   {

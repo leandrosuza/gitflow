@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useTimedFlag } from "@/lib/use-timed-flag";
 
 const SUGGESTED_SKILLS = [
   "TypeScript",
@@ -32,18 +33,17 @@ export function ProfileAboutTab({
   const [bio, setBio] = useState(initialBio);
   const [isEditingBio, setIsEditingBio] = useState(false);
   const [bioDraft, setBioDraft] = useState(initialBio);
-  const [bioSavedNotice, setBioSavedNotice] = useState(false);
+  const [bioSavedNotice, triggerBioSaved] = useTimedFlag(2000);
 
   const [skills, setSkills] = useState<string[]>(initialSkills);
   const [isEditingSkills, setIsEditingSkills] = useState(false);
   const [skillsDraft, setSkillsDraft] = useState<string[]>(initialSkills);
   const [newSkill, setNewSkill] = useState("");
-  const [skillsSavedNotice, setSkillsSavedNotice] = useState(false);
+  const [skillsSavedNotice, triggerSkillsSaved] = useTimedFlag(2000);
 
   const handleStartEditBio = () => {
     setBioDraft(bio);
     setIsEditingBio(true);
-    setBioSavedNotice(false);
   };
 
   const handleCancelBio = () => {
@@ -54,15 +54,13 @@ export function ProfileAboutTab({
   const handleSaveBio = () => {
     setBio(bioDraft.trim());
     setIsEditingBio(false);
-    setBioSavedNotice(true);
-    window.setTimeout(() => setBioSavedNotice(false), 2000);
+    triggerBioSaved();
   };
 
   const handleStartEditSkills = () => {
     setSkillsDraft(skills);
     setNewSkill("");
     setIsEditingSkills(true);
-    setSkillsSavedNotice(false);
   };
 
   const handleCancelSkills = () => {
@@ -75,8 +73,7 @@ export function ProfileAboutTab({
     setSkills(skillsDraft);
     setNewSkill("");
     setIsEditingSkills(false);
-    setSkillsSavedNotice(true);
-    window.setTimeout(() => setSkillsSavedNotice(false), 2000);
+    triggerSkillsSaved();
   };
 
   const handleAddSkill = (rawSkill?: string) => {

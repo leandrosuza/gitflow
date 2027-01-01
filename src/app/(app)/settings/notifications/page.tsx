@@ -7,11 +7,12 @@ import {
   Toggle,
   SettingsSaveBar,
 } from "@/components/settings/settings-ui";
+import { useTimedFlag } from "@/lib/use-timed-flag";
 
 const CHANNELS = [
-  { key: "email", title: "Email notifications", verb: "Receive email notifications for" },
-  { key: "push", title: "Push notifications", verb: "Receive push notifications for" },
-  { key: "desktop", title: "Desktop notifications", verb: "Show desktop notifications for" },
+  { key: "email", title: "Email notifications" },
+  { key: "push", title: "Push notifications" },
+  { key: "desktop", title: "Desktop notifications" },
 ] as const;
 
 const ITEMS = [
@@ -51,12 +52,11 @@ const initialPrefs: Prefs = {
 
 export default function NotificationsSettingsPage() {
   const [prefs, setPrefs] = useState<Prefs>(initialPrefs);
-  const [saved, setSaved] = useState(false);
+  const [saved, triggerSaved] = useTimedFlag(3000);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    triggerSaved();
   };
 
   const toggle = (channel: Channel, key: string) => {

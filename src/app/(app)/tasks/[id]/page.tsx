@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useTimedFlag } from "@/lib/use-timed-flag";
 import {
   CURRENT_USER,
   findTaskById,
@@ -56,7 +57,7 @@ function TaskDetailContent({
   );
   const [newSubtaskLabel, setNewSubtaskLabel] = useState("");
   const [newComment, setNewComment] = useState("");
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedLink, triggerCopiedLink] = useTimedFlag(2000);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [prForm, setPrForm] = useState<PrSubmissionForm>(EMPTY_PR_FORM);
 
@@ -343,10 +344,9 @@ function TaskDetailContent({
         await navigator.clipboard.writeText(url);
       }
     } catch {
-      setCopiedLink(true);
+      // Clipboard API unavailable
     } finally {
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2000);
+      triggerCopiedLink();
     }
   };
 

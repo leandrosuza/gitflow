@@ -17,3 +17,17 @@ export function safeExternalUrl(value?: string | null): string | null {
     return null;
   }
 }
+
+export function safeMediaUrl(value?: string | null): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/["'()\\\s]/.test(trimmed)) return null;
+
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return trimmed;
+  }
+
+  return safeExternalUrl(trimmed);
+}
+

@@ -24,6 +24,7 @@ import {
 } from "@/components/teams/create-team-task-modal";
 import { TeamSidebar } from "@/components/teams/team-sidebar";
 import { cn, safeExternalUrl } from "@/lib/utils";
+import { useTimedFlag } from "@/lib/use-timed-flag";
 import { findTeamById, TEAMS_DATA, type TeamDetail } from "@/lib/teams";
 import {
   CURRENT_USER,
@@ -45,7 +46,7 @@ function TeamProfileContent({
 }) {
   const [activeTab, setActiveTab] = useState<TeamTab>("projects");
   const [isMember, setIsMember] = useState(team.isMember);
-  const [copiedShare, setCopiedShare] = useState(false);
+  const [copiedShare, triggerCopiedShare] = useTimedFlag(2000);
 
   const [projectQuery, setProjectQuery] = useState("");
   const [selectedLanguage, setSelectedLanguage] = useState<string>("All");
@@ -290,10 +291,9 @@ function TeamProfileContent({
         await navigator.clipboard.writeText(shareUrl);
       }
     } catch {
-      setCopiedShare(true);
+      toast("Link ready to share.");
     } finally {
-      setCopiedShare(true);
-      window.setTimeout(() => setCopiedShare(false), 2000);
+      triggerCopiedShare();
     }
   };
 

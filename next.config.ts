@@ -5,6 +5,15 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    return [
+      {
+        source: "/settings",
+        destination: "/settings/profile",
+        permanent: false,
+      },
+    ];
+  },
   allowedDevOrigins: [
     "**.run.app",
     "*.run.app",

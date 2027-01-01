@@ -5,7 +5,8 @@ const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 
 async function isSecureRequest() {
   const headerList = await headers();
-  return headerList.get("x-forwarded-proto") === "https";
+  const proto = headerList.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  return proto === "https";
 }
 
 export async function createSession() {
@@ -17,6 +18,7 @@ export async function createSession() {
     httpOnly: true,
     sameSite: isSecure ? "none" : "lax",
     secure: isSecure,
+    partitioned: isSecure,
     maxAge: SESSION_MAX_AGE,
     path: "/",
   });
@@ -25,7 +27,16 @@ export async function createSession() {
 export async function destroySession() {
   const { cookies } = await import("next/headers");
   const store = await cookies();
-  store.delete(SESSION_COOKIE);
+  const isSecure = await isSecureRequest();
+
+  store.set(SESSION_COOKIE, "", {
+    httpOnly: true,
+    sameSite: isSecure ? "none" : "lax",
+    secure: isSecure,
+    partitioned: isSecure,
+    maxAge: 0,
+    path: "/",
+  });
 }
 
 export async function getSession() {

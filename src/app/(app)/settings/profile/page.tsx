@@ -9,6 +9,7 @@ import {
   SettingsTextarea,
   SettingsSaveBar,
 } from "@/components/settings/settings-ui";
+import { useTimedFlag } from "@/lib/use-timed-flag";
 
 export default function ProfileSettingsPage() {
   const [profile, setProfile] = useState({
@@ -20,12 +21,11 @@ export default function ProfileSettingsPage() {
     company: "Tech Corp",
   });
 
-  const [saved, setSaved] = useState(false);
+  const [saved, triggerSaved] = useTimedFlag(3000);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    triggerSaved();
   };
 
   return (

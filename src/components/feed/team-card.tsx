@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { cn, safeExternalUrl } from "@/lib/utils";
+import { cn, safeExternalUrl, safeMediaUrl } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,7 @@ export function TeamCard({
   const isMember = onJoinToggle ? initialIsMember : localIsMember;
   const levelInfo = getTeamLevelProgress(xp);
   const safeWebsite = safeExternalUrl(website);
+  const safeAvatar = safeMediaUrl(avatar);
 
   const handleJoinToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -86,11 +87,11 @@ export function TeamCard({
       <div className="pointer-events-none relative -mt-8 flex flex-1 flex-col gap-3.5 p-4 sm:p-5">
         <div className="flex items-end justify-between gap-3">
           <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-none border-2 border-border/50 bg-panel sm:h-16 sm:w-16">
-            {avatar ? (
+            {safeAvatar ? (
               <div
                 aria-hidden
                 className="h-full w-full bg-cover bg-center"
-                style={{ backgroundImage: `url(${avatar})` }}
+                style={{ backgroundImage: `url(${safeAvatar})` }}
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-accent/20 to-accent/5">

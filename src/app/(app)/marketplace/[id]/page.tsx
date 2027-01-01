@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Octicon } from "@/components/ui/octicon";
@@ -27,7 +27,8 @@ import {
   useSavedMarketplaceIds,
 } from "@/lib/marketplace-actions";
 import { OWN_PROFILE } from "@/lib/developers";
-import { cn } from "@/lib/utils";
+import { cn, safeMediaUrl } from "@/lib/utils";
+import { useTimedFlag } from "@/lib/use-timed-flag";
 
 export default function MarketplaceDetailPage() {
   const params = useParams<{ id: string }>();
@@ -40,16 +41,7 @@ export default function MarketplaceDetailPage() {
 
   const [followingAuthor, setFollowingAuthor] = useState(false);
   const [newComment, setNewComment] = useState("");
-  const [copied, setCopied] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
+  const [copied, triggerCopied] = useTimedFlag(1600);
 
   const listing = useMemo(
     () => listings.find((item) => item.id === params.id),
@@ -106,6 +98,8 @@ export default function MarketplaceDetailPage() {
     ...detail.initialComments,
   ];
   const displayedSales = listing.salesCount + (acquired ? 1 : 0);
+  const safeAuthorAvatar = safeMediaUrl(listing.author.avatar);
+  const safeOwnAvatar = safeMediaUrl(OWN_PROFILE.avatar);
 
   const metricLabel =
     listing.category === "course"
@@ -151,15 +145,8 @@ export default function MarketplaceDetailPage() {
       toast("Link ready to share.");
     }
 
-    setCopied(true);
+    triggerCopied();
     toast(`Link copied for "${listing.title}".`);
-    if (copyTimerRef.current !== null) {
-      window.clearTimeout(copyTimerRef.current);
-    }
-    copyTimerRef.current = window.setTimeout(() => {
-      copyTimerRef.current = null;
-      setCopied(false);
-    }, 1600);
   };
 
   const handleCommentSubmit = (e: React.FormEvent) => {
@@ -229,12 +216,12 @@ export default function MarketplaceDetailPage() {
 
               <div className="rounded-none border border-border-muted bg-panel p-4">
                 <div className="mb-3 flex items-center gap-3">
-                  {listing.author.avatar ? (
+                  {safeAuthorAvatar ? (
                     <div
                       aria-hidden
                       className="h-12 w-12 shrink-0 rounded-full border border-border bg-canvas-inset bg-cover bg-center"
                       style={{
-                        backgroundImage: `url(${listing.author.avatar})`,
+                        backgroundImage: `url(${safeAuthorAvatar})`,
                       }}
                     />
                   ) : (
@@ -495,11 +482,11 @@ export default function MarketplaceDetailPage() {
 
               <form onSubmit={handleCommentSubmit} className="mb-8">
                 <div className="flex gap-3">
-                  {OWN_PROFILE.avatar ? (
+                  {safeOwnAvatar ? (
                     <div
                       aria-hidden
                       className="h-10 w-10 shrink-0 rounded-full border border-border bg-panel-hover bg-cover bg-center"
-                      style={{ backgroundImage: `url(${OWN_PROFILE.avatar})` }}
+                      style={{ backgroundImage: `url(${safeOwnAvatar})` }}
                     />
                   ) : (
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-panel-hover">
@@ -534,15 +521,16 @@ export default function MarketplaceDetailPage() {
                 {comments.map((comment) => {
                   const isLiked = likedCommentIds.has(comment.id);
                   const likeCount = comment.likes + (isLiked ? 1 : 0);
+                  const safeCommentAvatar = safeMediaUrl(comment.authorAvatar);
 
                   return (
                     <div key={comment.id} className="flex gap-3">
-                      {comment.authorAvatar ? (
+                      {safeCommentAvatar ? (
                         <div
                           aria-hidden
                           className="h-10 w-10 shrink-0 rounded-full border border-border bg-panel bg-cover bg-center"
                           style={{
-                            backgroundImage: `url(${comment.authorAvatar})`,
+                            backgroundImage: `url(${safeCommentAvatar})`,
                           }}
                         />
                       ) : (
@@ -723,11 +711,11 @@ export default function MarketplaceDetailPage() {
         <div className="mt-8 space-y-4 lg:hidden">
           <div className="rounded-none border border-border-muted bg-panel p-4">
             <div className="mb-3 flex items-center gap-3">
-              {listing.author.avatar ? (
+              {safeAuthorAvatar ? (
                 <div
                   aria-hidden
                   className="h-12 w-12 shrink-0 rounded-full border border-border bg-canvas-inset bg-cover bg-center"
-                  style={{ backgroundImage: `url(${listing.author.avatar})` }}
+                  style={{ backgroundImage: `url(${safeAuthorAvatar})` }}
                 />
               ) : (
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-canvas-inset text-sm font-bold text-accent">
