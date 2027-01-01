@@ -191,13 +191,13 @@ export function DeveloperCard({
               e.stopPropagation();
               setFollowersModalOpen(true);
             }}
-            className="flex min-w-0 flex-col gap-0.5 text-left transition-all duration-200 hover:bg-panel-hover hover:rounded-none hover:p-2 -mx-2"
+            className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200"
           >
-            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
-              <Octicon name="star" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums group-hover:text-accent">
+              <Octicon name="star" className="h-3.5 w-3.5 shrink-0 text-fg-muted group-hover:text-accent" />
               <span className="truncate">{followers.toLocaleString("en-US")}</span>
             </span>
-            <span className="truncate text-[11px] text-fg-subtle">followers</span>
+            <span className="truncate text-[11px] text-fg-subtle group-hover:text-accent">followers</span>
           </button>
           <button
             type="button"
@@ -206,13 +206,13 @@ export function DeveloperCard({
               e.stopPropagation();
               setFollowingModalOpen(true);
             }}
-            className="flex min-w-0 flex-col gap-0.5 text-left transition-all duration-200 hover:bg-panel-hover hover:rounded-none hover:p-2 -mx-2"
+            className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200"
           >
-            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
-              <Octicon name="heart" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums group-hover:text-accent">
+              <Octicon name="heart" className="h-3.5 w-3.5 shrink-0 text-fg-muted group-hover:text-accent" />
               <span className="truncate">{following.toLocaleString("en-US")}</span>
             </span>
-            <span className="truncate text-[11px] text-fg-subtle">following</span>
+            <span className="truncate text-[11px] text-fg-subtle group-hover:text-accent">following</span>
           </button>
           <button
             type="button"
@@ -221,13 +221,13 @@ export function DeveloperCard({
               e.stopPropagation();
               setReposModalOpen(true);
             }}
-            className="flex min-w-0 flex-col gap-0.5 text-left transition-all duration-200 hover:bg-panel-hover hover:rounded-none hover:p-2 -mx-2"
+            className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200"
           >
-            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
-              <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+            <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums group-hover:text-accent">
+              <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-muted group-hover:text-accent" />
               <span className="truncate">{repositories.toLocaleString("en-US")}</span>
             </span>
-            <span className="truncate text-[11px] text-fg-subtle">repos</span>
+            <span className="truncate text-[11px] text-fg-subtle group-hover:text-accent">repos</span>
           </button>
         </div>
       </div>
