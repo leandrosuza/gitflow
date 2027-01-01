@@ -202,8 +202,10 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
             children: undefined,
             loaded: true,
           };
+        } else {
+          // For directories, explicitly set loaded: false
+          tree[currentPath].loaded = false;
         }
-        // For directories, keep loaded: false so they can be expanded later
 
         if (index > 0) {
           const parentPath = parts.slice(0, index).join("/");
