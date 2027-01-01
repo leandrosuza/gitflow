@@ -15,6 +15,14 @@ import {
   type PostCategory,
 } from "@/app/(app)/feed/feed-data";
 
+type UserProfile = {
+  id: string;
+  name: string;
+  username: string;
+  avatar?: string;
+  headline?: string;
+};
+
 type AttachmentMode = "none" | "code" | "project" | "poll";
 
 const CATEGORY_OPTIONS: { value: PostCategory; label: string }[] = [
@@ -26,9 +34,12 @@ const CATEGORY_OPTIONS: { value: PostCategory; label: string }[] = [
 
 export function FeedComposer({
   onCreatePost,
+  userProfile,
 }: {
   onCreatePost: (post: FeedPost) => void;
+  userProfile?: UserProfile;
 }) {
+  const profile = userProfile || OWN_PROFILE;
   const [expanded, setExpanded] = useState(false);
   const [content, setContent] = useState("");
   const [category, setCategory] = useState<PostCategory>("update");
@@ -144,11 +155,11 @@ export function FeedComposer({
 
     const newPost: FeedPost = {
       id: `post-${Date.now()}`,
-      authorId: "me",
-      authorName: OWN_PROFILE.name,
-      authorUsername: OWN_PROFILE.username,
-      authorHeadline: OWN_PROFILE.headline,
-      authorAvatar: OWN_PROFILE.avatar,
+      authorId: profile.id,
+      authorName: profile.name || "You",
+      authorUsername: profile.username || "me",
+      authorHeadline: profile.headline || "",
+      authorAvatar: profile.avatar || "",
       degree: "You",
       timestamp: "Just now",
       minutesAgo: 0,
@@ -169,7 +180,7 @@ export function FeedComposer({
   return (
     <section className="border border-border bg-panel p-4">
       <div className="flex items-center gap-3">
-        <FeedAvatar name={OWN_PROFILE.name} src={OWN_PROFILE.avatar} size="md" />
+        <FeedAvatar name={profile.name} src={profile.avatar} size="md" />
         <button
           type="button"
           onClick={() => setExpanded(true)}
