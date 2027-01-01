@@ -552,18 +552,20 @@ function OrganizationProfileContent({
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-border-muted pt-4">
-                  <Button
-                    type="button"
-                    variant={isMember ? "secondary" : "primary"}
-                    onClick={() => void handleToggleMembership()}
-                    className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
-                  >
-                    <Octicon
-                      name={isMember ? "check" : "plus"}
-                      className="mr-1.5 h-4 w-4"
-                    />
-                    {isMember ? "Joined" : "Join Organization"}
-                  </Button>
+                  {!organization.isAdmin && (
+                    <Button
+                      type="button"
+                      variant={isMember ? "secondary" : "primary"}
+                      onClick={() => void handleToggleMembership()}
+                      className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
+                    >
+                      <Octicon
+                        name={isMember ? "check" : "plus"}
+                        className="mr-1.5 h-4 w-4"
+                      />
+                      {isMember ? "Joined" : "Join Organization"}
+                    </Button>
+                  )}
 
                   {safeGithubUrl && (
                     <a
