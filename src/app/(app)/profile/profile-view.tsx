@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useFormStatus } from "react-dom";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +18,7 @@ import { ProfileAboutTab } from "@/components/profile/profile-about-tab";
 import { ProfileClassificationTab } from "@/components/profile/profile-classification-tab";
 import { ProfileSidebar } from "@/components/profile/profile-sidebar";
 import { getLevelProgress, type DeveloperLevel } from "@/lib/levels";
-import { publishGitHubRepo } from "@/lib/actions/profile";
+import { publishGitHubRepo, toggleFollow } from "@/lib/actions/profile";
 
 type ProfileTab =
   | "about"
@@ -327,10 +328,15 @@ export function ProfileView({
                       </Link>
                     </>
                   ) : (
-                    <>
+                    <form action={async () => {
+                      const result = await toggleFollow(profile.username);
+                      if (result.success && result.isFollowing !== undefined) {
+                        setIsFollowing(result.isFollowing);
+                      }
+                    }}>
                       <Button
                         variant={isFollowing ? "secondary" : "primary"}
-                        onClick={() => setIsFollowing((prev) => !prev)}
+                        type="submit"
                         className="h-9 grow sm:grow-0 px-3.5 text-xs font-semibold rounded-none whitespace-nowrap"
                       >
                         <Octicon
@@ -346,7 +352,7 @@ export function ProfileView({
                         <Octicon name="mail" className="h-3.5 w-3.5 shrink-0" />
                         Message
                       </Button>
-                    </>
+                    </form>
                   )}
                 </div>
               </div>
