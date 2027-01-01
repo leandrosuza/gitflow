@@ -59,6 +59,7 @@ function OrganizationProfileContent({
 }) {
   const [organization, setOrganization] =
     useState<ExtendedOrganization>(initialOrganization);
+  const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<OrganizationTab>("projects");
   const [copiedShare, triggerCopiedShare] = useTimedFlag(2000);
   const [syncingGithub, setSyncingGithub] = useState(false);
@@ -228,6 +229,7 @@ function OrganizationProfileContent({
     const nextIsMember = !isMember;
 
     if (isDbBacked) {
+      setIsLoading(true);
       try {
         const res = await fetch(
           `/api/organizations/${encodeURIComponent(organization.id)}`,
@@ -239,6 +241,7 @@ function OrganizationProfileContent({
         );
         if (!res.ok) {
           toast("Failed to update membership.");
+          setIsLoading(false);
           return;
         }
         const data = (await res.json()) as {
@@ -250,6 +253,19 @@ function OrganizationProfileContent({
           isMember: data.isMember,
           members: data.membersCount,
         }));
+        // Refresh organization data to get updated members
+        const refreshed = await fetch(
+          `/api/organizations/${encodeURIComponent(organization.slug)}`,
+          { cache: "no-store" },
+        );
+        if (refreshed.ok) {
+          const payload = (await refreshed.json()) as {
+            organization?: ExtendedOrganization;
+          };
+          if (payload.organization) {
+            setOrganization(payload.organization);
+          }
+        }
         if (!data.isMember && activeTab === "tasks") {
           setActiveTab("projects");
         }
@@ -262,6 +278,8 @@ function OrganizationProfileContent({
       } catch {
         toast("Failed to update membership.");
         return;
+      } finally {
+        setIsLoading(false);
       }
     }
 
@@ -281,6 +299,31 @@ function OrganizationProfileContent({
         : `Left ${organization.name}.`,
     );
   };
+
+  // Auto-refresh on mount to ensure admin/owner role is correct
+  useEffect(() => {
+    if (isDbBacked && isGithubAdmin) {
+      const refreshOrg = async () => {
+        try {
+          const refreshed = await fetch(
+            `/api/organizations/${encodeURIComponent(organization.slug)}`,
+            { cache: "no-store" },
+          );
+          if (refreshed.ok) {
+            const payload = (await refreshed.json()) as {
+              organization?: ExtendedOrganization;
+            };
+            if (payload.organization) {
+              setOrganization(payload.organization);
+            }
+          }
+        } catch {
+          // Silently fail
+        }
+      };
+      refreshOrg();
+    }
+  }, [isDbBacked, isGithubAdmin, organization.slug]);
 
   const handleSyncFromGitHub = async () => {
     if (!isDbBacked) return;
@@ -736,14 +779,31 @@ function OrganizationProfileContent({
               )}
 
               {activeTab === "members" && (
-                <TeamMembersTab
-                  members={filteredMembers}
-                  memberQuery={memberQuery}
-                  onMemberQueryChange={setMemberQuery}
-                  roleFilter={roleFilter}
-                  onRoleFilterChange={setRoleFilter}
-                  teamBackPath={organizationBackPath}
-                />
+                <>
+                  {isLoading ? (
+                    <div className="bg-panel rounded-none border border-border-muted p-4 space-y-4">
+                      {[1, 2, 3].map((i) => (
+                        <div key={i} className="flex items-center gap-4 animate-pulse">
+                          <div className="h-11 w-11 shrink-0 rounded-full bg-canvas-inset" />
+                          <div className="flex-1 space-y-2">
+                            <div className="h-4 w-1/3 rounded-none bg-canvas-inset" />
+                            <div className="h-3 w-1/4 rounded-none bg-canvas-inset" />
+                          </div>
+                          <div className="h-8 w-20 rounded-none bg-canvas-inset shrink-0" />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <TeamMembersTab
+                      members={filteredMembers}
+                      memberQuery={memberQuery}
+                      onMemberQueryChange={setMemberQuery}
+                      roleFilter={roleFilter}
+                      onRoleFilterChange={setRoleFilter}
+                      teamBackPath={organizationBackPath}
+                    />
+                  )}
+                </>
               )}
 
               {activeTab === "activity" && (

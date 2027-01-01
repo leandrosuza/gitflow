@@ -12,7 +12,7 @@ import {
   getGitHubOrgMembershipRole,
   updateGitHubOrgProfile,
 } from "@/lib/github-api";
-import { safeExternalUrl, safeMediaUrl } from "@/lib/utils";
+import { safeExternalUrl } from "@/lib/utils";
 
 const GITHUB_ORG_HANDLE_RE = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}$/;
 
@@ -28,14 +28,26 @@ export async function GET() {
     const organizations = await Promise.all(
       dbOrgs.map(async (org) => {
         let isGithubAdmin = false;
+        let githubSynced = false;
+        let githubDescription = org.description;
+
         try {
-          const githubMembership = await getGitHubOrgMembershipRole(
-            currentUser.id,
-            org.slug,
-          );
+          const [githubMembership, ghOrg] = await Promise.all([
+            getGitHubOrgMembershipRole(currentUser.id, org.slug),
+            getGitHubOrgDetails(currentUser.id, org.slug),
+          ]);
+
           isGithubAdmin =
             githubMembership?.role === "admin" ||
             githubMembership?.role === "owner";
+
+          if (ghOrg) {
+            githubSynced = true;
+            // Use GitHub description if available and DB description is default
+            if (ghOrg.description && ghOrg.description !== org.description) {
+              githubDescription = ghOrg.description;
+            }
+          }
         } catch {
           // Organization may not be synced with GitHub
         }
@@ -44,7 +56,7 @@ export async function GET() {
           id: org.id,
           name: org.name,
           slug: org.slug,
-          description: org.description,
+          description: githubDescription,
           mission: org.mission,
           avatar: org.avatar ?? "",
           coverImage: org.coverImage ?? "",
@@ -60,6 +72,7 @@ export async function GET() {
           isMember: org.isMember,
           isAdmin: org.isAdmin,
           isGithubAdmin,
+          githubSynced,
           topics: org.topics,
           source: "db" as const,
         };

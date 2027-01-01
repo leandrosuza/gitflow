@@ -26,6 +26,7 @@ export interface TeamCardProps {
   isMember?: boolean;
   isAdmin?: boolean;
   isGithubAdmin?: boolean;
+  githubSynced?: boolean;
   onJoinToggle?: (e: React.MouseEvent) => void;
   className?: string;
 }
@@ -46,6 +47,7 @@ export function TeamCard({
   isMember: initialIsMember = false,
   isAdmin = false,
   isGithubAdmin = false,
+  githubSynced = false,
   onJoinToggle,
   className,
 }: TeamCardProps) {
@@ -106,17 +108,11 @@ export function TeamCard({
             )}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            {isAdmin && (
+            {githubSynced && (
               <Badge tone="accent" className="text-[11px]">
-                Admin
+                GitHub
               </Badge>
             )}
-            <Badge
-              tone={TEAM_LEVEL_TONES[levelInfo.level]}
-              className="text-[11px]"
-            >
-              {levelInfo.level}
-            </Badge>
           </div>
         </div>
 
@@ -133,24 +129,6 @@ export function TeamCard({
           <Text variant="caption" className="line-clamp-2 leading-relaxed">
             {description}
           </Text>
-
-          {topics.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {topics.slice(0, 3).map((topic) => (
-                <Badge
-                  key={topic}
-                  className="rounded-none border border-border bg-canvas-inset px-2 py-0.5 text-[10px]"
-                >
-                  {topic}
-                </Badge>
-              ))}
-              {topics.length > 3 && (
-                <Badge className="rounded-none border border-border bg-canvas-inset px-2 py-0.5 text-[10px]">
-                  +{topics.length - 3}
-                </Badge>
-              )}
-            </div>
-          )}
 
           {(location || safeWebsite) && (
             <div className="min-w-0 space-y-1.5">
@@ -183,23 +161,23 @@ export function TeamCard({
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
-            <span className="font-semibold uppercase tracking-wider text-fg-muted">
-              XP: {xp.toLocaleString("en-US")}
-            </span>
-            <span className="font-mono text-fg-muted">
-              {levelInfo.currentInTier.toLocaleString("en-US")} /{" "}
-              {levelInfo.neededForTier.toLocaleString("en-US")}
-            </span>
+        {topics.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {topics.slice(0, 3).map((topic) => (
+              <Badge
+                key={topic}
+                className="rounded-none border border-border bg-canvas-inset px-2 py-0.5 text-[10px]"
+              >
+                {topic}
+              </Badge>
+            ))}
+            {topics.length > 3 && (
+              <Badge className="rounded-none border border-border bg-canvas-inset px-2 py-0.5 text-[10px]">
+                +{topics.length - 3}
+              </Badge>
+            )}
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-none bg-border/50">
-            <div
-              className="h-full rounded-none bg-success-fg transition-all duration-500"
-              style={{ width: `${levelInfo.percentage}%` }}
-            />
-          </div>
-        </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3 border-t border-border/50 pt-3.5 text-xs text-fg-muted">
           <div className="flex min-w-0 flex-col gap-0.5">
