@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { isAllowedRequestOrigin } from "@/lib/oauth";
 import {
-  getAllTeamsWithDetails,
-  getTeamByIdOrSlug,
-  upsertTeamOrganization,
+  getAllOrganizationsWithDetails,
+  getOrganizationByIdOrSlug,
+  upsertOrganization,
 } from "@/lib/db/queries";
 import {
   GitHubApiError,
@@ -23,7 +23,7 @@ export async function GET() {
   }
 
   try {
-    const dbOrgs = await getAllTeamsWithDetails(currentUser.id);
+    const dbOrgs = await getAllOrganizationsWithDetails(currentUser.id);
     const organizations = dbOrgs.map((org) => ({
       id: org.id,
       name: org.name,
@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
       const finalAvatar =
         cleanAvatar ?? safeMediaUrl(ghOrg.avatar_url ?? undefined);
 
-      const saved = await upsertTeamOrganization({
+      const saved = await upsertOrganization({
         name: finalName,
         slug: ghOrg.login.toLowerCase(),
         description: finalDescription,

@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { isAllowedRequestOrigin } from "@/lib/oauth";
 import {
-  getTeamByIdOrSlug,
-  getTeamMembers,
-  setTeamMembership,
-  upsertTeamOrganization,
+  getOrganizationByIdOrSlug,
+  getOrganizationMembers,
+  setOrganizationMembership,
+  upsertOrganization,
 } from "@/lib/db/queries";
 import {
   GitHubApiError,
@@ -39,16 +39,16 @@ export async function GET(
 
   const { id } = await params;
   const decodedId = decodeURIComponent(id).trim();
-  const dbTeam = await getTeamByIdOrSlug(decodedId);
+  const dbOrg = await getOrganizationByIdOrSlug(decodedId);
 
-  if (!dbTeam) {
+  if (!dbOrg) {
     return NextResponse.json(
       { error: "Organization not found" },
       { status: 404 },
     );
   }
 
-  const dbMembers = await getTeamMembers(dbTeam.id);
+  const dbMembers = await getOrganizationMembers(dbOrg.id);
   const currentMembership = dbMembers.find((m) => m.id === currentUser.id);
 
   // Best-effort live GitHub org enrichment if the slug exists on GitHub
@@ -70,10 +70,10 @@ export async function GET(
 
   try {
     const [ghOrg, ghMembership, ghRepos, ghMembers] = await Promise.all([
-      getGitHubOrgDetails(currentUser.id, dbTeam.slug),
-      getGitHubOrgMembershipRole(currentUser.id, dbTeam.slug),
-      getGitHubOrgRepos(currentUser.id, dbTeam.slug, 12),
-      getGitHubOrgMembers(currentUser.id, dbTeam.slug, 20),
+      getGitHubOrgDetails(currentUser.id, dbOrg.slug),
+      getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug),
+      getGitHubOrgRepos(currentUser.id, dbOrg.slug, 12),
+      getGitHubOrgMembers(currentUser.id, dbOrg.slug, 20),
     ]);
 
     githubSynced = Boolean(ghOrg);
@@ -94,7 +94,7 @@ export async function GET(
         forks: repo.forks_count,
         issues: repo.open_issues_count,
         pullRequests: 0,
-        owner: dbTeam.slug,
+        owner: dbOrg.slug,
       };
     });
 
@@ -106,25 +106,25 @@ export async function GET(
   }
 
   const organization = {
-    id: dbTeam.id,
-    name: dbTeam.name,
-    slug: dbTeam.slug,
-    description: dbTeam.description,
-    mission: dbTeam.mission,
-    avatar: dbTeam.avatar ?? "",
-    coverImage: dbTeam.coverImage ?? "",
-    location: dbTeam.location ?? "Remote",
-    website: dbTeam.website ?? undefined,
-    createdAt: dbTeam.createdAt.toLocaleDateString("en-US", {
+    id: dbOrg.id,
+    name: dbOrg.name,
+    slug: dbOrg.slug,
+    description: dbOrg.description,
+    mission: dbOrg.mission,
+    avatar: dbOrg.avatar ?? "",
+    coverImage: dbOrg.coverImage ?? "",
+    location: dbOrg.location ?? "Remote",
+    website: dbOrg.website ?? undefined,
+    createdAt: dbOrg.createdAt.toLocaleDateString("en-US", {
       month: "long",
       year: "numeric",
     }),
     members: Math.max(dbMembers.length, githubMembersCount),
     projects: githubRepos.length,
-    xp: dbTeam.xp,
+    xp: dbOrg.xp,
     isMember: Boolean(currentMembership),
     isAdmin: currentMembership?.role === "Lead",
-    topics: dbTeam.topics,
+    topics: dbOrg.topics,
     teamMembers: dbMembers.map((m) => ({
       id: m.id,
       name: m.name,
@@ -162,8 +162,8 @@ export async function POST(
   }
 
   const { id } = await params;
-  const dbTeam = await getTeamByIdOrSlug(decodeURIComponent(id).trim());
-  if (!dbTeam) {
+  const dbOrg = await getOrganizationByIdOrSlug(decodeURIComponent(id).trim());
+  if (!dbOrg) {
     return NextResponse.json(
       { error: "Organization not found" },
       { status: 404 },
@@ -176,21 +176,21 @@ export async function POST(
 
   if (body.action === "sync_github") {
     try {
-      const ghOrg = await getGitHubOrgDetails(currentUser.id, dbTeam.slug);
+      const ghOrg = await getGitHubOrgDetails(currentUser.id, dbOrg.slug);
       const membership = await getGitHubOrgMembershipRole(
         currentUser.id,
-        dbTeam.slug,
+        dbOrg.slug,
       );
-      const updated = await upsertTeamOrganization({
-        name: ghOrg.name || dbTeam.name,
-        slug: dbTeam.slug,
-        description: ghOrg.description?.trim() || dbTeam.description,
-        mission: dbTeam.mission,
-        avatar: ghOrg.avatar_url ?? dbTeam.avatar,
-        coverImage: dbTeam.coverImage,
-        location: ghOrg.location?.trim() || dbTeam.location,
-        website: safeExternalUrl(ghOrg.blog?.trim() || undefined) ?? dbTeam.website,
-        topics: dbTeam.topics,
+      const updated = await upsertOrganization({
+        name: ghOrg.name || dbOrg.name,
+        slug: dbOrg.slug,
+        description: ghOrg.description?.trim() || dbOrg.description,
+        mission: dbOrg.mission,
+        avatar: ghOrg.avatar_url ?? dbOrg.avatar,
+        coverImage: dbOrg.coverImage,
+        location: ghOrg.location?.trim() || dbOrg.location,
+        website: safeExternalUrl(ghOrg.blog?.trim() || undefined) ?? dbOrg.website,
+        topics: dbOrg.topics,
         creatorUserId: currentUser.id,
         creatorRole: membership?.role === "member" ? "Member" : "Lead",
       });
@@ -212,7 +212,7 @@ export async function POST(
     }
   }
 
-  const members = await getTeamMembers(dbTeam.id);
+  const members = await getOrganizationMembers(dbOrg.id);
   const currentlyMember = members.some((m) => m.id === currentUser.id);
   const shouldJoin =
     body.action === "join"
@@ -221,7 +221,7 @@ export async function POST(
         ? false
         : !currentlyMember;
 
-  const result = await setTeamMembership(dbTeam.id, currentUser.id, shouldJoin);
+  const result = await setOrganizationMembership(dbOrg.id, currentUser.id, shouldJoin);
   return NextResponse.json(result, {
     headers: { "Cache-Control": "no-store" },
   });
@@ -241,15 +241,15 @@ export async function PATCH(
   }
 
   const { id } = await params;
-  const dbTeam = await getTeamByIdOrSlug(decodeURIComponent(id).trim());
-  if (!dbTeam) {
+  const dbOrg = await getOrganizationByIdOrSlug(decodeURIComponent(id).trim());
+  if (!dbOrg) {
     return NextResponse.json(
       { error: "Organization not found" },
       { status: 404 },
     );
   }
 
-  const members = await getTeamMembers(dbTeam.id);
+  const members = await getOrganizationMembers(dbOrg.id);
   const currentMembership = members.find((m) => m.id === currentUser.id);
   if (currentMembership?.role !== "Lead") {
     return NextResponse.json(
@@ -276,24 +276,24 @@ export async function PATCH(
 
   try {
     if (body.pushToGitHub) {
-      await updateGitHubOrgProfile(currentUser.id, dbTeam.slug, {
-        name: body.name?.trim() || dbTeam.name,
-        description: body.description?.trim() ?? dbTeam.description,
-        location: body.location?.trim() ?? dbTeam.location ?? "",
-        blog: cleanWebsite ?? dbTeam.website ?? "",
+      await updateGitHubOrgProfile(currentUser.id, dbOrg.slug, {
+        name: body.name?.trim() || dbOrg.name,
+        description: body.description?.trim() ?? dbOrg.description,
+        location: body.location?.trim() ?? dbOrg.location ?? "",
+        blog: cleanWebsite ?? dbOrg.website ?? "",
       });
     }
 
-    const updated = await upsertTeamOrganization({
-      name: body.name?.trim() || dbTeam.name,
-      slug: dbTeam.slug,
-      description: body.description?.trim() || dbTeam.description,
-      mission: dbTeam.mission,
-      avatar: dbTeam.avatar,
-      coverImage: dbTeam.coverImage,
-      location: body.location?.trim() || dbTeam.location,
-      website: cleanWebsite ?? dbTeam.website,
-      topics: dbTeam.topics,
+    const updated = await upsertOrganization({
+      name: body.name?.trim() || dbOrg.name,
+      slug: dbOrg.slug,
+      description: body.description?.trim() || dbOrg.description,
+      mission: dbOrg.mission,
+      avatar: dbOrg.avatar,
+      coverImage: dbOrg.coverImage,
+      location: body.location?.trim() || dbOrg.location,
+      website: cleanWebsite ?? dbOrg.website,
+      topics: dbOrg.topics,
       creatorUserId: currentUser.id,
       creatorRole: "Lead",
     });
