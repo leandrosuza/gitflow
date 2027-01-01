@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
+import { isAllowedRequestOrigin } from "@/lib/oauth";
 import {
   getOrganizationByIdOrSlug,
   getOrganizationMembers,
