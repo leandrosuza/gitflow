@@ -110,6 +110,12 @@ export function DeveloperCard({
     <Link
       href={`/profile?developer=${username}&from=developers`}
       className="group relative flex h-full flex-col overflow-hidden rounded-none border border-border bg-gradient-to-br from-panel to-panel-hover transition-colors duration-300 hover:border-border-emphasis cursor-pointer"
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('button')) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
     >
       <div className="relative flex flex-col gap-3 p-4 sm:p-5 border-b border-border/50">
         <div className="flex min-w-0 items-center gap-3">
@@ -212,7 +218,9 @@ export function DeveloperCard({
                   e.stopPropagation();
                   stat.onClick();
                 }}
-                className="group/stat flex min-w-0 flex-col gap-1 text-left"
+                onMouseEnter={(e) => e.stopPropagation()}
+                onMouseLeave={(e) => e.stopPropagation()}
+                className="group/stat flex min-w-0 flex-col gap-1 text-left cursor-pointer"
               >
                 <span className="text-sm font-semibold text-fg tabular-nums transition-colors duration-200 group-hover/stat:text-accent">
                   {stat.value.toLocaleString("en-US")}
