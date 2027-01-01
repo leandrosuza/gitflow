@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Octicon } from "@/components/ui/octicon";
 
 interface ModalProps {
   isOpen: boolean;
@@ -46,9 +47,7 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
             className="p-2 text-fg-muted hover:text-fg hover:bg-panel-hover transition-colors cursor-pointer rounded-none"
             aria-label="Close"
           >
-            <svg viewBox="0 0 16 16" width="20" height="20" className="fill-current">
-              <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.326.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22-3.22a.75.75 0 0 1-1.06 0L4.78 4.78a.75.75 0 0 1 0-1.06Z" />
-            </svg>
+            <Octicon name="x" className="h-5 w-5" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-4">{children}</div>
