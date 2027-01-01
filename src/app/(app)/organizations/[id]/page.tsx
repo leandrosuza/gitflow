@@ -33,7 +33,7 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
         username: member.login,
         avatar: member.avatar_url || "",
         role: (member.role === "admin" ? "Lead" : "Member") as "Lead" | "Core Member" | "Member",
-        joinedAt: "Joined",
+        joinedAt: "",
       }));
     } catch {
       // GitHub fetch failed, use DB members

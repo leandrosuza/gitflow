@@ -99,7 +99,7 @@ export function TeamMembersTab({
                   </span>
                 </div>
                 <p className="text-xs text-fg-muted mt-0.5">
-                  @{member.username} · Joined {member.joinedAt}
+                  @{member.username} · {member.joinedAt}
                 </p>
               </div>
 
