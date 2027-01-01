@@ -415,19 +415,19 @@ export function ProfileView({
                         </p>
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-xs sm:text-sm">
-                          {githubData && (
+                          {githubData && githubData.following !== undefined && (
                             <span className="text-fg font-semibold tabular-nums">
                               {githubData.following.toLocaleString("en-US")}{" "}
                               <span className="font-normal text-fg-muted">following</span>
                             </span>
                           )}
-                          {githubData && githubData.repos > 0 && (
+                          {githubData && githubData.repos !== undefined && githubData.repos > 0 && (
                             <span className="text-fg font-semibold tabular-nums">
                               {githubData.repos.toLocaleString("en-US")}{" "}
                               <span className="font-normal text-fg-muted">repos</span>
                             </span>
                           )}
-                          {githubData && (
+                          {githubData && githubData.followers !== undefined && (
                             <span className="text-fg font-semibold tabular-nums">
                               {githubData.followers.toLocaleString("en-US")}{" "}
                               <span className="font-normal text-fg-muted">GitHub followers</span>
