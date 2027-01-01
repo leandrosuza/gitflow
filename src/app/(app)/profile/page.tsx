@@ -17,11 +17,10 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
   const developerParam = awaitedParams.developer;
   const fromParam = awaitedParams.from;
 
-  const timestamp = new Date().toISOString();
-  console.log(`[${timestamp}] [ProfilePage] START - developerParam:`, developerParam);
+  console.log("[ProfilePage] START - developerParam:", developerParam);
 
   let currentUser = await getCurrentUser();
-  console.log(`[${timestamp}] [ProfilePage] Current user:`, currentUser?.username);
+  console.log("[ProfilePage] Current user:", currentUser?.username);
 
   let profile;
   let isOwnProfile = false;
@@ -36,7 +35,7 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     isOwnProfile = true;
   }
 
-  console.log(`[${timestamp}] [ProfilePage] Profile found:`, profile?.username, "githubUsername:", profile?.githubUsername);
+  console.log("[ProfilePage] Profile found:", profile?.username, "githubUsername:", profile?.githubUsername);
 
   if (!profile) {
     return (
@@ -48,10 +47,10 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
 
   // Fetch fresh GitHub data to ensure counts are up-to-date
   if (profile.githubUsername) {
-    console.log(`[${timestamp}] [ProfilePage] Fetching fresh GitHub data for:`, profile.githubUsername);
+    console.log("[ProfilePage] Fetching fresh GitHub data for:", profile.githubUsername);
     const ghUser = await getPublicGitHubUser(profile.githubUsername);
     if (ghUser) {
-      console.log(`[${timestamp}] [ProfilePage] GitHub data received - followers:`, ghUser.followers, "following:", ghUser.following, "repos:", ghUser.public_repos);
+      console.log("[ProfilePage] GitHub data received - followers:", ghUser.followers, "following:", ghUser.following, "repos:", ghUser.public_repos);
       await updateUserGitHubProfile(profile.id, {
         githubUsername: ghUser.login,
         githubUrl: ghUser.html_url,
@@ -64,12 +63,12 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
         githubFollowing: ghUser.following,
         githubUpdatedAt: new Date(ghUser.updated_at),
       });
-      console.log(`[${timestamp}] [ProfilePage] Database updated with GitHub data`);
+      console.log("[ProfilePage] Database updated with GitHub data");
       // Refresh profile data after update
       profile = await getUserById(profile.id);
-      console.log(`[${timestamp}] [ProfilePage] Profile refreshed - DB followers:`, profile.githubFollowers, "DB following:", profile.githubFollowing);
+      console.log("[ProfilePage] Profile refreshed - DB followers:", profile.githubFollowers, "DB following:", profile.githubFollowing);
     } else {
-      console.log(`[${timestamp}] [ProfilePage] Failed to fetch GitHub data`);
+      console.log("[ProfilePage] Failed to fetch GitHub data");
     }
   }
 
