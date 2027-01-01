@@ -215,7 +215,7 @@ export function DeveloperCard({
                   e.stopPropagation();
                   stat.onClick();
                 }}
-                className="flex min-w-0 flex-col gap-1 text-left transition-colors duration-200 hover:text-accent"
+                className="flex min-w-0 flex-col gap-1 text-left transition-all duration-200 hover:bg-panel-hover hover:rounded-none hover:p-2 hover:-mx-2"
               >
                 <div className="flex items-center gap-1.5">
                   <Octicon
