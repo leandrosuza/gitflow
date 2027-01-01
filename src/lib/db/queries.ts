@@ -374,6 +374,10 @@ export async function getAllOrganizationsWithDetails(currentUserId?: string) {
 }
 
 export async function getOrganizationByIdOrSlug(idOrSlug: string) {
+  // Check if it's a valid UUID format
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const isUuid = uuidRegex.test(idOrSlug);
+
   // First try to find by slug (string), then by id (uuid)
   const [bySlug] = await db
     .select()
@@ -383,14 +387,17 @@ export async function getOrganizationByIdOrSlug(idOrSlug: string) {
   
   if (bySlug) return bySlug;
 
-  // If not found by slug, try by id
-  const [byId] = await db
-    .select()
-    .from(organizations)
-    .where(eq(organizations.id, idOrSlug))
-    .limit(1);
-  
-  return byId ?? null;
+  // If not found by slug and input looks like UUID, try by id
+  if (isUuid) {
+    const [byId] = await db
+      .select()
+      .from(organizations)
+      .where(eq(organizations.id, idOrSlug))
+      .limit(1);
+    return byId ?? null;
+  }
+
+  return null;
 }
 
 export async function upsertOrganization(data: {
