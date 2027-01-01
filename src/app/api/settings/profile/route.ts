@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { updateLocalProfile } from "@/lib/db/queries";
+import { updateLocalProfile, updateUserGitHubProfile } from "@/lib/db/queries";
 import { GITHUB_LIMITS, validateGitHubField } from "@/lib/constants";
 import { isAllowedRequestOrigin } from "@/lib/oauth";
+import { syncGitHubProfile } from "@/lib/github-api";
 
 export async function PATCH(request: Request) {
   if (!isAllowedRequestOrigin(request.headers.get("origin"))) {
@@ -15,7 +16,7 @@ export async function PATCH(request: Request) {
   }
 
   const body = await request.json();
-  const { name, bio, location, website, company, headline, openToWork, workMode, workLocation, twitterUsername } = body;
+  const { name, bio, location, website, company, headline, openToWork, workMode, workLocation, twitterUsername, syncToGitHub } = body;
 
   // Validate GitHub fields
   const bioCheck = validateGitHubField("BIO_MAX_LENGTH", bio || "");
@@ -42,6 +43,16 @@ export async function PATCH(request: Request) {
       workLocation,
       twitterUsername,
     });
+
+    // Se syncToGitHub for true, sincroniza o avatar do GitHub
+    if (syncToGitHub) {
+      try {
+        await syncGitHubProfile(user.id);
+      } catch (syncError) {
+        console.error("Failed to sync with GitHub:", syncError);
+        // Não falha a operação se a sincronização falhar
+      }
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

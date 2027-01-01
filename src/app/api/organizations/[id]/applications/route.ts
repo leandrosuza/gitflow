@@ -18,9 +18,6 @@ export async function POST(
     return NextResponse.json({ error: "Organization not found" }, { status: 404 });
   }
 
-  // Check if user is already a member
-  // This would need a query to check membership, for now allow
-
   const result = await createApplication(dbOrg.id, currentUser.id);
 
   if (!result.success) {

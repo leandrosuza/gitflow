@@ -1,12 +1,9 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
-import { getOrganizationByIdOrSlug, getOrganizationMembers } from "@/lib/db/queries";
-import { getGitHubOrgMembers, getGitHubOrgRepos } from "@/lib/github-api";
+import { getOrganizationByIdOrSlug, getUserApplicationStatus } from "@/lib/db/queries";
+import { getGitHubOrgMembers, getGitHubOrgRepos, getGitHubOrgMembershipRole } from "@/lib/github-api";
 import { OrganizationDetailClient } from "./organization-detail-client";
-import { Card } from "@/components/ui/card";
-import { Octicon } from "@/components/ui/octicon";
-import { BackButton } from "@/components/ui/back-button";
 
 const LANGUAGE_COLORS: Record<string, string> = {
   TypeScript: "#3178c6",
@@ -27,10 +24,7 @@ function getLanguageColor(language: string): string {
 export const instant = false;
 
 async function buildOrganizationData(dbOrg: any, currentUser: any) {
-  const dbMembers = await getOrganizationMembers(dbOrg.id);
-  const currentMembership = currentUser ? dbMembers.find((m: any) => m.id === currentUser.id) : null;
-
-  // Try to get GitHub members if user is authenticated
+  // Get GitHub members and repos if user is authenticated
   let githubTeamMembers: Array<{
     id: string;
     name: string;
@@ -40,7 +34,6 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
     joinedAt: string;
   }> = [];
 
-  // Try to get GitHub repos if user is authenticated
   let githubRepos: Array<{
     id: string;
     name: string;
@@ -53,12 +46,18 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
     pullRequests: number;
   }> = [];
 
+  // Check if user is admin on GitHub
+  let isAdmin = false;
+
   if (currentUser) {
     try {
-      const [ghMembers, ghRepos] = await Promise.all([
+      const [ghMembers, ghRepos, ghMembership] = await Promise.all([
         getGitHubOrgMembers(currentUser.id, dbOrg.slug, 20),
         getGitHubOrgRepos(currentUser.id, dbOrg.slug, 30),
+        getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug),
       ]);
+
+      isAdmin = ghMembership?.role === "admin";
 
       githubTeamMembers = ghMembers.map((member) => ({
         id: member.id.toString(),
@@ -66,7 +65,7 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
         username: member.login,
         avatar: member.avatar_url || "",
         role: (member.role === "admin" ? "Lead" : "Member") as "Lead" | "Core Member" | "Member",
-        joinedAt: "",
+        joinedAt: new Date().toISOString(),
       }));
 
       githubRepos = ghRepos.map((repo) => {
@@ -85,43 +84,24 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
         };
       });
     } catch {
-      // GitHub fetch failed, use DB members
+      // GitHub fetch failed
     }
   }
 
-  // Use GitHub members if available, otherwise fall back to DB members
-  const teamMembers = githubTeamMembers.length > 0 
-    ? githubTeamMembers 
-    : dbMembers.map((m: any) => ({
-        id: m.id,
-        name: m.name,
-        username: m.username,
-        avatar: m.avatar ?? "",
-        role: m.role,
-        joinedAt: m.joinedAt.toLocaleDateString("en-US", {
-          month: "short",
-          year: "numeric",
-        }),
-      }));
+  // Use GitHub members only (no DB fallback)
+  const teamMembers = githubTeamMembers;
 
   // Use GitHub repos if available
-  const teamProjects = githubRepos.length > 0
-    ? githubRepos
-    : [] as Array<{
-        id: string;
-        name: string;
-        description: string;
-        language: string;
-        languageColor: string;
-        stars: number;
-        forks: number;
-        issues: number;
-        pullRequests: number;
-      }>;
+  const teamProjects = githubRepos;
 
   // Check if current user is member based on GitHub membership
-  const isGitHubMember = currentUser && githubTeamMembers.some(m => m.username === currentUser.githubUsername);
-  const isMember = isGitHubMember || Boolean(currentMembership);
+  const isMember = currentUser && githubTeamMembers.some(m => m.username === currentUser.githubUsername);
+
+  // Get application status if user is authenticated
+  let applicationStatus = null;
+  if (currentUser && !isMember) {
+    applicationStatus = await getUserApplicationStatus(dbOrg.id, currentUser.id);
+  }
 
   const organization = {
     id: dbOrg.id,
@@ -137,10 +117,10 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
       year: "numeric",
     }),
     members: teamMembers.length,
-    projects: 0,
+    projects: teamProjects.length,
     xp: dbOrg.xp,
     isMember,
-    isAdmin: currentMembership?.role === "Lead",
+    isAdmin,
     isCreator: currentUser ? dbOrg.creatorUserId === currentUser.id : false,
     creatorUserId: dbOrg.creatorUserId,
     topics: dbOrg.topics,
@@ -149,6 +129,7 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
     activities: [],
     githubSynced: githubTeamMembers.length > 0,
     githubUrl: githubTeamMembers.length > 0 ? `https://github.com/${dbOrg.slug}` : undefined,
+    applicationStatus,
   };
 
   return organization;
@@ -185,18 +166,46 @@ async function OrganizationContent({ id }: { id: string }) {
 function OrganizationLoading() {
   return (
     <div className="min-h-screen bg-bg">
-      <div className="mx-auto max-w-2xl space-y-6 px-6 py-16">
-        <BackButton
-          fallbackHref="/organizations"
-          fallbackLabel="Back to Organizations"
-        />
-        <Card className="flex flex-col items-center justify-center border-dashed px-6 py-16 text-center">
-          <Octicon
-            name="organization"
-            className="mb-3 h-8 w-8 text-fg-subtle"
-          />
-          <p className="text-sm font-medium text-fg">Loading organization...</p>
-        </Card>
+      <div className="border-b border-border-muted">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center gap-4">
+            <div className="h-8 w-8 animate-pulse rounded-none bg-border-muted" />
+            <div className="h-4 w-32 animate-pulse rounded-none bg-border-muted" />
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
+          <div className="lg:col-span-3 space-y-6">
+            <div className="h-48 animate-pulse rounded-none bg-border-muted" />
+            <div className="space-y-4 px-6">
+              <div className="flex items-start gap-4">
+                <div className="h-24 w-24 animate-pulse rounded-none bg-border-muted" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-8 w-48 animate-pulse rounded-none bg-border-muted" />
+                  <div className="h-4 w-32 animate-pulse rounded-none bg-border-muted" />
+                  <div className="h-4 w-24 animate-pulse rounded-none bg-border-muted" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="h-16 animate-pulse rounded-none bg-border-muted" />
+                <div className="h-16 animate-pulse rounded-none bg-border-muted" />
+              </div>
+              <div className="h-10 animate-pulse rounded-none bg-border-muted" />
+              <div className="space-y-3">
+                <div className="h-24 animate-pulse rounded-none bg-border-muted" />
+                <div className="h-24 animate-pulse rounded-none bg-border-muted" />
+                <div className="h-24 animate-pulse rounded-none bg-border-muted" />
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-1 space-y-4">
+            <div className="h-32 animate-pulse rounded-none bg-border-muted" />
+            <div className="h-32 animate-pulse rounded-none bg-border-muted" />
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -10,6 +10,8 @@ import {
   GitHubApiError,
   getGitHubOrgDetails,
   getGitHubOrgMembershipRole,
+  getGitHubOrgRepos,
+  getGitHubOrgMembers,
   updateGitHubOrgProfile,
 } from "@/lib/github-api";
 import { safeExternalUrl, safeMediaUrl } from "@/lib/utils";
@@ -24,27 +26,63 @@ export async function GET() {
 
   try {
     const dbOrgs = await getAllOrganizationsWithDetails(currentUser.id);
-    const organizations = dbOrgs.map((org) => ({
-      id: org.id,
-      name: org.name,
-      slug: org.slug,
-      description: org.description,
-      avatar: org.avatar ?? "",
-      coverImage: org.coverImage ?? "",
-      location: org.location ?? "Remote",
-      website: org.website ?? undefined,
-      createdAt: org.createdAt.toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric",
-      }),
-      members: org.membersCount,
-      projects: 0,
-      xp: org.xp,
-      isMember: org.isMember,
-      isAdmin: org.isAdmin,
-      topics: org.topics,
-      source: "db" as const,
-    }));
+
+    // Filter organizations where user is still a member on GitHub and fetch member/project counts
+    const filteredOrgs = await Promise.all(
+      dbOrgs.map(async (org) => {
+        try {
+          const [membership, ghMembers, ghRepos] = await Promise.all([
+            getGitHubOrgMembershipRole(currentUser.id, org.slug),
+            getGitHubOrgMembers(currentUser.id, org.slug, 100),
+            getGitHubOrgRepos(currentUser.id, org.slug, 100),
+          ]);
+
+          // If user has a role on GitHub, they're still a member
+          if (membership && (membership.role === "admin" || membership.role === "member")) {
+            return {
+              ...org,
+              isMember: true,
+              isAdmin: membership.role === "admin",
+              membersCount: ghMembers.length,
+              projectsCount: ghRepos.length,
+            };
+          }
+          // User is no longer a member on GitHub, filter out
+          return null;
+        } catch {
+          // If GitHub check fails, keep the org in the list (fallback)
+          return {
+            ...org,
+            membersCount: 0,
+            projectsCount: 0,
+          };
+        }
+      })
+    );
+
+    const organizations = filteredOrgs
+      .filter((org): org is NonNullable<typeof org> => org !== null)
+      .map((org) => ({
+        id: org.id,
+        name: org.name,
+        slug: org.slug,
+        description: org.description,
+        avatar: org.avatar ?? "",
+        coverImage: org.coverImage ?? "",
+        location: org.location ?? "Remote",
+        website: org.website ?? undefined,
+        createdAt: org.createdAt.toLocaleDateString("en-US", {
+          month: "long",
+          year: "numeric",
+        }),
+        members: org.membersCount,
+        projects: org.projectsCount,
+        xp: org.xp,
+        isMember: org.isMember,
+        isAdmin: org.isAdmin,
+        topics: org.topics,
+        source: "db" as const,
+      }));
 
     return NextResponse.json(
       { organizations },

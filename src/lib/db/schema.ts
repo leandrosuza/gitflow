@@ -11,6 +11,13 @@ import {
   index,
 } from "drizzle-orm/pg-core";
 
+// ============================================================
+// GITFLOW DATABASE SCHEMA
+// ============================================================
+// This schema supports a developer portfolio platform integrated with GitHub
+// where organizations and membership are managed via GitHub API as the source of truth
+// ============================================================
+
 // ---------- Enums ----------
 
 export const levelEnum = pgEnum("level", ["Aprendiz", "Junior", "Pleno", "Senior"]);
@@ -43,7 +50,15 @@ export const billingUnitEnum = pgEnum("billing_unit", [
   "free",
 ]);
 
-// ---------- Users & Auth ----------
+// ============================================================
+// USERS & AUTHENTICATION
+// ============================================================
+// users: Core user profiles synced from GitHub OAuth
+// - GitHub is the source of truth for user identity
+// - avatar, bio, location synced from GitHub API
+// - Custom fields: headline, skills, xp, level for GitFlow platform
+// - GitHub tokens stored for API access to repos/orgs
+// ============================================================
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -85,7 +100,15 @@ export const sessions = pgTable("sessions", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// ---------- Projects ----------
+// ============================================================
+// PROJECTS
+// ============================================================
+// projects: User projects synced from GitHub repositories
+// - Can be imported from GitHub repos or created manually
+// - GitHub API provides stars, forks, issues data
+// - Custom fields: deployment URLs, preview URLs, pricing
+// - Visibility: public/private for GitFlow platform
+// ============================================================
 
 export const projects = pgTable("projects", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -115,9 +138,15 @@ export const projects = pgTable("projects", {
   index("projects_github_repo_idx").on(t.githubRepoId),
 ]);
 
-// ---------- Organizations ----------
-
-export const organizationRoleEnum = pgEnum("organization_role", ["Lead", "Core Member", "Member"]);
+// ============================================================
+// ORGANIZATIONS
+// ============================================================
+// organizations: Organization profiles synced from GitHub
+// - Created on GitHub first, then synced to GitFlow
+// - GitHub API is the SOURCE OF TRUTH for org data and members
+// - Members are fetched directly from GitHub API during navigation
+// - No local cache for members - always fresh from GitHub
+// ============================================================
 
 export const organizations = pgTable("organizations", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -134,21 +163,11 @@ export const organizations = pgTable("organizations", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const organizationMembers = pgTable(
-  "organization_members",
-  {
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    role: organizationRoleEnum("role").notNull().default("Member"),
-    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [primaryKey({ columns: [t.organizationId, t.userId] })],
-);
-
+// organization_applications: Join request workflow
+// - Users apply to join organizations
+// - Admins approve/reject applications
+// - Approved applications trigger GitHub invitation
+// - Status: pending, approved, rejected
 const applicationStatusEnum = pgEnum("application_status", ["pending", "approved", "rejected"]);
 
 export const organizationApplications = pgTable(
@@ -170,11 +189,18 @@ export const organizationApplications = pgTable(
     index("organization_applications_org_idx").on(t.organizationId),
     index("organization_applications_user_idx").on(t.userId),
     index("organization_applications_status_idx").on(t.status),
-    index("organization_applications_org_status_idx").on(t.organizationId, t.status),
   ],
 );
 
-// ---------- Marketplace ----------
+// ============================================================
+// MARKETPLACE
+// ============================================================
+// marketplace_listings: Products/services offered by developers
+// - Categories: courses, projects, services
+// - Pricing: one-time, per hour, per sprint, free
+// - Reviews and sales tracking
+// - Author can list items for other developers to purchase
+// ============================================================
 
 export const marketplaceListings = pgTable("marketplace_listings", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -196,7 +222,16 @@ export const marketplaceListings = pgTable("marketplace_listings", {
   publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// ---------- Jobs ----------
+// ============================================================
+// JOBS
+// ============================================================
+// jobs: Job listings for developers
+// - External job board (not tied to GitHub)
+// - Various employment types: Full-time, Part-time, Contract, Internship
+// - Work modes: Remote, Hybrid, On-site
+// - Seniority levels: Junior, Mid, Senior, Staff
+// - Applicant and view tracking
+// ============================================================
 
 export const jobs = pgTable("jobs", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -219,7 +254,14 @@ export const jobs = pgTable("jobs", {
   postedAt: timestamp("posted_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// ---------- Misc ----------
+// ============================================================
+// BOOKMARKS
+// ============================================================
+// bookmarks: User-saved items (jobs, projects, marketplace listings)
+// - Users can bookmark items of interest
+// - Polymorphic: can reference jobs, projects, or marketplace listings
+// - Primary key: userId + itemType + itemId (one bookmark per item type)
+// ============================================================
 
 export const isBookmarked = pgTable(
   "bookmarks",
@@ -234,7 +276,15 @@ export const isBookmarked = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.itemType, t.itemId] })],
 );
 
-// ---------- Posts ----------
+// ============================================================
+// POSTS (Social Feed)
+// ============================================================
+// posts: Social media-style posts from developers
+// - Linked to author and optionally to a project
+// - Support for media carousels (multiple images)
+// - Engagement tracking: likes, comments, shares, impressions
+// - Similar to LinkedIn/Dev.to style posts
+// ============================================================
 
 export const posts = pgTable("posts", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -257,7 +307,15 @@ export const posts = pgTable("posts", {
   index("posts_created_idx").on(t.createdAt),
 ]);
 
-// ---------- User Experience ----------
+// ============================================================
+// USER EXPERIENCE (Resume/CV)
+// ============================================================
+// userExperience: Work experience entries for user profiles
+// - Similar to LinkedIn experience section
+// - Company, role, period, description
+// - Manually added by users (not synced from GitHub)
+// - Used to build developer portfolio/CV
+// ============================================================
 
 export const userExperience = pgTable("user_experience", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -271,7 +329,15 @@ export const userExperience = pgTable("user_experience", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("user_experience_user_idx").on(t.userId)]);
 
-// ---------- User Activity ----------
+// ============================================================
+// USER ACTIVITY (GitHub Events)
+// ============================================================
+// userActivity: Activity feed synced from GitHub
+// - Tracks commits, PRs, stars, forks from GitHub
+// - Synced periodically from GitHub API
+// - Used to show developer activity on profile
+// - Type: commit, pr, star, fork
+// ============================================================
 
 export const activityTypeEnum = pgEnum("activity_type", ["commit", "pr", "star", "fork"]);
 

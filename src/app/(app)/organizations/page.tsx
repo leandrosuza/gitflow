@@ -163,41 +163,9 @@ export default function OrganizationsPage() {
     e.preventDefault();
     e.stopPropagation();
 
-    const nextJoin = !org.isMember;
-    try {
-      const response = await fetch(
-        `/api/organizations/${encodeURIComponent(org.id)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: nextJoin ? "join" : "leave" }),
-        },
-      );
-      if (response.ok) {
-        const result = (await response.json()) as {
-          isMember: boolean;
-          membersCount: number;
-        };
-        setDbOrganizations((prev) =>
-          prev.map((item) =>
-            item.id === org.id
-              ? {
-                  ...item,
-                  isMember: result.isMember,
-                  members: result.membersCount,
-                }
-              : item,
-          ),
-        );
-        toast(
-          result.isMember ? `Joined ${org.name}.` : `Left ${org.name}.`,
-        );
-        return;
-      }
-    } catch {
-      toast("Failed to update organization membership.");
-      return;
-    }
+    // All membership management happens on GitHub
+    window.open(`https://github.com/orgs/${org.slug}/people`, "_blank");
+    toast("To join or leave, please use GitHub directly.");
   };
 
   return (

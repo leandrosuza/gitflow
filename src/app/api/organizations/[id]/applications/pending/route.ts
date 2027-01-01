@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getOrganizationByIdOrSlug, getOrganizationMembers, getApplicationsByOrganization } from "@/lib/db/queries";
+import { getOrganizationByIdOrSlug, getApplicationsByOrganization } from "@/lib/db/queries";
+import { getGitHubOrgMembershipRole } from "@/lib/github-api";
 
 export async function GET(
   _request: NextRequest,
@@ -18,10 +19,14 @@ export async function GET(
     return NextResponse.json({ error: "Organization not found" }, { status: 404 });
   }
 
-  // Check if user is admin (creator or Lead)
-  const members = await getOrganizationMembers(dbOrg.id);
-  const isAdmin = dbOrg.creatorUserId === currentUser.id || 
-                members.some((m) => m.id === currentUser.id && m.role === "Lead");
+  // Check if user is admin on GitHub
+  let isAdmin = false;
+  try {
+    const githubRole = await getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug);
+    isAdmin = githubRole?.role === "admin";
+  } catch {
+    // If GitHub check fails, isAdmin remains false
+  }
 
   if (!isAdmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });

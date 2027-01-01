@@ -212,6 +212,19 @@ export async function syncGitHubProfile(userId: string) {
 
   const ghUser = (await response.json()) as GitHubUserResponse;
 
+  // Atualiza o avatar no banco de dados
+  const { db } = await import("./db/client");
+  const { users } = await import("./db/schema");
+  const { eq } = await import("drizzle-orm");
+
+  await db
+    .update(users)
+    .set({
+      avatar: ghUser.avatar_url,
+      githubUpdatedAt: new Date(),
+    })
+    .where(eq(users.id, userId));
+
   return ghUser;
 }
 
@@ -1232,7 +1245,7 @@ export async function getGitHubOrgRepos(
     );
     const data: unknown = await response.json();
     return Array.isArray(data) ? (data as GitHubRepoResponse[]) : [];
-  } catch {
+  } catch (error) {
     return [];
   }
 }
@@ -1320,4 +1333,6 @@ export async function removeGitHubOrgMember(
     return { success: false, error: "Failed to remove member" };
   }
 }
+
+// REMOVED: syncGitHubOrgMembersToLocal - no longer needed since we fetch directly from GitHub API
 

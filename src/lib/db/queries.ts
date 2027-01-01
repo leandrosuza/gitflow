@@ -1,6 +1,6 @@
 import { eq, and, desc, sql, or, like, gte } from "drizzle-orm";
 import { db } from "./client";
-import { users, sessions, projects, organizations, organizationMembers, organizationApplications } from "./schema";
+import { users, sessions, projects, organizations, organizationApplications } from "./schema";
 
 // ---------- Session Queries ----------
 
@@ -30,6 +30,7 @@ export async function updateUserGitHubProfile(userId: string, data: {
   website: string | null;
   openToWork: boolean;
   twitterUsername: string | null;
+  avatar: string | null;
   githubUpdatedAt: Date;
 }) {
   await db
@@ -279,7 +280,7 @@ export async function getDevelopers(filters: {
       skills: users.skills,
       company: users.company,
       website: users.website,
-      organizationsCount: sql<number>`(SELECT count(*)::int FROM ${organizationMembers} om WHERE om.user_id = ${users.id})`,
+      organizationsCount: sql<number>`0`, // TODO: Fetch from GitHub API
       isOwnProfile: currentUserId ? sql<boolean>`${users.id} = ${currentUserId}` : sql<boolean>`false`,
     })
     .from(users)
@@ -343,6 +344,8 @@ export async function getDeveloperCount(filters: {
 }
 
 // ---------- Organization Queries ----------
+// NOTE: Members are fetched directly from GitHub API
+// No local cache - always fresh data from GitHub
 
 export async function getAllOrganizationsWithDetails(currentUserId?: string) {
   const rows = await db
@@ -358,19 +361,15 @@ export async function getAllOrganizationsWithDetails(currentUserId?: string) {
       xp: organizations.xp,
       topics: organizations.topics,
       createdAt: organizations.createdAt,
-      membersCount: sql<number>`(SELECT count(*)::int FROM ${organizationMembers} om WHERE om.organization_id = ${organizations.id})`,
-      userRole: currentUserId
-        ? sql<string | null>`(SELECT om.role::text FROM ${organizationMembers} om WHERE om.organization_id = ${organizations.id} AND om.user_id = ${currentUserId} LIMIT 1)`
-        : sql<string | null>`NULL`,
     })
     .from(organizations)
     .orderBy(desc(organizations.createdAt));
 
   return rows.map((row) => ({
     ...row,
-    membersCount: Number(row.membersCount ?? 0),
-    isMember: Boolean(row.userRole),
-    isAdmin: row.userRole === "Lead",
+    membersCount: 0, // Will be fetched from GitHub API
+    isMember: false, // Will be checked via GitHub API
+    isAdmin: false, // Will be checked via GitHub API
   }));
 }
 
@@ -449,72 +448,9 @@ export async function upsertOrganization(data: {
     orgRecord = inserted;
   }
 
-  await db
-    .insert(organizationMembers)
-    .values({
-      organizationId: orgRecord.id,
-      userId: data.creatorUserId,
-      role: data.creatorRole ?? "Lead",
-    })
-    .onConflictDoUpdate({
-      target: [organizationMembers.organizationId, organizationMembers.userId],
-      set: {
-        role: data.creatorRole ?? "Lead",
-      },
-    });
+  // No longer adding creator to local cache - members fetched from GitHub API
 
   return orgRecord;
-}
-
-export async function getOrganizationMembers(organizationId: string) {
-  return db
-    .select({
-      id: users.id,
-      name: users.name,
-      username: users.username,
-      avatar: users.avatar,
-      role: organizationMembers.role,
-      joinedAt: organizationMembers.joinedAt,
-    })
-    .from(organizationMembers)
-    .innerJoin(users, eq(organizationMembers.userId, users.id))
-    .where(eq(organizationMembers.organizationId, organizationId))
-    .orderBy(organizationMembers.joinedAt);
-}
-
-export async function setOrganizationMembership(
-  organizationId: string,
-  userId: string,
-  join: boolean,
-) {
-  if (join) {
-    await db
-      .insert(organizationMembers)
-      .values({
-        organizationId,
-        userId,
-        role: "Member",
-      })
-      .onConflictDoNothing();
-  } else {
-    await db
-      .delete(organizationMembers)
-      .where(
-        and(eq(organizationMembers.organizationId, organizationId), eq(organizationMembers.userId, userId)),
-      );
-  }
-
-  const [countRow] = await db
-    .select({
-      membersCount: sql<number>`count(*)::int`,
-    })
-    .from(organizationMembers)
-    .where(eq(organizationMembers.organizationId, organizationId));
-
-  return {
-    isMember: join,
-    membersCount: Number(countRow?.membersCount ?? 0),
-  };
 }
 
 // ---------- Organization Application Queries ----------
@@ -560,20 +496,14 @@ export async function getApplicationsByOrganization(organizationId: string) {
     })
     .from(organizationApplications)
     .innerJoin(users, eq(organizationApplications.userId, users.id))
-    .where(
-      and(
-        eq(organizationApplications.organizationId, organizationId),
-        eq(organizationApplications.status, "pending")
-      )
-    )
+    .where(eq(organizationApplications.organizationId, organizationId))
     .orderBy(desc(organizationApplications.createdAt));
 }
 
 export async function reviewApplication(
   applicationId: string,
   status: "approved" | "rejected",
-  reviewedBy: string,
-  orgSlug: string
+  reviewedBy: string
 ) {
   const [application] = await db
     .select()
@@ -594,11 +524,11 @@ export async function reviewApplication(
     })
     .where(eq(organizationApplications.id, applicationId));
 
-  // Do NOT add user as member automatically
-  // Members should be loaded from GitHub only
-  // User only becomes member after accepting GitHub invitation
+  // Note: Approved application no longer adds to local cache
+  // Members are fetched directly from GitHub API
+  // Admin should send GitHub invitation manually
 
-  return { success: true, message: `Application ${status}`, application };
+  return { success: true, message: `Application ${status}` };
 }
 
 export async function getUserApplicationStatus(organizationId: string, userId: string) {
@@ -616,7 +546,6 @@ export async function getUserApplicationStatus(organizationId: string, userId: s
 
   return application ?? null;
 }
-
 
 
 

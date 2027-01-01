@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Octicon } from "@/components/ui/octicon";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -79,7 +79,7 @@ type PendingApplication = {
   createdAt: string;
 }[];
 
-function OrganizationProfileContent({
+export function OrganizationProfileContent({
   organization,
 }: {
   organization: OrganizationDetail;
@@ -94,12 +94,11 @@ function OrganizationProfileContent({
   const [roleFilter, setRoleFilter] = useState<MemberRoleFilter>("All");
 
   // Application state
-  const [applicationStatus, setApplicationStatus] = useState<ApplicationStatus>(null);
+  const [applicationStatus, setApplicationStatus] = useState<ApplicationStatus>(organization.applicationStatus || null);
   const [showApplicationsModal, setShowApplicationsModal] = useState(false);
   const [pendingApplications, setPendingApplications] = useState<PendingApplication>([]);
   const [loadingApplication, setLoadingApplication] = useState(false);
-  const [reviewingApplicationId, setReviewingApplicationId] = useState<string | null>(null);
-  const [loadingApplicationsList, setLoadingApplicationsList] = useState(false);
+  const [reviewingApplications, setReviewingApplications] = useState<Record<string, "invite" | "reject" | null>>({});
 
   const isMember = organization.isMember;
   const isOrganizationAdmin = isMember && Boolean(organization.isAdmin);
@@ -130,94 +129,6 @@ function OrganizationProfileContent({
     );
     return ["All", ...unique];
   }, [organization.teamProjects]);
-
-  // Load application status on mount
-  useEffect(() => {
-    const loadApplicationStatus = async () => {
-      try {
-        const res = await fetch(`/api/organizations/${organization.id}/applications`);
-        if (res.ok) {
-          const data = await res.json();
-          setApplicationStatus(data.application);
-        }
-      } catch {
-        // Ignore errors
-      }
-    };
-    void loadApplicationStatus();
-  }, [organization.id]);
-
-  const handleApply = async () => {
-    setLoadingApplication(true);
-    try {
-      const res = await fetch(`/api/organizations/${organization.id}/applications`, {
-        method: "POST",
-      });
-      const data = await res.json();
-      if (res.ok) {
-        toast(data.message);
-        // Reload application status
-        const statusRes = await fetch(`/api/organizations/${organization.id}/applications`);
-        if (statusRes.ok) {
-          const statusData = await statusRes.json();
-          setApplicationStatus(statusData.application);
-        }
-      } else {
-        toast(data.error || "Failed to apply");
-      }
-    } catch {
-      toast("Failed to apply");
-    } finally {
-      setLoadingApplication(false);
-    }
-  };
-
-  const handleOpenApplicationsModal = async () => {
-    setLoadingApplicationsList(true);
-    try {
-      const res = await fetch(`/api/organizations/${organization.id}/applications/pending`);
-      if (res.ok) {
-        const data = await res.json();
-        setPendingApplications(data.applications);
-        setShowApplicationsModal(true);
-      } else {
-        toast("Failed to load applications");
-      }
-    } catch {
-      toast("Failed to load applications");
-    } finally {
-      setLoadingApplicationsList(false);
-    }
-  };
-
-  const handleReviewApplication = async (applicationId: string, status: "approved" | "rejected") => {
-    setReviewingApplicationId(applicationId);
-    try {
-      const res = await fetch(`/api/organizations/${organization.id}/applications/${applicationId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        toast(data.message);
-        // Reload applications
-        const appsRes = await fetch(`/api/organizations/${organization.id}/applications/pending`);
-        if (appsRes.ok) {
-          const appsData = await appsRes.json();
-          setPendingApplications(appsData.applications);
-        }
-        // Reload page to update membership
-        window.location.reload();
-      } else {
-        toast(data.error || "Failed to review application");
-      }
-    } catch {
-      toast("Failed to review application");
-    } finally {
-      setReviewingApplicationId(null);
-    }
-  };
 
   const filteredProjects = useMemo(() => {
     const q = projectQuery.trim().toLowerCase();
@@ -256,28 +167,75 @@ function OrganizationProfileContent({
     [organization.teamMembers]
   );
 
-  const handleToggleMembership = async () => {
+  const handleApply = async () => {
+    setLoadingApplication(true);
     try {
-      const response = await fetch(`/api/organizations/${organization.id}`, {
+      const res = await fetch(`/api/organizations/${organization.id}/applications`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast(data.message);
+        setApplicationStatus({ id: data.applicationId, status: "pending", createdAt: new Date().toISOString() });
+      } else {
+        toast(data.error || "Failed to apply");
+      }
+    } catch {
+      toast("Failed to apply");
+    } finally {
+      setLoadingApplication(false);
+    }
+  };
+
+  const handleOpenApplicationsModal = async () => {
+    try {
+      const res = await fetch(`/api/organizations/${organization.id}/applications/pending`);
+      if (res.ok) {
+        const data = await res.json();
+        setPendingApplications(data.applications);
+        setShowApplicationsModal(true);
+      } else {
+        toast("Failed to load applications");
+      }
+    } catch {
+      toast("Failed to load applications");
+    }
+  };
+
+  const handleReviewApplication = async (applicationId: string, action: "invite" | "reject") => {
+    setReviewingApplications(prev => ({ ...prev, [applicationId]: action }));
+    try {
+      const status = action === "invite" ? "approved" : "rejected";
+      const res = await fetch(`/api/organizations/${organization.id}/applications/${applicationId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: isMember ? "leave" : "join",
-        }),
+        body: JSON.stringify({ status }),
       });
-
-      if (response.ok) {
-        const result = await response.json();
-        toast(
-          result.isMember
-            ? `Joined ${organization.name}.`
-            : `Left ${organization.name}.`
-        );
-        // Reload page to reflect changes
+      const data = await res.json();
+      if (res.ok) {
+        toast(data.message);
+        // Reload page to refresh member list
         window.location.reload();
+      } else {
+        toast(data.error || "Failed to review application");
       }
-    } catch (error) {
-      toast("Failed to update membership.");
+    } catch {
+      toast("Failed to review application");
+    } finally {
+      setReviewingApplications(prev => ({ ...prev, [applicationId]: null }));
+    }
+  };
+
+  const handleToggleMembership = async () => {
+    if (isMember) {
+      // If admin, can remove via API (for removing others)
+      // If regular member, must remove themselves on GitHub
+      window.open(`https://github.com/orgs/${organization.slug}/people`, "_blank");
+      toast("To leave, go to GitHub and remove yourself from the organization.");
+    } else {
+      // To join, need GitHub invitation
+      window.open(`https://github.com/orgs/${organization.slug}/people`, "_blank");
+      toast("To join, please ask an admin to invite you on GitHub.");
     }
   };
 
@@ -439,112 +397,117 @@ function OrganizationProfileContent({
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-border-muted pt-4">
-                  {!organization.isCreator && !isMember && (
-                    <>
-                      {applicationStatus?.status === "pending" ? (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          disabled
-                          className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
-                        >
-                          <Octicon
-                            name="sync"
-                            className="mr-1.5 h-4 w-4 animate-spin"
-                          />
-                          Application Pending
-                        </Button>
-                      ) : applicationStatus?.status === "rejected" ? (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          onClick={handleApply}
-                          disabled={loadingApplication}
-                          className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
-                        >
-                          <Octicon
-                            name="plus"
-                            className="mr-1.5 h-4 w-4"
-                          />
-                          {loadingApplication ? "Applying..." : "Apply Again"}
-                        </Button>
-                      ) : (
-                        <Button
-                          type="button"
-                          variant="primary"
-                          onClick={handleApply}
-                          disabled={loadingApplication}
-                          className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
-                        >
-                          <Octicon
-                            name="plus"
-                            className="mr-1.5 h-4 w-4"
-                          />
-                          {loadingApplication ? "Applying..." : "Apply to Join"}
-                        </Button>
-                      )}
-                    </>
-                  )}
+                <div className="mt-5 space-y-4 border-t border-border-muted pt-4">
+                  {/* Primary Actions */}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {!organization.isCreator && !isMember && (
+                      <>
+                        {applicationStatus?.status === "pending" ? (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            disabled
+                            className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
+                          >
+                            <Octicon
+                              name="sync"
+                              className="mr-1.5 h-4 w-4 animate-spin"
+                            />
+                            Application Pending
+                          </Button>
+                        ) : applicationStatus?.status === "rejected" ? (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={handleApply}
+                            disabled={loadingApplication}
+                            className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
+                          >
+                            <Octicon
+                              name="plus"
+                              className="mr-1.5 h-4 w-4"
+                            />
+                            {loadingApplication ? "Applying..." : "Apply Again"}
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="primary"
+                            onClick={handleApply}
+                            disabled={loadingApplication}
+                            className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
+                          >
+                            <Octicon
+                              name="plus"
+                              className="mr-1.5 h-4 w-4"
+                            />
+                            {loadingApplication ? "Applying..." : "Apply to Join"}
+                          </Button>
+                        )}
+                      </>
+                    )}
 
-                  {isOrganizationAdmin && (
+                    {isOrganizationAdmin && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={handleOpenApplicationsModal}
+                        className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
+                      >
+                        <Octicon
+                          name="in_box"
+                          className="mr-1.5 h-4 w-4"
+                        />
+                        Review Applications
+                      </Button>
+                    )}
+
+                    {isMember && !organization.isCreator && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={handleToggleMembership}
+                        className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
+                      >
+                        <Octicon
+                          name="x"
+                          className="mr-1.5 h-4 w-4"
+                        />
+                        Leave Organization
+                      </Button>
+                    )}
+
                     <Button
                       type="button"
                       variant="secondary"
-                      onClick={handleOpenApplicationsModal}
-                      disabled={loadingApplicationsList}
+                      onClick={handleShare}
                       className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
                     >
                       <Octicon
-                        name={loadingApplicationsList ? "sync" : "file"}
-                        className={`mr-1.5 h-4 w-4 ${loadingApplicationsList ? "animate-spin" : ""}`}
-                      />
-                      {loadingApplicationsList ? "Loading..." : "Review Applications"}
-                    </Button>
-                  )}
-
-                  {isMember && !organization.isCreator && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={handleToggleMembership}
-                      className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
-                    >
-                      <Octicon
-                        name="x"
+                        name={copiedShare ? "check" : "share"}
                         className="mr-1.5 h-4 w-4"
                       />
-                      Leave Organization
+                      {copiedShare ? "Link copied" : "Share"}
                     </Button>
-                  )}
+                  </div>
 
-                  {safeWebsite && (
-                    <a
-                      href={safeWebsite}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-none border border-border-muted bg-canvas-inset px-4 text-sm font-medium text-fg transition-colors hover:bg-panel-hover"
-                    >
-                      <Octicon
-                        name="link"
-                        className="mr-1.5 h-4 w-4 text-fg-muted"
-                      />
-                      Website
-                    </a>
-                  )}
-
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={handleShare}
-                    className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
-                  >
-                    <Octicon
-                      name={copiedShare ? "check" : "share"}
-                      className="mr-1.5 h-4 w-4"
-                    />
-                    {copiedShare ? "Link copied" : "Share"}
-                  </Button>
+                  {/* Secondary Actions */}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {safeWebsite && (
+                      <a
+                        href={safeWebsite}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-none border border-border-muted bg-canvas-inset px-4 text-sm font-medium text-fg transition-colors hover:bg-panel-hover"
+                      >
+                        <Octicon
+                          name="link"
+                          className="mr-1.5 h-4 w-4 text-fg-muted"
+                        />
+                        Website
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
             </section>
@@ -650,30 +613,6 @@ function OrganizationProfileContent({
                   roleFilter={roleFilter}
                   onRoleFilterChange={setRoleFilter}
                   teamBackPath={`/organizations/${organization.slug}`}
-                  organizationId={organization.id}
-                  isAdmin={isOrganizationAdmin}
-                  onRemoveMember={async (username) => {
-                    try {
-                      const response = await fetch(`/api/organizations/${organization.id}`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          action: "remove_member",
-                          username,
-                        }),
-                      });
-                      if (response.ok) {
-                        toast("Member removed successfully");
-                        // Reload page to refresh member list
-                        window.location.reload();
-                      } else {
-                        const data = await response.json();
-                        toast(data.error || "Failed to remove member");
-                      }
-                    } catch {
-                      toast("Failed to remove member");
-                    }
-                  }}
                 />
               )}
 
@@ -836,22 +775,28 @@ function OrganizationProfileContent({
                       <Button
                         size="sm"
                         variant="secondary"
-                        onClick={() => void handleReviewApplication(app.id, "approved")}
-                        disabled={reviewingApplicationId === app.id}
+                        onClick={() => void handleReviewApplication(app.id, "invite")}
+                        disabled={reviewingApplications[app.id] !== null}
                         className="text-success-fg hover:bg-success-fg/10"
                       >
-                        <Octicon name={reviewingApplicationId === app.id ? "sync" : "check"} className={`h-3.5 w-3.5 mr-1 ${reviewingApplicationId === app.id ? "animate-spin" : ""}`} />
-                        {reviewingApplicationId === app.id ? "Approving..." : "Approve"}
+                        <Octicon 
+                          name={reviewingApplications[app.id] === "invite" ? "sync" : "check"} 
+                          className={`h-3.5 w-3.5 mr-1 ${reviewingApplications[app.id] === "invite" ? "animate-spin" : ""}`} 
+                        />
+                        {reviewingApplications[app.id] === "invite" ? "Inviting..." : "Invite"}
                       </Button>
                       <Button
                         size="sm"
                         variant="secondary"
-                        onClick={() => void handleReviewApplication(app.id, "rejected")}
-                        disabled={reviewingApplicationId === app.id}
+                        onClick={() => void handleReviewApplication(app.id, "reject")}
+                        disabled={reviewingApplications[app.id] !== null}
                         className="text-danger-fg hover:bg-danger-fg/10"
                       >
-                        <Octicon name={reviewingApplicationId === app.id ? "sync" : "x"} className={`h-3.5 w-3.5 mr-1 ${reviewingApplicationId === app.id ? "animate-spin" : ""}`} />
-                        {reviewingApplicationId === app.id ? "Rejecting..." : "Reject"}
+                        <Octicon 
+                          name={reviewingApplications[app.id] === "reject" ? "sync" : "x"} 
+                          className={`h-3.5 w-3.5 mr-1 ${reviewingApplications[app.id] === "reject" ? "animate-spin" : ""}`} 
+                        />
+                        {reviewingApplications[app.id] === "reject" ? "Rejecting..." : "Reject"}
                       </Button>
                     </div>
                   </div>

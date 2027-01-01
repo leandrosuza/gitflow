@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
-import { organizations, organizationMembers, users } from "@/lib/db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { organizations, users } from "@/lib/db/schema";
+import { eq, desc } from "drizzle-orm";
+import { getUserById } from "@/lib/db/queries";
+import { getGitHubOrgMembers } from "@/lib/github-api";
 
 export async function GET(
   request: Request,
@@ -18,8 +20,14 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Fetch organizations that the user is a member of
-    const userOrgs = await db
+    // Get target user's GitHub username
+    const targetUser = await getUserById(userId);
+    if (!targetUser) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    // Fetch all organizations from DB
+    const allOrgs = await db
       .select({
         id: organizations.id,
         name: organizations.name,
@@ -31,16 +39,30 @@ export async function GET(
         website: organizations.website,
         xp: organizations.xp,
         topics: organizations.topics,
-        role: organizationMembers.role,
-        joinedAt: organizationMembers.joinedAt,
       })
-      .from(organizationMembers)
-      .innerJoin(organizations, eq(organizationMembers.organizationId, organizations.id))
-      .where(eq(organizationMembers.userId, userId))
-      .orderBy(desc(organizationMembers.joinedAt))
-      .limit(limit);
+      .from(organizations)
+      .orderBy(desc(organizations.createdAt));
 
-    return NextResponse.json(userOrgs);
+    // For each org, check if user is a member via GitHub API
+    const userOrgs = [];
+    for (const org of allOrgs) {
+      try {
+        const members = await getGitHubOrgMembers(currentUser.id, org.slug, 100);
+        const isMember = members.some(m => m.login === targetUser.githubUsername);
+        if (isMember) {
+          userOrgs.push({
+            ...org,
+            role: "Member", // Simplified role since we only have GitHub data
+            joinedAt: new Date().toISOString(), // We don't have actual join date from GitHub
+          });
+        }
+      } catch {
+        // If GitHub check fails, skip this org
+        continue;
+      }
+    }
+
+    return NextResponse.json(userOrgs.slice(0, limit));
   } catch (error) {
     console.error("Failed to fetch user organizations:", error);
     return NextResponse.json(

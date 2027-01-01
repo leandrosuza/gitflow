@@ -5,8 +5,6 @@ import { organizations } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import {
   getOrganizationByIdOrSlug,
-  getOrganizationMembers,
-  setOrganizationMembership,
   upsertOrganization,
   getUserById,
 } from "@/lib/db/queries";
@@ -49,10 +47,7 @@ export async function GET(
     );
   }
 
-  const dbMembers = await getOrganizationMembers(dbOrg.id);
-  const currentMembership = currentUser ? dbMembers.find((m) => m.id === currentUser.id) : null;
-
-  // Best-effort live GitHub org enrichment if the slug exists on GitHub
+  // Fetch data directly from GitHub API
   let githubSynced = false;
   let githubUrl: string | null = null;
   let githubRepos: Array<{
@@ -67,7 +62,7 @@ export async function GET(
     pullRequests: number;
     owner?: string;
   }> = [];
-  let githubMembersCount = dbMembers.length;
+  let githubMembersCount = 0;
 
   // Only fetch GitHub data if user is authenticated
   let githubTeamMembers: Array<{
@@ -90,9 +85,7 @@ export async function GET(
 
       githubSynced = Boolean(ghOrg);
       githubUrl = ghOrg.html_url;
-      if (ghMembers.length > githubMembersCount) {
-        githubMembersCount = ghMembers.length;
-      }
+      githubMembersCount = ghMembers.length;
 
       // Map GitHub members to team members format
       githubTeamMembers = ghMembers.map((member) => ({
@@ -101,7 +94,7 @@ export async function GET(
         username: member.login,
         avatar: member.avatar_url || "",
         role: (member.role === "admin" ? "Lead" : "Member") as "Lead" | "Core Member" | "Member",
-        joinedAt: "",
+        joinedAt: new Date().toISOString(),
       }));
 
       githubRepos = ghRepos.map((repo) => {
@@ -119,33 +112,28 @@ export async function GET(
           owner: dbOrg.slug,
         };
       });
-
-      if (ghMembership?.role === "admin" && !currentMembership) {
-        githubSynced = true;
-      }
     } catch {
-      // Organization may exist only in GitFlow DB
+      // Organization may exist only in GitFlow DB or GitHub API failed
     }
   }
 
-  // Use GitHub members if available, otherwise fall back to DB members
-  const teamMembers = githubTeamMembers.length > 0 
-    ? githubTeamMembers 
-    : dbMembers.map((m) => ({
-        id: m.id,
-        name: m.name,
-        username: m.username,
-        avatar: m.avatar ?? "",
-        role: m.role,
-        joinedAt: m.joinedAt.toLocaleDateString("en-US", {
-          month: "short",
-          year: "numeric",
-        }),
-      }));
+  // Use GitHub members only (no DB fallback)
+  const teamMembers = githubTeamMembers;
 
   // Check if current user is member based on GitHub membership
   const isGitHubMember = currentUser && githubTeamMembers.some(m => m.username === currentUser.githubUsername);
-  const isMember = isGitHubMember || Boolean(currentMembership);
+  const isMember = isGitHubMember;
+
+  // Check if current user is admin on GitHub
+  let isAdmin = false;
+  if (currentUser) {
+    try {
+      const githubRole = await getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug);
+      isAdmin = githubRole?.role === "admin";
+    } catch {
+      // If GitHub check fails, isAdmin remains false
+    }
+  }
 
   const organization = {
     id: dbOrg.id,
@@ -160,11 +148,11 @@ export async function GET(
       month: "long",
       year: "numeric",
     }),
-    members: Math.max(dbMembers.length, githubMembersCount),
+    members: githubMembersCount,
     projects: githubRepos.length,
     xp: dbOrg.xp,
     isMember,
-    isAdmin: currentMembership?.role === "Lead",
+    isAdmin,
     isCreator: currentUser ? dbOrg.creatorUserId === currentUser.id : false,
     creatorUserId: dbOrg.creatorUserId,
     topics: dbOrg.topics,
@@ -205,11 +193,7 @@ export async function POST(
   };
 
   if (body.action === "delete") {
-    // Allow creator, admin in DB, or admin in GitHub to delete
-    const members = await getOrganizationMembers(dbOrg.id);
-    const isAdmin = members.some((m) => m.id === currentUser.id && m.role === "Lead");
-    
-    // Check GitHub role as fallback
+    // Allow creator or GitHub admin to delete
     let isGitHubAdmin = false;
     try {
       const githubRole = await getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug);
@@ -217,10 +201,10 @@ export async function POST(
     } catch {
       // If GitHub check fails, continue without it
     }
-    
-    if (dbOrg.creatorUserId !== currentUser.id && !isAdmin && !isGitHubAdmin) {
+
+    if (dbOrg.creatorUserId !== currentUser.id && !isGitHubAdmin) {
       return NextResponse.json(
-        { error: "Only the creator or admin can delete this organization" },
+        { error: "Only the creator or GitHub admin can delete this organization" },
         { status: 403 },
       );
     }
@@ -234,11 +218,7 @@ export async function POST(
       return NextResponse.json({ error: "Username is required" }, { status: 400 });
     }
 
-    // Check if current user is admin
-    const members = await getOrganizationMembers(dbOrg.id);
-    const isAdmin = members.some((m) => m.id === currentUser.id && m.role === "Lead");
-    
-    // Check GitHub role as fallback
+    // Check if current user is GitHub admin
     let isGitHubAdmin = false;
     try {
       const githubRole = await getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug);
@@ -247,9 +227,9 @@ export async function POST(
       // If GitHub check fails, continue without it
     }
 
-    if (!isAdmin && !isGitHubAdmin) {
+    if (!isGitHubAdmin) {
       return NextResponse.json(
-        { error: "Only admins can remove members" },
+        { error: "Only GitHub admins can remove members" },
         { status: 403 },
       );
     }
@@ -260,7 +240,7 @@ export async function POST(
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    // Remove from local DB (cascade will handle organization_members)
+    // No local DB cleanup needed - members fetched from GitHub API
     return NextResponse.json({ success: true });
   }
 
@@ -283,6 +263,9 @@ export async function POST(
         creatorUserId: currentUser.id,
         creatorRole: membership?.role === "member" ? "Member" : "Lead",
       });
+
+      // Members are fetched directly from GitHub API, no local sync needed
+
       return NextResponse.json(
         { organization: updated, githubSynced: true },
         { headers: { "Cache-Control": "no-store" } },
@@ -301,19 +284,11 @@ export async function POST(
     }
   }
 
-  const members = await getOrganizationMembers(dbOrg.id);
-  const currentlyMember = members.some((m) => m.id === currentUser.id);
-  const shouldJoin =
-    body.action === "join"
-      ? true
-      : body.action === "leave"
-        ? false
-        : !currentlyMember;
-
-  const result = await setOrganizationMembership(dbOrg.id, currentUser.id, shouldJoin);
-  return NextResponse.json(result, {
-    headers: { "Cache-Control": "no-store" },
-  });
+  // Invalid action
+  return NextResponse.json(
+    { error: "Invalid action" },
+    { status: 400 },
+  );
 }
 
 export async function PATCH(
@@ -334,11 +309,18 @@ export async function PATCH(
     );
   }
 
-  const members = await getOrganizationMembers(dbOrg.id);
-  const currentMembership = members.find((m) => m.id === currentUser.id);
-  if (currentMembership?.role !== "Lead") {
+  // Check if current user is GitHub admin
+  let isGitHubAdmin = false;
+  try {
+    const githubRole = await getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug);
+    isGitHubAdmin = githubRole?.role === "admin";
+  } catch {
+    // If GitHub check fails, continue without it
+  }
+
+  if (!isGitHubAdmin) {
     return NextResponse.json(
-      { error: "Only organization leads can update organization settings." },
+      { error: "Only GitHub admins can update organization settings." },
       { status: 403 },
     );
   }
