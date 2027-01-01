@@ -48,9 +48,7 @@ export function DeveloperCard({
   // Fetch GitHub data on mount
   useEffect(() => {
     console.log("[DeveloperCard] Fetching GitHub data for:", username);
-    fetch(`https://api.github.com/users/${username}?t=${Date.now()}`, {
-      cache: "no-store",
-    })
+    fetch(`/api/github/user/${username}`)
       .then(res => res.json())
       .then(data => {
         console.log("[DeveloperCard] GitHub data received:", {
