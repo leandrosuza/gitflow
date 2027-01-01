@@ -29,10 +29,12 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
   const [loadingDirs, setLoadingDirs] = useState<Set<string>>(new Set());
   const [treeData, setTreeData] = useState<FileNode[]>(() => {
     // Initialize: mark dirs as not loaded
-    return files.map((f) => ({
+    const initialized = files.map((f) => ({
       ...f,
       loaded: f.type === "file",
     }));
+    console.log("Initial treeData:", initialized);
+    return initialized;
   });
 
   const toggleDir = async (path: string) => {
@@ -67,7 +69,7 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
           const children = await onExpandDir(path);
           console.log(`Loaded ${children.length} items for ${path}:`, children);
           
-          // Update the node with children
+          // Update the node with children - mark dirs as not loaded so they can be expanded
           setTreeData((prev) => {
             return prev.map((n) => {
               if (n.path === path) {
@@ -75,7 +77,7 @@ export function FileTree({ owner, repo, files, onFileClick, selectedPath, onExpa
                   ...n,
                   children: children.map((c) => ({
                     ...c,
-                    loaded: c.type === "file",
+                    loaded: c.type === "file", // Only files are loaded, dirs can be expanded
                   })),
                   loaded: true,
                 };
