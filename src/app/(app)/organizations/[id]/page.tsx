@@ -32,7 +32,7 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
         name: member.login,
         username: member.login,
         avatar: member.avatar_url || "",
-        role: member.role === "admin" ? "Lead" : "Member",
+        role: (member.role === "admin" ? "Lead" : "Member") as "Lead" | "Core Member" | "Member",
         joinedAt: "Joined",
       }));
     } catch {
@@ -81,11 +81,22 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
     creatorUserId: dbOrg.creatorUserId,
     topics: dbOrg.topics,
     teamMembers,
-    teamProjects: [],
+    teamProjects: [] as Array<{
+      id: string;
+      name: string;
+      description: string;
+      language: string;
+      languageColor: string;
+      stars: number;
+      forks: number;
+      issues: number;
+      pullRequests: number;
+    }>,
     activities: [],
     githubSynced: githubTeamMembers.length > 0,
-    githubUrl: githubTeamMembers.length > 0 ? `https://github.com/${dbOrg.slug}` : null,
+    githubUrl: githubTeamMembers.length > 0 ? `https://github.com/${dbOrg.slug}` : undefined,
   };
+}
 
   return organization;
 }

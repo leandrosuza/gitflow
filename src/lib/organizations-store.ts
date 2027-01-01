@@ -144,7 +144,6 @@ export interface CreateOrganizationInput {
   name: string;
   slug: string;
   description: string;
-  mission?: string;
   location?: string;
   website?: string;
   topics?: string[];
@@ -160,7 +159,6 @@ export function createStoredOrganization(
   const cleanDesc =
     input.description.trim() ||
     "Collaborative engineering organization building shared open-source tooling.";
-  const cleanMission = input.mission?.trim() || cleanDesc;
   const cleanWebsite = safeExternalUrl(input.website?.trim());
   const cleanAvatar = safeMediaUrl(input.avatar?.trim()) ?? "";
   const cleanCover = safeMediaUrl(input.coverImage?.trim()) ?? "";
@@ -174,7 +172,6 @@ export function createStoredOrganization(
     name: cleanName,
     slug: cleanSlug,
     description: cleanDesc,
-    mission: cleanMission,
     avatar: cleanAvatar,
     coverImage: cleanCover,
     location: input.location?.trim() || "Remote",

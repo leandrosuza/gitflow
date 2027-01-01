@@ -29,7 +29,6 @@ export async function GET() {
       name: org.name,
       slug: org.slug,
       description: org.description,
-      mission: org.mission,
       avatar: org.avatar ?? "",
       coverImage: org.coverImage ?? "",
       location: org.location ?? "Remote",

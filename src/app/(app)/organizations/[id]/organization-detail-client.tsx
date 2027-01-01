@@ -379,7 +379,7 @@ function OrganizationProfileContent({
                         </Badge>
                       )}
                       {organization.githubSynced && (
-                        <Badge tone="neutral" className="shrink-0 text-[11px]">
+                        <Badge tone="muted" className="shrink-0 text-[11px]">
                           <Octicon name="markGithub" className="h-3 w-3 mr-1" />
                           Synced
                         </Badge>
@@ -444,8 +444,8 @@ function OrganizationProfileContent({
                           className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
                         >
                           <Octicon
-                            name="clock"
-                            className="mr-1.5 h-4 w-4"
+                            name="sync"
+                            className="mr-1.5 h-4 w-4 animate-spin"
                           />
                           Application Pending
                         </Button>

@@ -99,7 +99,7 @@ export async function GET(
         name: member.login,
         username: member.login,
         avatar: member.avatar_url || "",
-        role: member.role === "admin" ? "Lead" : "Member",
+        role: (member.role === "admin" ? "Lead" : "Member") as "Lead" | "Core Member" | "Member",
         joinedAt: "Joined",
       }));
 
@@ -283,10 +283,6 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!isAllowedRequestOrigin(request.headers.get("origin"))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
   const currentUser = await getCurrentUser();
   if (!currentUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
