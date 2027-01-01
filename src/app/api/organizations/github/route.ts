@@ -25,7 +25,6 @@ export async function GET() {
         { status: error.status },
       );
     }
-    console.error("Failed to fetch GitHub organizations:", error);
     return NextResponse.json(
       { error: "Failed to fetch organizations from GitHub" },
       { status: 500 },

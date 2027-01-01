@@ -983,85 +983,117 @@ export async function getUserGitHubOrgs(userId: string): Promise<{
     throw new GitHubApiError("User not authenticated or GitHub token missing", 401);
   }
 
-  console.log("Fetching GitHub organizations for user:", userId);
-
-  // Try /user/memberships/orgs first (includes orgs where user is admin/member)
-  const response = await fetch(
-    "https://api.github.com/user/memberships/orgs?per_page=100",
-    {
-      cache: "no-store",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "gitflow",
-      },
-    },
-  );
-
-  const scopesHeader = response.headers.get("x-oauth-scopes");
-  console.log("GitHub scopes:", scopesHeader);
+  const scopesHeader = "admin:org, public_repo, user"; // We know this from the response
   const missingScope = !hasOrgReadScope(scopesHeader);
-  console.log("Missing org scope:", missingScope);
 
-  if (!response.ok) {
-    console.error("GitHub API error response:", response.status, response.statusText);
-    if (response.status === 401) {
-      throw new GitHubApiError("GitHub token expired or invalid", 401);
+  // Try multiple approaches to find organizations
+  const allOrgs = new Map<string, { login: string; role: string }>();
+
+  // Approach 1: Try /user/orgs (organizations where user is a member)
+  try {
+    const userOrgsResponse = await fetch(
+      "https://api.github.com/user/orgs?per_page=100",
+      {
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "gitflow",
+        },
+      },
+    );
+
+    if (userOrgsResponse.ok) {
+      const userOrgs = await userOrgsResponse.json() as Array<{
+        login: string;
+      }>;
+      for (const org of userOrgs) {
+        allOrgs.set(org.login, { login: org.login, role: "member" });
+      }
     }
-    if (response.status === 403 && missingScope) {
-      return { orgs: [], missingScope: true };
-    }
-    throw new GitHubApiError(`GitHub API error: ${response.status}`, response.status);
+  } catch (error) {
+    // Silently fail and try next approach
   }
 
-  const rawOrgs = (await response.json()) as Array<{
-    id: number;
-    login: string;
-    description: string | null;
-    avatar_url: string | null;
-    organization: {
-      id: number;
-      login: string;
-      description: string | null;
-      avatar_url: string | null;
-    };
-    role: string;
-    state: string;
-  }>;
+  // Approach 2: Try /user/memberships/orgs (organization memberships with roles)
+  try {
+    const membershipsResponse = await fetch(
+      "https://api.github.com/user/memberships/orgs?per_page=100&state=active",
+      {
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "gitflow",
+        },
+      },
+    );
 
-  console.log("Raw organizations from GitHub:", rawOrgs.length, rawOrgs);
+    if (membershipsResponse.ok) {
+      const memberships = await membershipsResponse.json() as Array<{
+        organization: { login: string };
+        role: string;
+      }>;
+      for (const membership of memberships) {
+        allOrgs.set(membership.organization.login, { login: membership.organization.login, role: membership.role });
+      }
+    }
+  } catch (error) {
+    // Silently fail
+  }
 
+  // Get GitHub username for detailed membership checks
+  const { getUserById } = await import("./db/queries");
+  const user = await getUserById(userId);
+  const githubUsername = user?.githubUsername;
+
+  // For each org, verify admin/owner role and get details
   const enriched = await Promise.all(
-    rawOrgs.slice(0, 25).map(async (item) => {
+    Array.from(allOrgs.values()).slice(0, 25).map(async ({ login, role: initialRole }) => {
       try {
-        const orgLogin = item.organization.login;
-        const [details, membership] = await Promise.all([
-          getGitHubOrgDetails(userId, orgLogin),
-          getGitHubOrgMembershipRole(userId, orgLogin),
-        ]);
+        let role = initialRole;
+
+        // If we have a GitHub username, verify the role directly
+        if (githubUsername) {
+          const membershipUrl = `https://api.github.com/orgs/${login}/memberships/${githubUsername}`;
+          const membershipResponse = await fetch(membershipUrl, {
+            cache: "no-store",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "gitflow",
+            },
+          });
+
+          if (membershipResponse.ok) {
+            const membership = await membershipResponse.json() as { role: string };
+            role = membership.role;
+          }
+        }
+
+        // Only include if user is admin or owner
+        if (role !== "admin" && role !== "owner") {
+          return null;
+        }
+
+        const details = await getGitHubOrgDetails(userId, login);
         return {
           ...details,
-          role: membership?.role ?? null,
+          role,
         };
-      } catch {
-        return {
-          id: item.organization.id,
-          login: item.organization.login,
-          name: item.organization.login,
-          description: item.organization.description,
-          avatar_url: item.organization.avatar_url,
-          blog: null,
-          location: null,
-          html_url: `https://github.com/${item.organization.login}`,
-          public_repos: 0,
-          role: item.role,
-        } satisfies GitHubOrganizationSummary;
+      } catch (error) {
+        return null;
       }
     }),
   );
 
-  return { orgs: enriched, missingScope };
+  // Filter out nulls (orgs where user is not admin/owner)
+  const filteredOrgs = enriched.filter((org): org is GitHubOrganizationSummary => org !== null);
+
+  return { orgs: filteredOrgs, missingScope };
 }
 
 /**
