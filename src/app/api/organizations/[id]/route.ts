@@ -33,7 +33,6 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const currentUser = await getCurrentUser();
-  console.log("[Org API] Current user:", currentUser?.id, currentUser?.username);
 
   const { id } = await params;
   const decodedId = decodeURIComponent(id).trim();
