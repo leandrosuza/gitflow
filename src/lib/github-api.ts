@@ -234,3 +234,71 @@ export async function unfollowUserOnGitHub(userId: string, githubUsername: strin
 
   return response.status === 204;
 }
+
+/**
+ * Busca os seguidores de um usuário no GitHub
+ * Documentação: https://docs.github.com/en/rest/users/followers#list-followers-of-a-user
+ * Retorna usuários que seguem o usuário especificado
+ */
+export async function getUserGitHubFollowers(userId: string, githubUsername: string, options: {
+  per_page?: number;
+  page?: number;
+} = {}) {
+  const params = new URLSearchParams({
+    per_page: String(options.per_page ?? 30),
+    page: String(options.page ?? 1),
+  });
+
+  const response = await fetchGitHubApi(
+    userId,
+    `/users/${githubUsername}/followers?${params.toString()}`,
+  );
+
+  const followers = (await response.json()) as Array<{
+    login: string;
+    id: number;
+    avatar_url: string;
+    html_url: string;
+    name: string | null;
+    bio: string | null;
+    followers: number;
+    following: number;
+    public_repos: number;
+  }>;
+
+  return followers;
+}
+
+/**
+ * Busca os usuários que um usuário segue no GitHub
+ * Documentação: https://docs.github.com/en/rest/users/followers#list-the-users-that-a-user-follows
+ * Retorna usuários que o usuário especificado segue
+ */
+export async function getUserGitHubFollowing(userId: string, githubUsername: string, options: {
+  per_page?: number;
+  page?: number;
+} = {}) {
+  const params = new URLSearchParams({
+    per_page: String(options.per_page ?? 30),
+    page: String(options.page ?? 1),
+  });
+
+  const response = await fetchGitHubApi(
+    userId,
+    `/users/${githubUsername}/following?${params.toString()}`,
+  );
+
+  const following = (await response.json()) as Array<{
+    login: string;
+    id: number;
+    avatar_url: string;
+    html_url: string;
+    name: string | null;
+    bio: string | null;
+    followers: number;
+    following: number;
+    public_repos: number;
+  }>;
+
+  return following;
+}

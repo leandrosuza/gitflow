@@ -56,7 +56,7 @@ export function UserStatsModal({
   const [data, setData] = useState<User[] | Repo[]>(initialData);
 
   useEffect(() => {
-    if (isOpen && type !== "repos" && userId) {
+    if (isOpen && userId) {
       fetchData();
     }
   }, [isOpen, type, userId]);
@@ -64,15 +64,19 @@ export function UserStatsModal({
   const fetchData = async () => {
     if (!userId) return;
     setLoading(true);
+    setData([]); // Clear data before fetching
     try {
       const endpoint = type === "followers" ? "followers" : "following";
       const response = await fetch(`/api/user/${userId}/${endpoint}?limit=50`);
       if (response.ok) {
         const result = await response.json();
         setData(result);
+      } else {
+        setData([]); // Empty array if error
       }
     } catch (error) {
       console.error(`Failed to fetch ${type}:`, error);
+      setData([]);
     } finally {
       setLoading(false);
     }
