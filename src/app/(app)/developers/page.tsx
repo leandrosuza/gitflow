@@ -78,6 +78,11 @@ async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
     currentUserId: currentUser?.id,
   });
 
+  // Extract GitHub usernames for batch fetch
+  const githubUsernames = developers
+    .map(d => d.githubUsername)
+    .filter((username): username is string => username !== null && username !== undefined);
+
   return (
     <div>
       <PageBanner
@@ -118,6 +123,7 @@ async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
                 isOwnProfile={developer.id === currentUser?.id}
                 userId={developer.id}
                 githubRepos={[]}
+                githubUsername={developer.githubUsername ?? undefined}
               />
             ))}
           </div>

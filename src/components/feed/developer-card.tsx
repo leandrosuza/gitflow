@@ -22,6 +22,10 @@ export interface DeveloperCardProps {
   isOwnProfile?: boolean;
   userId?: string;
   githubRepos?: any[];
+  githubUsername?: string;
+  onFollowChange?: (username: string, isFollowing: boolean, followerCount: number) => void;
+  initialFollowingStatus?: boolean;
+  initialFollowersCount?: number;
 }
 
 export function DeveloperCard({
@@ -37,9 +41,15 @@ export function DeveloperCard({
   isOwnProfile = false,
   userId,
   githubRepos,
+  githubUsername,
+  onFollowChange,
+  initialFollowingStatus = false,
+  initialFollowersCount,
 }: DeveloperCardProps) {
   const [githubData, setGithubData] = useState<{ followers: number; following: number; repos: number } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFollowing, setIsFollowing] = useState(initialFollowingStatus);
+  const [isFollowLoading, setIsFollowLoading] = useState(false);
   const [followersModalOpen, setFollowersModalOpen] = useState(false);
   const [followingModalOpen, setFollowingModalOpen] = useState(false);
   const [reposModalOpen, setReposModalOpen] = useState(false);
@@ -48,29 +58,86 @@ export function DeveloperCard({
 
   // Fetch GitHub data on mount
   useEffect(() => {
-    console.log("[DeveloperCard] Fetching GitHub data for:", username);
-    setIsLoading(true);
-    fetch(`/api/github/user/${username}`)
-      .then(res => res.json())
-      .then(data => {
-        console.log("[DeveloperCard] GitHub data received:", {
-          username,
-          followers: data.followers,
-          following: data.following,
-          repos: data.public_repos,
+    if (githubUsername) {
+      console.log("[DeveloperCard] Fetching GitHub data for:", githubUsername);
+      setIsLoading(true);
+      fetch(`/api/github/user/${githubUsername}`)
+        .then(res => res.json())
+        .then(data => {
+          console.log("[DeveloperCard] GitHub data received:", {
+            username: githubUsername,
+            followers: data.followers,
+            following: data.following,
+            repos: data.public_repos,
+          });
+          setGithubData({
+            followers: data.followers,
+            following: data.following,
+            repos: data.public_repos,
+          });
+          setIsLoading(false);
+        })
+        .catch(err => {
+          console.error("[DeveloperCard] Failed to fetch GitHub data:", err);
+          setIsLoading(false);
         });
-        setGithubData({
-          followers: data.followers,
-          following: data.following,
-          repos: data.public_repos,
-        });
-        setIsLoading(false);
-      })
-      .catch(err => {
-        console.error("[DeveloperCard] Failed to fetch GitHub data:", err);
-        setIsLoading(false);
+    }
+  }, [githubUsername]);
+
+  // Update following status when prop changes
+  useEffect(() => {
+    setIsFollowing(initialFollowingStatus);
+  }, [initialFollowingStatus]);
+
+  const handleFollow = async () => {
+    if (!githubUsername) return;
+
+    setIsFollowLoading(true);
+    try {
+      const response = await fetch("/api/github/follow", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ githubUsername }),
       });
-  }, [username]);
+
+      const result = await response.json();
+      if (result.success) {
+        setIsFollowing(true);
+        const newCount = (githubData?.followers ?? 0) + 1;
+        setGithubData(prev => prev ? { ...prev, followers: newCount } : null);
+        onFollowChange?.(githubUsername, true, newCount);
+      }
+    } catch (error) {
+      console.error("[DeveloperCard] Failed to follow:", error);
+    } finally {
+      setIsFollowLoading(false);
+    }
+  };
+
+  const handleUnfollow = async () => {
+    if (!githubUsername) return;
+
+    setIsFollowLoading(true);
+    try {
+      const response = await fetch("/api/github/follow", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ githubUsername }),
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        setIsFollowing(false);
+        const newCount = Math.max(0, (githubData?.followers ?? 0) - 1);
+        setGithubData(prev => prev ? { ...prev, followers: newCount } : null);
+        onFollowChange?.(githubUsername, false, newCount);
+      }
+    } catch (error) {
+      console.error("[DeveloperCard] Failed to unfollow:", error);
+    } finally {
+      setIsFollowLoading(false);
+    }
+  };
 
   const stats: { value: number; label: string; onClick: () => void }[] = [
     {
@@ -132,9 +199,38 @@ export function DeveloperCard({
               @{username}
             </Text>
           </div>
-          <Badge tone="default" className="text-[11px] shrink-0">
-            {level}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge tone="default" className="text-[11px] shrink-0">
+              {level}
+            </Badge>
+            {!isOwnProfile && githubUsername && (
+              <Button
+                key={`follow-btn-${isFollowing}`}
+                variant={isFollowing ? "secondary" : "primary"}
+                className="h-7 px-2 text-[11px] font-semibold rounded-none whitespace-nowrap"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  isFollowing ? handleUnfollow() : handleFollow();
+                }}
+                disabled={isFollowLoading}
+              >
+                {isFollowLoading ? (
+                  <Octicon name="sync" className="h-3 w-3 shrink-0 animate-spin" />
+                ) : isFollowing ? (
+                  <>
+                    <Octicon name="check" className="h-3 w-3 shrink-0" />
+                    Following
+                  </>
+                ) : (
+                  <>
+                    <Octicon name="plus" className="h-3 w-3 shrink-0" />
+                    Follow
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
