@@ -16,7 +16,6 @@ export interface DeveloperCardProps {
   avatar?: string;
   bio?: string;
   location?: string;
-  teamsCount?: number;
   languages?: string[];
   xp?: number;
   isOwnProfile?: boolean;
@@ -35,7 +34,6 @@ export function DeveloperCard({
   avatar,
   bio,
   location,
-  teamsCount = 0,
   languages = [],
   xp = 0,
   isOwnProfile = false,
@@ -53,7 +51,6 @@ export function DeveloperCard({
   const [followersModalOpen, setFollowersModalOpen] = useState(false);
   const [followingModalOpen, setFollowingModalOpen] = useState(false);
   const [reposModalOpen, setReposModalOpen] = useState(false);
-  const [teamsModalOpen, setTeamsModalOpen] = useState(false);
   const level = getLevelFromXP(xp);
 
   // Set initial data from props
@@ -139,11 +136,6 @@ export function DeveloperCard({
       value: githubData?.repos ?? 0,
       label: "repos",
       onClick: () => setReposModalOpen(true),
-    },
-    {
-      value: teamsCount,
-      label: teamsCount === 1 ? "org" : "orgs",
-      onClick: () => setTeamsModalOpen(true),
     },
   ];
 
@@ -306,14 +298,6 @@ export function DeveloperCard({
         onClose={() => setReposModalOpen(false)}
         title="Repositories"
         type="repos"
-        userId={userId}
-        username={username}
-      />
-      <UserStatsModal
-        isOpen={teamsModalOpen}
-        onClose={() => setTeamsModalOpen(false)}
-        title="Organizations"
-        type="organizations"
         userId={userId}
         username={username}
       />

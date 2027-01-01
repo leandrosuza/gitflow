@@ -14,7 +14,6 @@ import {
 // ---------- Enums ----------
 
 export const levelEnum = pgEnum("level", ["Aprendiz", "Junior", "Pleno", "Senior"]);
-export const teamRoleEnum = pgEnum("team_role", ["Lead", "Core Member", "Member"]);
 export const workTypeEnum = pgEnum("work_type", ["Remote", "Hybrid", "On-site"]);
 export const employmentTypeEnum = pgEnum("employment_type", [
   "Full-time",
@@ -85,38 +84,6 @@ export const sessions = pgTable("sessions", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
-
-// ---------- Teams ----------
-
-export const teams = pgTable("teams", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
-  description: text("description").notNull(),
-  mission: text("mission").notNull(),
-  avatar: text("avatar"),
-  coverImage: text("cover_image"),
-  location: text("location"),
-  website: text("website"),
-  xp: integer("xp").notNull().default(0),
-  topics: text("topics").array().notNull().default([]),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-export const teamMembers = pgTable(
-  "team_members",
-  {
-    teamId: uuid("team_id")
-      .notNull()
-      .references(() => teams.id, { onDelete: "cascade" }),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    role: teamRoleEnum("role").notNull().default("Member"),
-    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [primaryKey({ columns: [t.teamId, t.userId] })],
-);
 
 // ---------- Projects ----------
 

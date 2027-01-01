@@ -10,7 +10,6 @@ interface Developer {
   avatar?: string | null;
   bio?: string | null;
   location?: string | null;
-  teamsCount: number;
   skills: string[];
   xp: number;
   isOwnProfile: boolean;
@@ -97,7 +96,7 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
           avatar={developer.avatar ?? undefined}
           bio={developer.bio ?? undefined}
           location={developer.location ?? undefined}
-          teamsCount={developer.teamsCount}
+          teamsCount={0}
           languages={developer.skills}
           xp={developer.xp}
           isOwnProfile={developer.isOwnProfile}
