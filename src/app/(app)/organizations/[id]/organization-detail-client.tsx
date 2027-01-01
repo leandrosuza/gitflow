@@ -81,7 +81,7 @@ function OrganizationProfileContent({
 
   const totalStars = useMemo(
     () =>
-      organization.teamProjects.reduce(
+      (organization.teamProjects || []).reduce(
         (sum, project) => sum + project.stars,
         0
       ),
@@ -90,7 +90,7 @@ function OrganizationProfileContent({
 
   const totalForks = useMemo(
     () =>
-      organization.teamProjects.reduce(
+      (organization.teamProjects || []).reduce(
         (sum, project) => sum + project.forks,
         0
       ),
@@ -99,7 +99,7 @@ function OrganizationProfileContent({
 
   const availableLanguages = useMemo(() => {
     const unique = Array.from(
-      new Set(organization.teamProjects.map((p) => p.language))
+      new Set((organization.teamProjects || []).map((p) => p.language))
     );
     return ["All", ...unique];
   }, [organization.teamProjects]);
@@ -107,7 +107,7 @@ function OrganizationProfileContent({
   const filteredProjects = useMemo(() => {
     const q = projectQuery.trim().toLowerCase();
 
-    return organization.teamProjects.filter((project) => {
+    return (organization.teamProjects || []).filter((project) => {
       const matchesLanguage =
         selectedLanguage === "All" || project.language === selectedLanguage;
       const matchesQuery =
@@ -122,7 +122,7 @@ function OrganizationProfileContent({
   const filteredMembers = useMemo(() => {
     const q = memberQuery.trim().toLowerCase();
 
-    return organization.teamMembers.filter((member) => {
+    return (organization.teamMembers || []).filter((member) => {
       const matchesRole = roleFilter === "All" || member.role === roleFilter;
       const matchesQuery =
         !q ||
@@ -135,7 +135,7 @@ function OrganizationProfileContent({
 
   const leadsAndMaintainers = useMemo(
     () =>
-      organization.teamMembers.filter(
+      (organization.teamMembers || []).filter(
         (member) => member.role === "Lead" || member.role === "Core Member"
       ),
     [organization.teamMembers]
@@ -186,17 +186,17 @@ function OrganizationProfileContent({
     {
       id: "projects",
       label: "Projects",
-      count: organization.teamProjects.length,
+      count: (organization.teamProjects || []).length,
     },
     {
       id: "members",
       label: "Members",
-      count: organization.teamMembers.length,
+      count: (organization.teamMembers || []).length,
     },
     {
       id: "activity",
       label: "Activity",
-      count: organization.activities.length,
+      count: (organization.activities || []).length,
     },
     { id: "about", label: "About" },
   ];
