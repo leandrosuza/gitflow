@@ -194,10 +194,10 @@ export function DeveloperCard({
             className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200 hover:text-accent"
           >
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
-              <Octicon name="star" className="h-3.5 w-3.5 shrink-0 text-fg-muted transition-colors duration-200 hover:text-accent" />
-              <span className="truncate transition-colors duration-200 hover:text-accent">{followers.toLocaleString("en-US")}</span>
+              <Octicon name="star" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+              <span className="truncate">{followers.toLocaleString("en-US")}</span>
             </span>
-            <span className="truncate text-[11px] text-fg-subtle transition-colors duration-200 hover:text-accent">followers</span>
+            <span className="truncate text-[11px] text-fg-subtle">followers</span>
           </button>
           <button
             type="button"
@@ -209,10 +209,10 @@ export function DeveloperCard({
             className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200 hover:text-accent"
           >
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
-              <Octicon name="heart" className="h-3.5 w-3.5 shrink-0 text-fg-muted transition-colors duration-200 hover:text-accent" />
-              <span className="truncate transition-colors duration-200 hover:text-accent">{following.toLocaleString("en-US")}</span>
+              <Octicon name="heart" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+              <span className="truncate">{following.toLocaleString("en-US")}</span>
             </span>
-            <span className="truncate text-[11px] text-fg-subtle transition-colors duration-200 hover:text-accent">following</span>
+            <span className="truncate text-[11px] text-fg-subtle">following</span>
           </button>
           <button
             type="button"
@@ -224,10 +224,10 @@ export function DeveloperCard({
             className="flex min-w-0 flex-col gap-0.5 text-left transition-colors duration-200 hover:text-accent"
           >
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
-              <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-muted transition-colors duration-200 hover:text-accent" />
-              <span className="truncate transition-colors duration-200 hover:text-accent">{repositories.toLocaleString("en-US")}</span>
+              <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+              <span className="truncate">{repositories.toLocaleString("en-US")}</span>
             </span>
-            <span className="truncate text-[11px] text-fg-subtle transition-colors duration-200 hover:text-accent">repos</span>
+            <span className="truncate text-[11px] text-fg-subtle">repos</span>
           </button>
         </div>
       </div>
