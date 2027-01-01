@@ -1,4 +1,4 @@
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, or, like, gte, lte } from "drizzle-orm";
 import { db } from "./client";
 import { users, sessions, follows, projects } from "./schema";
 
@@ -294,4 +294,167 @@ export async function getFollowing(userId: string, limit = 20, offset = 0) {
     .orderBy(desc(follows.createdAt))
     .limit(limit)
     .offset(offset);
+}
+
+// ---------- Developer Listing Queries ----------
+
+export async function getDevelopers(filters: {
+  search?: string;
+  level?: string;
+  show?: "all" | "following" | "popular" | "recent";
+  currentUserId?: string;
+  limit?: number;
+  offset?: number;
+}) {
+  const { search, level, show, currentUserId, limit = 30, offset = 0 } = filters;
+
+  const conditions = [];
+
+  // Search filter (name or username)
+  if (search && search.trim()) {
+    const searchTerm = `%${search.toLowerCase()}%`;
+    conditions.push(
+      or(
+        like(sql`LOWER(${users.name})`, searchTerm),
+        like(sql`LOWER(${users.username})`, searchTerm)
+      )
+    );
+  }
+
+  // Level filter
+  if (level && level !== "All") {
+    const xpThresholds: Record<string, number> = {
+      Aprendiz: 0,
+      Junior: 1000,
+      Pleno: 5000,
+      Senior: 15000,
+    };
+    const nextThresholds: Record<string, number> = {
+      Aprendiz: 1000,
+      Junior: 5000,
+      Pleno: 15000,
+      Senior: Infinity,
+    };
+    conditions.push(
+      and(
+        gte(users.xp, xpThresholds[level]),
+        lte(users.xp, nextThresholds[level])
+      )
+    );
+  }
+
+  // Show filter
+  if (show === "popular") {
+    conditions.push(gte(users.followersCount, 2000));
+  } else if (show === "recent") {
+    conditions.push(gte(users.githubPublicRepos, 50));
+  }
+
+  const query = db
+    .select({
+      id: users.id,
+      name: users.name,
+      username: users.username,
+      avatar: users.avatar,
+      bio: users.bio,
+      location: users.location,
+      followersCount: users.followersCount,
+      githubFollowing: users.githubFollowing,
+      githubPublicRepos: users.githubPublicRepos,
+      xp: users.xp,
+      level: users.level,
+      skills: users.skills,
+      company: users.company,
+      website: users.website,
+    })
+    .from(users)
+    .orderBy(desc(users.xp))
+    .limit(limit)
+    .offset(offset);
+
+  if (conditions.length > 0) {
+    query.where(and(...conditions));
+  }
+
+  const developers = await query;
+
+  // If filtering by following, check follow status for each developer
+  if (show === "following" && currentUserId) {
+    const followingIds = developers.map((d) => d.id);
+    const followRecords = await db
+      .select({ followingId: follows.followingId })
+      .from(follows)
+      .where(
+        and(
+          eq(follows.followerId, currentUserId),
+          sql`${follows.followingId} = ANY(${followingIds})`
+        )
+      );
+    const followingSet = new Set(followRecords.map((f) => f.followingId));
+    return developers.filter((d) => followingSet.has(d.id));
+  }
+
+  return developers;
+}
+
+export async function getDeveloperCount(filters: {
+  search?: string;
+  level?: string;
+  show?: "all" | "following" | "popular" | "recent";
+  currentUserId?: string;
+}) {
+  const { search, level, show, currentUserId } = filters;
+
+  const conditions = [];
+
+  // Search filter
+  if (search && search.trim()) {
+    const searchTerm = `%${search.toLowerCase()}%`;
+    conditions.push(
+      or(
+        like(sql`LOWER(${users.name})`, searchTerm),
+        like(sql`LOWER(${users.username})`, searchTerm)
+      )
+    );
+  }
+
+  // Level filter
+  if (level && level !== "All") {
+    const xpThresholds: Record<string, number> = {
+      Aprendiz: 0,
+      Junior: 1000,
+      Pleno: 5000,
+      Senior: 15000,
+    };
+    const nextThresholds: Record<string, number> = {
+      Aprendiz: 1000,
+      Junior: 5000,
+      Pleno: 15000,
+      Senior: Infinity,
+    };
+    conditions.push(
+      and(
+        gte(users.xp, xpThresholds[level]),
+        lte(users.xp, nextThresholds[level])
+      )
+    );
+  }
+
+  // Show filter
+  if (show === "popular") {
+    conditions.push(gte(users.followersCount, 2000));
+  } else if (show === "recent") {
+    conditions.push(gte(users.githubPublicRepos, 50));
+  }
+
+  const query = db
+    .select({ count: sql<number>`count(*)` })
+    .from(users);
+
+  if (conditions.length > 0) {
+    query.where(and(...conditions));
+  }
+
+  const [result] = await query;
+  return result?.count ?? 0;
 }
