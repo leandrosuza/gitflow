@@ -1,17 +1,26 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getUserGitHubToken } from "@/lib/db/queries";
+import { isValidGitHubSegment } from "@/lib/github-api";
+import { isAllowedRequestOrigin } from "@/lib/oauth";
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ username: string }> }
 ) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { username } = await params;
+  const normalizedUsername = username.trim();
+  if (!isValidGitHubSegment(normalizedUsername)) {
+    return NextResponse.json({ error: "Invalid username" }, { status: 400 });
+  }
 
   try {
-    // Try to use authenticated request if user has token
-    const user = await getCurrentUser();
-    const token = user ? await getUserGitHubToken(user.id) : null;
+    const token = await getUserGitHubToken(user.id);
 
     const headers: HeadersInit = {
       Accept: "application/vnd.github+json",
@@ -20,18 +29,14 @@ export async function GET(
 
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
-      console.log("[GitHubUserAPI] Using authenticated request for:", username);
-    } else {
-      console.log("[GitHubUserAPI] Using public API for:", username);
     }
 
-    const response = await fetch(`https://api.github.com/users/${username}`, {
-      headers,
-      cache: "no-store",
-    });
+    const response = await fetch(
+      `https://api.github.com/users/${encodeURIComponent(normalizedUsername)}`,
+      { headers, cache: "no-store" },
+    );
 
     if (!response.ok) {
-      console.error("[GitHubUserAPI] GitHub API error:", response.status);
       return NextResponse.json(
         { error: "Failed to fetch GitHub user" },
         { status: response.status }
@@ -39,12 +44,9 @@ export async function GET(
     }
 
     const data = await response.json();
-    console.log("[GitHubUserAPI] GitHub data received for", username, ":", {
-      followers: data.followers,
-      following: data.following,
-      public_repos: data.public_repos,
+    return NextResponse.json(data, {
+      headers: { "Cache-Control": "no-store" },
     });
-    return NextResponse.json(data);
   } catch (error) {
     console.error("[GitHubUserAPI] Failed to fetch GitHub user:", error);
     return NextResponse.json(
@@ -59,33 +61,51 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ username: string }> }
 ) {
+  if (!isAllowedRequestOrigin(request.headers.get("origin"), request)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { username } = await params;
+  const normalizedUsername = username.trim();
+  if (!isValidGitHubSegment(normalizedUsername)) {
+    return NextResponse.json({ error: "Invalid username" }, { status: 400 });
+  }
 
   try {
-    const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json({ isFollowing: false }, { status: 200 });
-    }
-
     const token = await getUserGitHubToken(user.id);
     if (!token) {
-      return NextResponse.json({ isFollowing: false }, { status: 200 });
+      return NextResponse.json(
+        { isFollowing: false },
+        { status: 200, headers: { "Cache-Control": "no-store" } },
+      );
     }
 
-    const response = await fetch(`https://api.github.com/user/following/${username}`, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "User-Agent": "GitFlow/1.0",
-        Authorization: `Bearer ${token}`,
+    const response = await fetch(
+      `https://api.github.com/user/following/${encodeURIComponent(normalizedUsername)}`,
+      {
+        headers: {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "GitFlow/1.0",
+          Authorization: `Bearer ${token}`,
+        },
+        cache: "no-store",
       },
-      cache: "no-store",
-    });
+    );
 
-    const isFollowing = response.ok;
-    console.log("[GitHubUserAPI] Following status for", username, ":", isFollowing);
-    return NextResponse.json({ isFollowing });
+    return NextResponse.json(
+      { isFollowing: response.ok },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("[GitHubUserAPI] Failed to check following status:", error);
-    return NextResponse.json({ isFollowing: false }, { status: 200 });
+    return NextResponse.json(
+      { isFollowing: false },
+      { status: 200, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }

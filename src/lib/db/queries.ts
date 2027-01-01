@@ -2,6 +2,13 @@ import { eq, and, desc, sql, or, like, gte } from "drizzle-orm";
 import { db } from "./client";
 import { users, sessions, projects, organizations, organizationApplications } from "./schema";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: string): boolean {
+  return UUID_REGEX.test(value);
+}
+
 // ---------- Session Queries ----------
 
 export async function createSession(userId: string, token: string, expiresAt: Date) {
@@ -36,6 +43,14 @@ export async function updateUserGitHubProfile(userId: string, data: {
   await db
     .update(users)
     .set(data)
+    .where(eq(users.id, userId));
+}
+
+export async function updateUserAvatar(userId: string, avatar: string | null, githubUpdatedAt: Date = new Date()) {
+  if (!isUuid(userId)) return;
+  await db
+    .update(users)
+    .set({ avatar, githubUpdatedAt })
     .where(eq(users.id, userId));
 }
 
@@ -124,6 +139,7 @@ export async function upsertUserFromGitHub(data: {
 }
 
 export async function getUserById(id: string) {
+  if (!isUuid(id)) return null;
   const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
   return user ?? null;
 }
@@ -453,6 +469,15 @@ export async function upsertOrganization(data: {
   return orgRecord;
 }
 
+export async function deleteOrganizationById(organizationId: string) {
+  if (!isUuid(organizationId)) return false;
+  const deleted = await db
+    .delete(organizations)
+    .where(eq(organizations.id, organizationId))
+    .returning({ id: organizations.id });
+  return deleted.length > 0;
+}
+
 // ---------- Organization Application Queries ----------
 
 export async function createApplication(organizationId: string, userId: string) {
@@ -502,13 +527,23 @@ export async function getApplicationsByOrganization(organizationId: string) {
 
 export async function reviewApplication(
   applicationId: string,
+  organizationId: string,
   status: "approved" | "rejected",
   reviewedBy: string
 ) {
+  if (!isUuid(applicationId) || !isUuid(organizationId)) {
+    return { success: false, message: "Application not found" };
+  }
+
   const [application] = await db
     .select()
     .from(organizationApplications)
-    .where(eq(organizationApplications.id, applicationId))
+    .where(
+      and(
+        eq(organizationApplications.id, applicationId),
+        eq(organizationApplications.organizationId, organizationId)
+      )
+    )
     .limit(1);
 
   if (!application) {
@@ -522,7 +557,12 @@ export async function reviewApplication(
       reviewedAt: new Date(),
       reviewedBy,
     })
-    .where(eq(organizationApplications.id, applicationId));
+    .where(
+      and(
+        eq(organizationApplications.id, applicationId),
+        eq(organizationApplications.organizationId, organizationId)
+      )
+    );
 
   // Note: Approved application no longer adds to local cache
   // Members are fetched directly from GitHub API

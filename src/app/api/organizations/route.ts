@@ -111,7 +111,7 @@ interface CreateOrgPayload {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isAllowedRequestOrigin(request.headers.get("origin"))) {
+  if (!isAllowedRequestOrigin(request.headers.get("origin"), request)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

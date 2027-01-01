@@ -33,8 +33,36 @@ export function isHttpsAppUrl(): boolean {
 
 export function isAllowedRequestOrigin(
   originHeader: string | null | undefined,
+  request?: Request,
 ): boolean {
-  return Boolean(originHeader && originHeader === getExpectedOrigin());
+  if (!originHeader) return false;
+  if (originHeader === getExpectedOrigin()) return true;
+
+  if (request) {
+    try {
+      const originUrl = new URL(originHeader);
+      const forwardedHost = request.headers
+        .get("x-forwarded-host")
+        ?.split(",")[0]
+        ?.trim();
+      const host = forwardedHost || request.headers.get("host")?.trim();
+      if (!host) return false;
+
+      const forwardedProto = request.headers
+        .get("x-forwarded-proto")
+        ?.split(",")[0]
+        ?.trim()
+        .toLowerCase();
+      const proto = forwardedProto || originUrl.protocol.replace(":", "");
+      if (proto !== "http" && proto !== "https") return false;
+
+      return originUrl.origin === `${proto}://${host}`;
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
 }
 
 export function getGitHubRedirectUri(): string {

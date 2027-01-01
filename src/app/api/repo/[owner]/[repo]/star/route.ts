@@ -54,7 +54,7 @@ async function handleToggle(
   params: Promise<{ owner: string; repo: string }>,
   shouldStar: boolean,
 ) {
-  if (!isAllowedRequestOrigin(request.headers.get("origin"))) {
+  if (!isAllowedRequestOrigin(request.headers.get("origin"), request)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

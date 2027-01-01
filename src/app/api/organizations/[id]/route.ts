@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { db } from "@/lib/db/client";
-import { organizations } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { isAllowedRequestOrigin } from "@/lib/oauth";
 import {
+  deleteOrganizationById,
   getOrganizationByIdOrSlug,
   upsertOrganization,
-  getUserById,
 } from "@/lib/db/queries";
 import {
   GitHubApiError,
@@ -35,6 +33,9 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const { id } = await params;
   const decodedId = decodeURIComponent(id).trim();
@@ -173,6 +174,10 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  if (!isAllowedRequestOrigin(request.headers.get("origin"), request)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const currentUser = await getCurrentUser();
   if (!currentUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -209,7 +214,7 @@ export async function POST(
       );
     }
 
-    await db.delete(organizations).where(eq(organizations.id, dbOrg.id));
+    await deleteOrganizationById(dbOrg.id);
     return NextResponse.json({ success: true });
   }
 
@@ -295,6 +300,10 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  if (!isAllowedRequestOrigin(request.headers.get("origin"), request)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const currentUser = await getCurrentUser();
   if (!currentUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

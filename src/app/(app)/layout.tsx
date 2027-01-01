@@ -1,10 +1,20 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Navbar } from "@/components/layout/navbar";
 import { MessagesDock } from "@/components/layout/messages-dock";
 import { Toaster } from "@/components/ui/toaster";
 import { PageTransition } from "@/components/layout/page-transition";
 import { NavigationTracker } from "@/components/ui/back-button";
+
+async function AuthGuard() {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/login");
+  }
+  return null;
+}
 
 export default function AppLayout({
   children,
@@ -13,6 +23,9 @@ export default function AppLayout({
 }) {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
+      <Suspense fallback={null}>
+        <AuthGuard />
+      </Suspense>
       <Suspense fallback={null}>
         <NavigationTracker />
       </Suspense>

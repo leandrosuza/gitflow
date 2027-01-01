@@ -1,4 +1,4 @@
-import { getUserGitHubToken } from "@/lib/db/queries";
+import { getUserGitHubToken, updateUserAvatar } from "@/lib/db/queries";
 
 interface GitHubUserResponse {
   login: string;
@@ -212,18 +212,7 @@ export async function syncGitHubProfile(userId: string) {
 
   const ghUser = (await response.json()) as GitHubUserResponse;
 
-  // Atualiza o avatar no banco de dados
-  const { db } = await import("./db/client");
-  const { users } = await import("./db/schema");
-  const { eq } = await import("drizzle-orm");
-
-  await db
-    .update(users)
-    .set({
-      avatar: ghUser.avatar_url,
-      githubUpdatedAt: new Date(),
-    })
-    .where(eq(users.id, userId));
+  await updateUserAvatar(userId, ghUser.avatar_url, new Date());
 
   return ghUser;
 }
