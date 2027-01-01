@@ -451,28 +451,6 @@ export async function getUserFollowing(userId: string, limit = 50, offset = 0) {
     .offset(offset);
 }
 
-export async function getUserTeams(userId: string, limit = 50, offset = 0) {
-  return db
-    .select({
-      id: teams.id,
-      name: teams.name,
-      slug: teams.slug,
-      description: teams.description,
-      avatar: teams.avatar,
-      location: teams.location,
-      xp: teams.xp,
-      role: teamMembers.role,
-      joinedAt: teamMembers.joinedAt,
-      membersCount: sql<number>`(SELECT count(*)::int FROM ${teamMembers} tm WHERE tm.team_id = ${teams.id})`,
-    })
-    .from(teamMembers)
-    .innerJoin(teams, eq(teamMembers.teamId, teams.id))
-    .where(eq(teamMembers.userId, userId))
-    .orderBy(desc(teamMembers.joinedAt))
-    .limit(limit)
-    .offset(offset);
-}
-
 export async function getDeveloperCount(filters: {
   search?: string;
   level?: string;
@@ -527,7 +505,7 @@ export async function getDeveloperCount(filters: {
 
 // ---------- Team Queries ----------
 
-export async function getUserTeams(userId: string) {
+export async function getUserTeams(userId: string, limit = 50, offset = 0) {
   return db
     .select({
       id: teams.id,
@@ -547,7 +525,9 @@ export async function getUserTeams(userId: string) {
     .from(teamMembers)
     .innerJoin(teams, eq(teamMembers.teamId, teams.id))
     .where(eq(teamMembers.userId, userId))
-    .orderBy(desc(teamMembers.joinedAt));
+    .orderBy(desc(teamMembers.joinedAt))
+    .limit(limit)
+    .offset(offset);
 }
 
 export async function getTeamMembers(teamId: string) {

@@ -45,7 +45,7 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
   const gitflowProjects = await getProjectsByOwner(profile.id);
 
   // Load user teams
-  const userTeams = await getUserTeams(profile.id);
+  const userTeams = await getUserTeams(profile.id, 50, 0);
 
   // Load GitHub repos only for own profile (need user's token)
   let githubRepos: any[] = [];
