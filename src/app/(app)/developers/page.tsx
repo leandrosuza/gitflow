@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { PageBanner } from "@/components/layout/page-banner";
-import { DeveloperCard } from "@/components/feed/developer-card";
 import {
   FilterBar,
   FilterDivider,
@@ -9,6 +8,7 @@ import {
 } from "@/components/ui/filter-bar";
 import { Heading } from "@/components/ui/text";
 import { DevelopersFilter } from "./developers-filter";
+import { DevelopersClient } from "./developers-client";
 import { getDevelopers, getDeveloperCount, DEVELOPER_SHOW_FILTERS, DEVELOPER_LEVEL_FILTERS } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -78,11 +78,6 @@ async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
     currentUserId: currentUser?.id,
   });
 
-  // Extract GitHub usernames for batch fetch
-  const githubUsernames = developers
-    .map(d => d.githubUsername)
-    .filter((username): username is string => username !== null && username !== undefined);
-
   return (
     <div>
       <PageBanner
@@ -107,26 +102,13 @@ async function DevelopersPageAsync({ searchParams }: DevelopersPageProps) {
         </div>
 
         {developers.length > 0 ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {developers.map((developer) => (
-              <DeveloperCard
-                key={developer.id}
-                id={developer.id}
-                name={developer.name}
-                username={developer.username}
-                avatar={developer.avatar ?? undefined}
-                bio={developer.bio ?? undefined}
-                location={developer.location ?? undefined}
-                teamsCount={developer.teamsCount}
-                languages={developer.skills}
-                xp={developer.xp}
-                isOwnProfile={developer.id === currentUser?.id}
-                userId={developer.id}
-                githubRepos={[]}
-                githubUsername={developer.githubUsername ?? undefined}
-              />
-            ))}
-          </div>
+          <DevelopersClient 
+            developers={developers.map(d => ({
+              ...d,
+              isOwnProfile: d.id === currentUser?.id,
+            }))} 
+            currentUserId={currentUser?.id}
+          />
         ) : (
           <div className="text-center py-12">
             <p className="text-fg-muted text-sm uppercase tracking-wider">

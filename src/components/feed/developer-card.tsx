@@ -47,7 +47,7 @@ export function DeveloperCard({
   initialFollowersCount,
 }: DeveloperCardProps) {
   const [githubData, setGithubData] = useState<{ followers: number; following: number; repos: number } | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [isFollowing, setIsFollowing] = useState(initialFollowingStatus);
   const [isFollowLoading, setIsFollowLoading] = useState(false);
   const [followersModalOpen, setFollowersModalOpen] = useState(false);
@@ -56,38 +56,17 @@ export function DeveloperCard({
   const [teamsModalOpen, setTeamsModalOpen] = useState(false);
   const level = getLevelFromXP(xp);
 
-  // Fetch GitHub data on mount
+  // Set initial data from props
   useEffect(() => {
-    if (githubUsername) {
-      console.log("[DeveloperCard] Fetching GitHub data for:", githubUsername);
-      setIsLoading(true);
-      fetch(`/api/github/user/${githubUsername}`)
-        .then(res => res.json())
-        .then(data => {
-          console.log("[DeveloperCard] GitHub data received:", {
-            username: githubUsername,
-            followers: data.followers,
-            following: data.following,
-            repos: data.public_repos,
-          });
-          setGithubData({
-            followers: data.followers,
-            following: data.following,
-            repos: data.public_repos,
-          });
-          setIsLoading(false);
-        })
-        .catch(err => {
-          console.error("[DeveloperCard] Failed to fetch GitHub data:", err);
-          setIsLoading(false);
-        });
+    if (initialFollowersCount !== undefined) {
+      setGithubData({
+        followers: initialFollowersCount,
+        following: 0,
+        repos: 0,
+      });
     }
-  }, [githubUsername]);
-
-  // Update following status when prop changes
-  useEffect(() => {
     setIsFollowing(initialFollowingStatus);
-  }, [initialFollowingStatus]);
+  }, [initialFollowingStatus, initialFollowersCount]);
 
   const handleFollow = async () => {
     if (!githubUsername) return;
