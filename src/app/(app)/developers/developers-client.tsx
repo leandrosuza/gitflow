@@ -75,13 +75,13 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
     fetchGitHubData();
   }, [developers]);
 
-  const handleFollowChange = (username: string, isFollowing: boolean, followerCount: number) => {
+  const handleFollowChange = (username: string, isFollowing: boolean, newGithubData: { followers: number; following: number; repos: number }) => {
     setFollowingMap(prev => ({ ...prev, [username]: isFollowing }));
     setGithubDataMap(prev => {
       if (!prev[username]) return prev;
       return {
         ...prev,
-        [username]: { ...prev[username], followers: followerCount },
+        [username]: newGithubData,
       };
     });
   };
@@ -105,7 +105,7 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
           githubRepos={[]}
           githubUsername={developer.githubUsername ?? undefined}
           initialFollowingStatus={developer.githubUsername ? followingMap[developer.githubUsername] ?? false : false}
-          initialFollowersCount={developer.githubUsername ? githubDataMap[developer.githubUsername]?.followers : undefined}
+          initialGithubData={developer.githubUsername ? githubDataMap[developer.githubUsername] : undefined}
           onFollowChange={handleFollowChange}
         />
       ))}

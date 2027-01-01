@@ -23,9 +23,9 @@ export interface DeveloperCardProps {
   userId?: string;
   githubRepos?: any[];
   githubUsername?: string;
-  onFollowChange?: (username: string, isFollowing: boolean, followerCount: number) => void;
+  onFollowChange?: (username: string, isFollowing: boolean, newGithubData: { followers: number; following: number; repos: number }) => void;
   initialFollowingStatus?: boolean;
-  initialFollowersCount?: number;
+  initialGithubData?: { followers: number; following: number; repos: number };
 }
 
 export function DeveloperCard({
@@ -44,7 +44,7 @@ export function DeveloperCard({
   githubUsername,
   onFollowChange,
   initialFollowingStatus = false,
-  initialFollowersCount,
+  initialGithubData,
 }: DeveloperCardProps) {
   const [githubData, setGithubData] = useState<{ followers: number; following: number; repos: number } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -62,17 +62,13 @@ export function DeveloperCard({
       username,
       githubUsername,
       initialFollowingStatus,
-      initialFollowersCount,
+      initialGithubData,
     });
-    if (initialFollowersCount !== undefined) {
-      setGithubData({
-        followers: initialFollowersCount,
-        following: 0,
-        repos: 0,
-      });
+    if (initialGithubData) {
+      setGithubData(initialGithubData);
     }
     setIsFollowing(initialFollowingStatus);
-  }, [initialFollowingStatus, initialFollowersCount, githubUsername, username]);
+  }, [initialFollowingStatus, initialGithubData, githubUsername, username]);
 
   const handleFollow = async () => {
     if (!githubUsername) return;
@@ -88,9 +84,11 @@ export function DeveloperCard({
       const result = await response.json();
       if (result.success) {
         setIsFollowing(true);
-        const newCount = (githubData?.followers ?? 0) + 1;
-        setGithubData(prev => prev ? { ...prev, followers: newCount } : null);
-        onFollowChange?.(githubUsername, true, newCount);
+        const newGithubData = githubData ? { ...githubData, followers: githubData.followers + 1 } : null;
+        setGithubData(newGithubData);
+        if (newGithubData) {
+          onFollowChange?.(githubUsername, true, newGithubData);
+        }
       }
     } catch (error) {
       console.error("[DeveloperCard] Failed to follow:", error);
@@ -113,9 +111,11 @@ export function DeveloperCard({
       const result = await response.json();
       if (result.success) {
         setIsFollowing(false);
-        const newCount = Math.max(0, (githubData?.followers ?? 0) - 1);
-        setGithubData(prev => prev ? { ...prev, followers: newCount } : null);
-        onFollowChange?.(githubUsername, false, newCount);
+        const newGithubData = githubData ? { ...githubData, followers: Math.max(0, githubData.followers - 1) } : null;
+        setGithubData(newGithubData);
+        if (newGithubData) {
+          onFollowChange?.(githubUsername, false, newGithubData);
+        }
       }
     } catch (error) {
       console.error("[DeveloperCard] Failed to unfollow:", error);
