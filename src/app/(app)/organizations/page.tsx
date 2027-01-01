@@ -228,7 +228,7 @@ export default function OrganizationsPage() {
         title="Organizações"
         description="Sincronize suas organizações existentes do GitHub com o GitFlow, gerencie equipes e colabore em projetos de engenharia."
       >
-        <ButtonLink href="/organizations/new">
+        <ButtonLink href="/organizations/sync">
           <Octicon name="sync" className="h-4 w-4" />
           Sincronizar Organização
         </ButtonLink>
@@ -302,9 +302,9 @@ export default function OrganizationsPage() {
                   Clear filters
                 </Button>
               )}
-              <ButtonLink href="/organizations/new" size="sm">
-                <Octicon name="plus" className="h-4 w-4" />
-                New organization
+              <ButtonLink href="/organizations/sync" size="sm">
+                <Octicon name="sync" className="h-4 w-4" />
+                Sincronizar Organização
               </ButtonLink>
             </div>
           </Card>

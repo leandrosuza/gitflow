@@ -13,8 +13,8 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
-        source: "/teams",
-        destination: "/organizations",
+        source: "/organizations/new",
+        destination: "/organizations/sync",
         permanent: false,
       },
       {
