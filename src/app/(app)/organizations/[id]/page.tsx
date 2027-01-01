@@ -42,6 +42,7 @@ type OrganizationTab = "projects" | "members" | "tasks" | "activity" | "about";
 interface ExtendedOrganization extends TeamDetail {
   githubSynced?: boolean;
   githubUrl?: string | null;
+  isGithubAdmin?: boolean;
 }
 
 const UUID_RE =
@@ -88,6 +89,7 @@ function OrganizationProfileContent({
   const isDbBacked = UUID_RE.test(organization.id);
   const isMember = organization.isMember;
   const isOrganizationAdmin = isMember && Boolean(organization.isAdmin);
+  const isGithubAdmin = Boolean(organization.isGithubAdmin);
   const levelInfo = getTeamLevelProgress(organization.xp);
   const safeWebsite = safeExternalUrl(organization.website);
   const safeGithubUrl = safeExternalUrl(organization.githubUrl ?? undefined);
@@ -552,7 +554,7 @@ function OrganizationProfileContent({
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-border-muted pt-4">
-                  {!organization.isAdmin && (
+                  {!organization.isAdmin && !isGithubAdmin && (
                     <Button
                       type="button"
                       variant={isMember ? "secondary" : "primary"}
@@ -560,10 +562,10 @@ function OrganizationProfileContent({
                       className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
                     >
                       <Octicon
-                        name={isMember ? "check" : "plus"}
+                        name={isMember ? "x" : "plus"}
                         className="mr-1.5 h-4 w-4"
                       />
-                      {isMember ? "Joined" : "Join Organization"}
+                      {isMember ? "Leave Organization" : "Join Organization"}
                     </Button>
                   )}
 

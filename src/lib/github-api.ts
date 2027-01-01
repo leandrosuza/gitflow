@@ -857,7 +857,7 @@ export interface GitHubOrganizationSummary {
 
 export interface GitHubOrgMembershipInfo {
   state: "active" | "pending";
-  role: "admin" | "member";
+  role: "admin" | "member" | "owner";
 }
 
 function parseScopesHeader(scopesHeader: string | null): Set<string> | null {

@@ -67,15 +67,17 @@ export async function GET(
     owner?: string;
   }> = [];
   let githubMembersCount = dbMembers.length;
+  let ghMembership: { role: string } | null = null;
 
   try {
-    const [ghOrg, ghMembership, ghRepos, ghMembers] = await Promise.all([
+    const [ghOrg, membership, ghRepos, ghMembers] = await Promise.all([
       getGitHubOrgDetails(currentUser.id, dbTeam.slug),
       getGitHubOrgMembershipRole(currentUser.id, dbTeam.slug),
       getGitHubOrgRepos(currentUser.id, dbTeam.slug, 12),
       getGitHubOrgMembers(currentUser.id, dbTeam.slug, 20),
     ]);
 
+    ghMembership = membership;
     githubSynced = Boolean(ghOrg);
     githubUrl = ghOrg.html_url;
     if (ghMembers.length > githubMembersCount) {
@@ -124,6 +126,7 @@ export async function GET(
     xp: dbTeam.xp,
     isMember: Boolean(currentMembership),
     isAdmin: currentMembership?.role === "Lead",
+    isGithubAdmin: ghMembership?.role === "admin" || ghMembership?.role === "owner",
     topics: dbTeam.topics,
     teamMembers: dbMembers.map((m) => ({
       id: m.id,
@@ -213,7 +216,27 @@ export async function POST(
   }
 
   const members = await getTeamMembers(dbTeam.id);
-  const currentlyMember = members.some((m) => m.id === currentUser.id);
+  const currentMembership = members.find((m) => m.id === currentUser.id);
+  const currentlyMember = Boolean(currentMembership);
+
+  // Check if user is admin/owner on GitHub before allowing leave
+  if (body.action === "leave" && currentlyMember) {
+    try {
+      const githubMembership = await getGitHubOrgMembershipRole(
+        currentUser.id,
+        dbTeam.slug,
+      );
+      if (githubMembership?.role === "admin" || githubMembership?.role === "owner") {
+        return NextResponse.json(
+          { error: "Organization owners and admins cannot leave through GitFlow. Please manage membership on GitHub." },
+          { status: 403 },
+        );
+      }
+    } catch {
+      // If GitHub check fails, allow leave (org may not be synced)
+    }
+  }
+
   const shouldJoin =
     body.action === "join"
       ? true
