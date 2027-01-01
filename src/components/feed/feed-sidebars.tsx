@@ -81,7 +81,7 @@ export function FeedLeftRail({
               href="/developers"
               className="flex items-center justify-between text-fg-muted transition-colors hover:text-fg"
             >
-              <span>Connections</span>
+              <span>Seguindo</span>
               <span className="font-mono font-semibold text-accent tabular-nums">
                 {connectionsCount.toLocaleString("en-US")}
               </span>
