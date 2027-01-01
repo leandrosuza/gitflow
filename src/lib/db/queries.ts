@@ -594,17 +594,9 @@ export async function reviewApplication(
     })
     .where(eq(organizationApplications.id, applicationId));
 
-  // If approved, add user as member
-  if (status === "approved") {
-    await db
-      .insert(organizationMembers)
-      .values({
-        organizationId: application.organizationId,
-        userId: application.userId,
-        role: "Member",
-      })
-      .onConflictDoNothing();
-  }
+  // Do NOT add user as member automatically
+  // Members should be loaded from GitHub only
+  // User only becomes member after accepting GitHub invitation
 
   return { success: true, message: `Application ${status}`, application };
 }

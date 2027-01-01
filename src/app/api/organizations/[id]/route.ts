@@ -8,6 +8,7 @@ import {
   getOrganizationMembers,
   setOrganizationMembership,
   upsertOrganization,
+  getUserById,
 } from "@/lib/db/queries";
 import {
   GitHubApiError,
@@ -68,6 +69,15 @@ export async function GET(
   let githubMembersCount = dbMembers.length;
 
   // Only fetch GitHub data if user is authenticated
+  let githubTeamMembers: Array<{
+    id: string;
+    name: string;
+    username: string;
+    avatar: string;
+    role: string;
+    joinedAt: string;
+  }> = [];
+
   if (currentUser) {
     try {
       const [ghOrg, ghMembership, ghRepos, ghMembers] = await Promise.all([
@@ -82,6 +92,16 @@ export async function GET(
       if (ghMembers.length > githubMembersCount) {
         githubMembersCount = ghMembers.length;
       }
+
+      // Map GitHub members to team members format
+      githubTeamMembers = ghMembers.map((member) => ({
+        id: member.id.toString(),
+        name: member.login,
+        username: member.login,
+        avatar: member.avatar_url || "",
+        role: member.role === "admin" ? "Lead" : "Member",
+        joinedAt: "Joined",
+      }));
 
       githubRepos = ghRepos.map((repo) => {
         const lang = repo.language || "Other";
@@ -107,6 +127,25 @@ export async function GET(
     }
   }
 
+  // Use GitHub members if available, otherwise fall back to DB members
+  const teamMembers = githubTeamMembers.length > 0 
+    ? githubTeamMembers 
+    : dbMembers.map((m) => ({
+        id: m.id,
+        name: m.name,
+        username: m.username,
+        avatar: m.avatar ?? "",
+        role: m.role,
+        joinedAt: m.joinedAt.toLocaleDateString("en-US", {
+          month: "short",
+          year: "numeric",
+        }),
+      }));
+
+  // Check if current user is member based on GitHub membership
+  const isGitHubMember = currentUser && githubTeamMembers.some(m => m.username === currentUser.githubUsername);
+  const isMember = isGitHubMember || Boolean(currentMembership);
+
   const organization = {
     id: dbOrg.id,
     name: dbOrg.name,
@@ -123,22 +162,12 @@ export async function GET(
     members: Math.max(dbMembers.length, githubMembersCount),
     projects: githubRepos.length,
     xp: dbOrg.xp,
-    isMember: Boolean(currentMembership),
+    isMember,
     isAdmin: currentMembership?.role === "Lead",
     isCreator: currentUser ? dbOrg.creatorUserId === currentUser.id : false,
     creatorUserId: dbOrg.creatorUserId,
     topics: dbOrg.topics,
-    teamMembers: dbMembers.map((m) => ({
-      id: m.id,
-      name: m.name,
-      username: m.username,
-      avatar: m.avatar ?? "",
-      role: m.role,
-      joinedAt: m.joinedAt.toLocaleDateString("en-US", {
-        month: "short",
-        year: "numeric",
-      }),
-    })),
+    teamMembers,
     teamProjects: githubRepos,
     activities: [],
     githubSynced,
