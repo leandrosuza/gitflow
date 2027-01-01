@@ -26,6 +26,10 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
 
   if (developerParam) {
     profile = await getUserByUsername(developerParam);
+    // Check if the loaded profile belongs to current user
+    if (currentUser && profile && profile.id === currentUser.id) {
+      isOwnProfile = true;
+    }
   }
 
   if (!profile && currentUser) {
