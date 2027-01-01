@@ -279,6 +279,7 @@ export async function getDevelopers(filters: {
       skills: users.skills,
       company: users.company,
       website: users.website,
+      organizationsCount: sql<number>`(SELECT count(*)::int FROM ${organizationMembers} om WHERE om.user_id = ${users.id})`,
       isOwnProfile: currentUserId ? sql<boolean>`${users.id} = ${currentUserId}` : sql<boolean>`false`,
     })
     .from(users)
