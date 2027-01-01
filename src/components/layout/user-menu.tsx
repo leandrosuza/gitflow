@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getLevelProgress, type DeveloperLevel } from "@/lib/levels";
 import { signOut } from "@/lib/actions/auth";
 import { useDismissable } from "@/lib/use-dismissable";

@@ -983,6 +983,8 @@ export async function getUserGitHubOrgs(userId: string): Promise<{
     throw new GitHubApiError("User not authenticated or GitHub token missing", 401);
   }
 
+  console.log("Fetching GitHub organizations for user:", userId);
+
   const response = await fetch(
     "https://api.github.com/user/orgs?per_page=100",
     {
@@ -997,9 +999,12 @@ export async function getUserGitHubOrgs(userId: string): Promise<{
   );
 
   const scopesHeader = response.headers.get("x-oauth-scopes");
+  console.log("GitHub scopes:", scopesHeader);
   const missingScope = !hasOrgReadScope(scopesHeader);
+  console.log("Missing org scope:", missingScope);
 
   if (!response.ok) {
+    console.error("GitHub API error response:", response.status, response.statusText);
     if (response.status === 401) {
       throw new GitHubApiError("GitHub token expired or invalid", 401);
     }
@@ -1015,6 +1020,8 @@ export async function getUserGitHubOrgs(userId: string): Promise<{
     description: string | null;
     avatar_url: string | null;
   }>;
+
+  console.log("Raw organizations from GitHub:", rawOrgs.length, rawOrgs);
 
   const enriched = await Promise.all(
     rawOrgs.slice(0, 25).map(async (item) => {
