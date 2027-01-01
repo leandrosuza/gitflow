@@ -146,9 +146,7 @@ export function UserStatsModal({
                       </div>
                     </div>
                     <Link
-                      href={(item as Repo).html_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={`/projects/${(item as Repo).name}?owner=${(item as Repo).full_name.split("/")[0]}`}
                       className="shrink-0"
                     >
                       <Button variant="secondary" size="sm">
