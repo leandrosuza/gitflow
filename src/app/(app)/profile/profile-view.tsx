@@ -164,18 +164,30 @@ export function ProfileView({
 
       if (result.success) {
         setIsFollowingOnGitHub(true);
-        // Refresh GitHub data to update counts
-        setTimeout(() => {
-          fetch(`https://api.github.com/users/${profile.githubUsername}`)
-            .then(res => res.json())
-            .then(data => {
-              setGithubData({
-                followers: data.followers,
-                following: data.following,
-                repos: data.public_repos,
-              });
+        console.log("[ProfileView] Follow successful, refreshing GitHub data...");
+        
+        // Refresh GitHub data with retry (GitHub may have delay in updating counters)
+        const refreshGitHubData = async (retryCount = 0) => {
+          try {
+            const res = await fetch(`https://api.github.com/users/${profile.githubUsername}?t=${Date.now()}`, {
+              cache: "no-store",
             });
-        }, 1000);
+            const data = await res.json();
+            console.log("[ProfileView] Updated GitHub data (attempt", retryCount + 1, "):", data.followers, data.following, data.public_repos);
+            setGithubData({
+              followers: data.followers,
+              following: data.following,
+              repos: data.public_repos,
+            });
+          } catch (err) {
+            console.error("[ProfileView] Failed to refresh GitHub data:", err);
+            if (retryCount < 2) {
+              setTimeout(() => refreshGitHubData(retryCount + 1), 1000);
+            }
+          }
+        };
+        
+        refreshGitHubData();
       } else {
         console.error("[ProfileView] Follow failed:", result.error);
         alert("Failed to follow on GitHub. Please check your GitHub permissions.");
@@ -206,18 +218,30 @@ export function ProfileView({
 
       if (result.success) {
         setIsFollowingOnGitHub(false);
-        // Refresh GitHub data to update counts
-        setTimeout(() => {
-          fetch(`https://api.github.com/users/${profile.githubUsername}`)
-            .then(res => res.json())
-            .then(data => {
-              setGithubData({
-                followers: data.followers,
-                following: data.following,
-                repos: data.public_repos,
-              });
+        console.log("[ProfileView] Unfollow successful, refreshing GitHub data...");
+        
+        // Refresh GitHub data with retry (GitHub may have delay in updating counters)
+        const refreshGitHubData = async (retryCount = 0) => {
+          try {
+            const res = await fetch(`https://api.github.com/users/${profile.githubUsername}?t=${Date.now()}`, {
+              cache: "no-store",
             });
-        }, 1000);
+            const data = await res.json();
+            console.log("[ProfileView] Updated GitHub data (attempt", retryCount + 1, "):", data.followers, data.following, data.public_repos);
+            setGithubData({
+              followers: data.followers,
+              following: data.following,
+              repos: data.public_repos,
+            });
+          } catch (err) {
+            console.error("[ProfileView] Failed to refresh GitHub data:", err);
+            if (retryCount < 2) {
+              setTimeout(() => refreshGitHubData(retryCount + 1), 1000);
+            }
+          }
+        };
+        
+        refreshGitHubData();
       } else {
         console.error("[ProfileView] Unfollow failed:", result.error);
         alert("Failed to unfollow on GitHub. Please check your GitHub permissions.");
