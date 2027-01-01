@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getUserByUsername } from "@/lib/db/queries";
-import { getUserGitHubRepos, getGitHubRepoContents } from "@/lib/github-api";
+import { getUserGitHubRepos, getGitHubRepoContents, getGitHubFileContent } from "@/lib/github-api";
 import { getCurrentUser } from "@/lib/auth";
 import RepoDetailPage from "./repo-detail-client";
 import { unstable_noStore } from "next/cache";
@@ -13,13 +13,14 @@ interface RepoPageProps {
   }>;
   searchParams: Promise<{
     owner?: string;
+    path?: string;
   }>;
 }
 
 export default async function RepoPage({ params, searchParams }: RepoPageProps) {
   unstable_noStore();
   const { id } = await params;
-  const { owner } = await searchParams;
+  const { owner, path } = await searchParams;
 
   const currentUser = await getCurrentUser();
   if (!currentUser) {
@@ -35,6 +36,7 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
     url: string;
     html_url: string | null;
   }> = [];
+  let fileContent = null;
 
   // If owner is provided, fetch that user's repos
   if (owner) {
@@ -51,6 +53,15 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
         if (repoData) {
           try {
             files = await getGitHubRepoContents(currentUser.id, owner, repoData.name);
+
+            // Fetch file content if path is provided
+            if (path) {
+              try {
+                fileContent = await getGitHubFileContent(currentUser.id, owner, repoData.name, path);
+              } catch (error) {
+                console.error("Failed to fetch file content:", error);
+              }
+            }
           } catch (error) {
             console.error("Failed to fetch file tree:", error);
           }
@@ -72,6 +83,15 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
       if (repoData) {
         try {
           files = await getGitHubRepoContents(currentUser.id, repoData.full_name.split("/")[0], repoData.name);
+
+          // Fetch file content if path is provided
+          if (path) {
+            try {
+              fileContent = await getGitHubFileContent(currentUser.id, repoData.full_name.split("/")[0], repoData.name, path);
+            } catch (error) {
+              console.error("Failed to fetch file content:", error);
+            }
+          }
         } catch (error) {
           console.error("Failed to fetch file tree:", error);
         }
@@ -108,5 +128,5 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
     },
   };
 
-  return <RepoDetailPage repo={repo} files={files} />;
+  return <RepoDetailPage repo={repo} files={files} fileContent={fileContent} />;
 }
