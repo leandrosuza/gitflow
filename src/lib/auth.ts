@@ -1,8 +1,5 @@
 import { cookies } from "next/headers";
-import { eq, gt } from "drizzle-orm";
-import { db } from "@/lib/db/client";
-import { sessions, users } from "@/lib/db/schema";
-import { getUserBySessionToken } from "@/lib/db/queries";
+import { createSession as createSessionQuery, deleteSessionByToken, getUserBySessionToken } from "@/lib/db/queries";
 
 const SESSION_COOKIE = "GITFLOW_session";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
@@ -29,7 +26,7 @@ export async function createSession(userId: string) {
   const token = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE * 1000);
 
-  await db.insert(sessions).values({ userId, token, expiresAt });
+  await createSessionQuery(userId, token, expiresAt);
 
   const store = await cookies();
   const isSecure = await isSecureRequest();
@@ -41,7 +38,7 @@ export async function destroySession() {
   const token = store.get(SESSION_COOKIE)?.value;
 
   if (token) {
-    await db.delete(sessions).where(eq(sessions.token, token));
+    await deleteSessionByToken(token);
   }
 
   const isSecure = await isSecureRequest();
@@ -58,7 +55,7 @@ export async function getSession() {
 
   const now = new Date();
   if (row.session.expiresAt <= now) {
-    await db.delete(sessions).where(eq(sessions.token, token));
+    await deleteSessionByToken(token);
     return null;
   }
 

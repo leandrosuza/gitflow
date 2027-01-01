@@ -8,6 +8,34 @@
       "when": 1798773936684,
       "tag": "0000_eminent_marauders",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798774863702,
+      "tag": "0001_thin_roulette",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798775450324,
+      "tag": "0002_lethal_mystique",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798775649730,
+      "tag": "0003_flimsy_bishop",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798776751927,
+      "tag": "0004_easy_talos",
+      "breakpoints": true
     }
   ]
 }

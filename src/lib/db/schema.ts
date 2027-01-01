@@ -8,6 +8,7 @@ import {
   boolean,
   timestamp,
   primaryKey,
+  index,
 } from "drizzle-orm/pg-core";
 
 // ---------- Enums ----------
@@ -48,16 +49,36 @@ export const billingUnitEnum = pgEnum("billing_unit", [
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
   githubId: text("github_id").notNull().unique(),
-  username: text("username").notNull().unique(),
-  name: text("name").notNull(),
+  username: text("username").notNull().unique(), // GitHub limit: 39 chars
+  name: text("name").notNull(), // GitHub limit: 39 chars
   email: text("email"),
   avatar: text("avatar"),
-  bio: text("bio"),
+  bio: text("bio"), // GitHub limit: 160 chars
+  headline: text("headline"), // GitFlow custom field
+  location: text("location"), // GitHub limit: 100 chars
+  coverImage: text("cover_image"),
+  company: text("company"), // GitHub limit: 100 chars
+  website: text("website"), // GitHub limit: 200 chars
+  twitterUsername: text("twitter_username"), // GitHub limit: 100 chars
+  skills: text("skills").array().notNull().default([]),
+  openToWork: boolean("open_to_work").notNull().default(false),
+  workMode: text("work_mode"),
+  workLocation: text("work_location"),
   githubAccessToken: text("github_access_token"),
+  githubUsername: text("github_username"), // username do GitHub (pode mudar)
+  githubUrl: text("github_url"), // URL do perfil GitHub
+  githubPublicRepos: integer("github_public_repos").notNull().default(0),
+  githubFollowers: integer("github_followers").notNull().default(0),
+  githubFollowing: integer("github_following").notNull().default(0),
+  githubUpdatedAt: timestamp("github_updated_at", { withTimezone: true }),
   level: levelEnum("level").notNull().default("Aprendiz"),
   xp: integer("xp").notNull().default(0),
+  followersCount: integer("followers_count").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  index("users_username_idx").on(t.username),
+  index("users_level_idx").on(t.level),
+]);
 
 export const sessions = pgTable("sessions", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -108,6 +129,7 @@ export const projects = pgTable("projects", {
   ownerId: uuid("owner_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
+  githubRepoId: integer("github_repo_id").unique(), // ID do repo no GitHub (evita duplicados)
   name: text("name").notNull(),
   description: text("description").notNull(),
   language: text("language").notNull(),
@@ -125,7 +147,10 @@ export const projects = pgTable("projects", {
   price: numeric("price", { precision: 10, scale: 2 }),
   repoUrl: text("repo_url"),
   publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  index("projects_owner_idx").on(t.ownerId),
+  index("projects_github_repo_idx").on(t.githubRepoId),
+]);
 
 // ---------- Marketplace ----------
 
@@ -186,3 +211,78 @@ export const isBookmarked = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.itemType, t.itemId] })],
 );
+
+// ---------- Social: Follows (direcional como Twitter/Instagram) ----------
+
+export const follows = pgTable(
+  "follows",
+  {
+    followerId: uuid("follower_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    followingId: uuid("following_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.followerId, t.followingId] }),
+    index("follows_following_idx").on(t.followingId),
+    index("follows_follower_idx").on(t.followerId),
+  ],
+);
+
+// ---------- Posts ----------
+
+export const posts = pgTable("posts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  authorId: uuid("author_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
+  content: text("content").notNull(),
+  mediaImage: text("media_image"),
+  mediaCurrent: integer("media_current").notNull().default(0),
+  mediaTotal: integer("media_total").notNull().default(0),
+  likes: integer("likes").notNull().default(0),
+  comments: integer("comments").notNull().default(0),
+  shares: integer("shares").notNull().default(0),
+  impressions: text("impressions"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index("posts_author_idx").on(t.authorId),
+  index("posts_project_idx").on(t.projectId),
+  index("posts_created_idx").on(t.createdAt),
+]);
+
+// ---------- User Experience ----------
+
+export const userExperience = pgTable("user_experience", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  company: text("company").notNull(),
+  role: text("role").notNull(),
+  period: text("period").notNull(),
+  description: text("description").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("user_experience_user_idx").on(t.userId)]);
+
+// ---------- User Activity ----------
+
+export const activityTypeEnum = pgEnum("activity_type", ["commit", "pr", "star", "fork"]);
+
+export const userActivity = pgTable("user_activity", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  type: activityTypeEnum("type").notNull(),
+  message: text("message").notNull(),
+  repo: text("repo").notNull(),
+  time: timestamp("time", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index("user_activity_user_idx").on(t.userId),
+  index("user_activity_time_idx").on(t.time),
+]);

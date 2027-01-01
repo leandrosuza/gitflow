@@ -1,0 +1,180 @@
+import { getUserGitHubToken, updateUserGitHubProfile } from "@/lib/db/queries";
+
+interface GitHubUserResponse {
+  login: string;
+  id: number;
+  name: string | null;
+  email: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+  location: string | null;
+  company: string | null;
+  blog: string | null;
+  hireable: boolean | null;
+  twitter_username: string | null;
+  public_repos: number;
+  followers: number;
+  following: number;
+  html_url: string;
+  updated_at: string;
+}
+
+interface GitHubRepoResponse {
+  id: number;
+  name: string;
+  full_name: string;
+  description: string | null;
+  language: string | null;
+  html_url: string;
+  stargazers_count: number;
+  forks_count: number;
+  open_issues_count: number;
+  pushed_at: string;
+  updated_at: string;
+  created_at: string;
+  visibility: string;
+  private: boolean;
+  fork: boolean;
+  topics: string[];
+  homepage: string | null;
+}
+
+/**
+ * Helper para fazer chamadas à API GitHub usando o token do usuário.
+ * Respeita rate limits por usuário e evita usar uma conta central.
+ */
+export async function fetchGitHubApi(
+  userId: string,
+  endpoint: string,
+  options: RequestInit = {},
+) {
+  const token = await getUserGitHubToken(userId);
+  if (!token) {
+    throw new Error("User not authenticated or GitHub token missing");
+  }
+
+  const response = await fetch(`https://api.github.com${endpoint}`, {
+    ...options,
+    headers: {
+      ...options.headers,
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "User-Agent": "gitflow",
+    },
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error("GitHub token expired or invalid");
+    }
+    if (response.status === 403) {
+      throw new Error("GitHub rate limit exceeded for this user");
+    }
+    throw new Error(`GitHub API error: ${response.status}`);
+  }
+
+  return response;
+}
+
+/**
+ * Sincroniza o perfil do usuário com o GitHub.
+ * Busca dados atualizados da API GitHub e atualiza o banco.
+ * Usado no login e periodicamente para manter dados frescos.
+ */
+export async function syncGitHubProfile(userId: string) {
+  const token = await getUserGitHubToken(userId);
+  if (!token) {
+    throw new Error("User not authenticated or GitHub token missing");
+  }
+
+  const response = await fetch("https://api.github.com/user", {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "User-Agent": "gitflow",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`GitHub API error: ${response.status}`);
+  }
+
+  const ghUser = (await response.json()) as GitHubUserResponse;
+
+  await updateUserGitHubProfile(userId, {
+    githubUsername: ghUser.login,
+    githubUrl: ghUser.html_url,
+    company: ghUser.company,
+    website: ghUser.blog,
+    twitterUsername: ghUser.twitter_username,
+    openToWork: ghUser.hireable ?? false,
+    githubPublicRepos: ghUser.public_repos,
+    githubFollowers: ghUser.followers,
+    githubFollowing: ghUser.following,
+    githubUpdatedAt: new Date(ghUser.updated_at),
+  });
+
+  return ghUser;
+}
+
+/**
+ * Busca os repositórios públicos do usuário no GitHub.
+ * Retorna uma lista de repos com os dados principais.
+ */
+export async function getUserGitHubRepos(userId: string, options: {
+  sort?: "updated" | "created" | "pushed" | "full_name";
+  per_page?: number;
+  page?: number;
+} = {}) {
+  const params = new URLSearchParams({
+    sort: options.sort ?? "updated",
+    per_page: String(options.per_page ?? 30),
+    page: String(options.page ?? 1),
+    type: "owner",
+  });
+
+  const response = await fetchGitHubApi(
+    userId,
+    `/user/repos?${params.toString()}`,
+  );
+
+  const repos = (await response.json()) as GitHubRepoResponse[];
+  return repos;
+}
+
+/**
+ * Atualiza o perfil no GitHub via API
+ * Documentação: https://docs.github.com/en/rest/users/users#update-the-authenticated-user
+ * Scopes necessários: user:profile ou user (mais amplo)
+ */
+export async function updateUserGitHubProfileOnGitHub(userId: string, data: {
+  name?: string;
+  bio?: string;
+  location?: string;
+  company?: string;
+  blog?: string;
+  hireable?: boolean;
+}) {
+  const token = await getUserGitHubToken(userId);
+  if (!token) {
+    throw new Error("No GitHub token found for user");
+  }
+
+  const response = await fetch("https://api.github.com/user", {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`GitHub API error: ${response.status} - ${errorText}`);
+  }
+
+  return response.json();
+}

@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { eq } from "drizzle-orm";
-import { db } from "@/lib/db/client";
-import { users } from "@/lib/db/schema";
 import { createSession } from "@/lib/auth";
-import { getUserByGithubId } from "@/lib/db/queries";
+import { upsertUserFromGitHub } from "@/lib/db/queries";
 
 const STATE_COOKIE = "GITFLOW_oauth_state";
 
@@ -28,6 +25,17 @@ interface GitHubUser {
   name: string | null;
   email: string | null;
   avatar_url: string | null;
+  bio: string | null;
+  location: string | null;
+  company: string | null;
+  blog: string | null;
+  hireable: boolean | null;
+  twitter_username: string | null;
+  public_repos: number;
+  followers: number;
+  following: number;
+  html_url: string;
+  updated_at: string;
 }
 
 interface GitHubEmail {
@@ -108,34 +116,26 @@ export async function GET(request: Request) {
 
   const githubId = String(ghUser.id);
 
-  const existingUser = await getUserByGithubId(githubId);
-
-  let user;
-  if (existingUser) {
-    [user] = await db
-      .update(users)
-      .set({
-        username: ghUser.login,
-        name: ghUser.name ?? ghUser.login,
-        email,
-        avatar: ghUser.avatar_url,
-        githubAccessToken: tokenData.access_token,
-      })
-      .where(eq(users.id, existingUser.id))
-      .returning();
-  } else {
-    [user] = await db
-      .insert(users)
-      .values({
-        githubId,
-        username: ghUser.login,
-        name: ghUser.name ?? ghUser.login,
-        email,
-        avatar: ghUser.avatar_url,
-        githubAccessToken: tokenData.access_token,
-      })
-      .returning();
-  }
+  const user = await upsertUserFromGitHub({
+    githubId,
+    username: ghUser.login,
+    name: ghUser.name ?? ghUser.login,
+    email: email ?? "",
+    avatar: ghUser.avatar_url,
+    bio: ghUser.bio,
+    location: ghUser.location,
+    company: ghUser.company,
+    website: ghUser.blog,
+    twitterUsername: ghUser.twitter_username,
+    openToWork: ghUser.hireable ?? false,
+    githubAccessToken: tokenData.access_token,
+    githubUsername: ghUser.login,
+    githubUrl: ghUser.html_url,
+    githubPublicRepos: ghUser.public_repos,
+    githubFollowers: ghUser.followers,
+    githubFollowing: ghUser.following,
+    githubUpdatedAt: new Date(ghUser.updated_at),
+  });
 
   await createSession(user.id);
 

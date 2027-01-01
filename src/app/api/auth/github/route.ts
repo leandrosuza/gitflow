@@ -37,7 +37,14 @@ export async function GET(request: Request) {
   const authorizeUrl = new URL("https://github.com/login/oauth/authorize");
   authorizeUrl.searchParams.set("client_id", clientId);
   authorizeUrl.searchParams.set("redirect_uri", redirectUri);
-  authorizeUrl.searchParams.set("scope", "read:user user:email");
+
+  // Scopes necessários:
+  // - read:user: nome, avatar, bio do perfil
+  // - user:email: email primário (para criar conta)
+  // - user:profile: atualizar perfil no GitHub (PATCH /user)
+  // NOTA: Se precisar buscar repos do usuário, adicionar "repo" e "public_repo"
+  // Isso exige aprovação explícita do usuário na tela de autorização GitHub
+  authorizeUrl.searchParams.set("scope", "read:user user:email user:profile");
   authorizeUrl.searchParams.set("state", state);
 
   return NextResponse.redirect(authorizeUrl);

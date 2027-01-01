@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface SocialLoginProps {
@@ -8,12 +8,12 @@ interface SocialLoginProps {
 }
 
 export function SocialLogin({ className }: SocialLoginProps) {
-  const [isPending, startTransition] = useTransition();
+  const [isLoading, setIsLoading] = useState(false);
 
   function handleGitHubSignIn() {
-    startTransition(() => {
-      window.location.href = "/api/auth/github";
-    });
+    if (isLoading) return;
+    setIsLoading(true);
+    window.location.href = "/api/auth/github";
   }
 
   return (
@@ -21,10 +21,10 @@ export function SocialLogin({ className }: SocialLoginProps) {
       <button
         type="button"
         onClick={handleGitHubSignIn}
-        disabled={isPending}
+        disabled={isLoading}
         className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-none border border-border bg-bg px-4 text-sm font-medium text-fg transition-all duration-300 hover:border-border-emphasis hover:bg-panel-hover hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer whitespace-nowrap"
       >
-        {isPending ? (
+        {isLoading ? (
           <>
             <svg
               className="h-4 w-4 animate-spin text-fg-muted"

@@ -37,7 +37,7 @@ interface ProfileSidebarProps {
   username: string;
   isOwnProfile: boolean;
   nextFromQuery: string;
-  suggestedConnections: SuggestedConnection[];
+  suggestedConnections?: SuggestedConnection[];
   suggestedPages: SuggestedPage[];
 }
 
@@ -57,7 +57,6 @@ export function ProfileSidebar({
   const [publicUrlDraft, setPublicUrlDraft] = useState(username);
   const [publicUrlError, setPublicUrlError] = useState<string | null>(null);
 
-  const [connectedIds, setConnectedIds] = useState<string[]>([]);
   const [followedPageIds, setFollowedPageIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -111,14 +110,6 @@ export function ProfileSidebar({
     setPublicSlug(normalized);
     setPublicUrlError(null);
     setEditingPublicUrl(false);
-  };
-
-  const handleToggleConnect = (personId: string) => {
-    setConnectedIds((prev) =>
-      prev.includes(personId)
-        ? prev.filter((id) => id !== personId)
-        : [...prev, personId]
-    );
   };
 
   const handleToggleFollowPage = (pageId: string) => {
@@ -290,36 +281,38 @@ export function ProfileSidebar({
       <div className="bg-panel rounded-none border border-border-muted p-4">
         <h3 className="text-sm font-semibold text-fg mb-3">People also viewed</h3>
         <div className="space-y-3">
-          {suggestedConnections.slice(0, 2).map((person) => (
-            <Link
-              key={person.id}
-              href={`/profile?developer=${person.id}${nextFromQuery}`}
-              className="flex items-start gap-3 group cursor-pointer"
-            >
-              <img
-                src={person.avatar}
-                alt={person.name}
-                className="h-12 w-12 rounded-full border border-border-muted object-cover"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-fg group-hover:text-accent transition-colors truncate">
-                  {person.name}
-                </p>
-                <p className="text-xs text-fg-muted line-clamp-2">{person.headline}</p>
-                <span className="text-xs text-fg-subtle">{person.degree}</span>
-              </div>
-            </Link>
-          ))}
+          {suggestedConnections && suggestedConnections.length > 0 ? (
+            suggestedConnections.slice(0, 2).map((person) => (
+              <Link
+                key={person.id}
+                href={`/profile?developer=${person.id}${nextFromQuery}`}
+                className="flex items-start gap-3 group cursor-pointer"
+              >
+                <img
+                  src={person.avatar}
+                  alt={person.name}
+                  className="h-12 w-12 rounded-full border border-border-muted object-cover"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-fg group-hover:text-accent transition-colors truncate">
+                    {person.name}
+                  </p>
+                  <p className="text-xs text-fg-muted line-clamp-2">{person.headline}</p>
+                  <span className="text-xs text-fg-subtle">{person.degree}</span>
+                </div>
+              </Link>
+            ))
+          ) : (
+            <p className="text-xs text-fg-muted">No suggestions yet</p>
+          )}
         </div>
       </div>
 
       <div className="bg-panel rounded-none border border-border-muted p-4">
         <h3 className="text-sm font-semibold text-fg mb-3">People you may know</h3>
         <div className="space-y-4">
-          {suggestedConnections.map((person) => {
-            const isConnected = connectedIds.includes(person.id);
-
-            return (
+          {suggestedConnections && suggestedConnections.length > 0 ? (
+            suggestedConnections.map((person) => (
               <div key={person.id} className="flex items-start gap-3">
                 <Link
                   href={`/profile?developer=${person.id}${nextFromQuery}`}
@@ -340,26 +333,12 @@ export function ProfileSidebar({
                   </Link>
                   <p className="text-xs text-fg-muted line-clamp-2">{person.headline}</p>
                   <span className="text-xs text-fg-subtle">{person.degree}</span>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => handleToggleConnect(person.id)}
-                    aria-pressed={isConnected}
-                    className={cn(
-                      "mt-2 h-8 px-3 text-xs font-medium rounded-none w-full transition-colors",
-                      isConnected && "border-accent/50 bg-accent/10 text-accent hover:bg-accent/15"
-                    )}
-                  >
-                    <Octicon
-                      name={isConnected ? "check" : "plus"}
-                      className="h-3 w-3 mr-1"
-                    />
-                    {isConnected ? "Connected" : "Connect"}
-                  </Button>
                 </div>
               </div>
-            );
-          })}
+            ))
+          ) : (
+            <p className="text-xs text-fg-muted">No suggestions yet</p>
+          )}
         </div>
       </div>
 

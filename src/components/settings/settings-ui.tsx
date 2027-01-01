@@ -147,9 +147,11 @@ export function Toggle({
 export function SettingsSaveBar({
   saved,
   message,
+  isSaving = false,
 }: {
   saved: boolean;
   message: string;
+  isSaving?: boolean;
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
@@ -161,7 +163,9 @@ export function SettingsSaveBar({
       >
         {message}
       </span>
-      <Button type="submit">Save changes</Button>
+      <Button type="submit" disabled={isSaving}>
+        {isSaving ? "Saving..." : "Save changes"}
+      </Button>
     </div>
   );
 }

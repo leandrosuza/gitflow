@@ -5,6 +5,7 @@ import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTimedFlag } from "@/lib/use-timed-flag";
+import { GITHUB_LIMITS } from "@/lib/constants";
 
 const SUGGESTED_SKILLS = [
   "TypeScript",
@@ -151,7 +152,7 @@ export function ProfileAboutTab({
               <textarea
                 rows={4}
                 autoFocus
-                maxLength={600}
+                maxLength={GITHUB_LIMITS.BIO_MAX_LENGTH}
                 value={bioDraft}
                 onChange={(e) => setBioDraft(e.target.value)}
                 onKeyDown={(e) => {
@@ -166,7 +167,11 @@ export function ProfileAboutTab({
               />
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-2 text-[11px] text-fg-subtle tabular-nums">
-                  <span>{bioDraft.length}/600 characters</span>
+                  <span className={cn(
+                    bioDraft.length > GITHUB_LIMITS.BIO_MAX_LENGTH && "text-accent"
+                  )}>
+                    {bioDraft.length}/{GITHUB_LIMITS.BIO_MAX_LENGTH} characters
+                  </span>
                   <span aria-hidden="true">·</span>
                   <span>Esc to cancel · Ctrl+Enter to save</span>
                 </div>
