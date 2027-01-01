@@ -29,11 +29,11 @@ export interface DeveloperCardProps {
   avatar?: string;
   bio?: string;
   location?: string;
-  followers: number;
-  following: number;
-  repositories: number;
-  languages: string[];
-  xp: number;
+  followers?: number;
+  following?: number;
+  repositories?: number;
+  languages?: string[];
+  xp?: number;
   isFollowing?: boolean;
   isOwnProfile?: boolean;
   className?: string;
@@ -45,11 +45,11 @@ export function DeveloperCard({
   avatar,
   bio,
   location,
-  followers,
-  following,
-  repositories,
-  languages,
-  xp,
+  followers = 0,
+  following = 0,
+  repositories = 0,
+  languages = [],
+  xp = 0,
   isFollowing: initialIsFollowing = false,
   isOwnProfile = false,
   className,
@@ -182,21 +182,21 @@ export function DeveloperCard({
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
               <Octicon name="star" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
-              <span className="truncate">{(followers ?? 0).toLocaleString("en-US")}</span>
+              <span className="truncate">{followers.toLocaleString("en-US")}</span>
             </span>
             <span className="truncate text-[11px] text-fg-subtle">followers</span>
           </div>
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
               <Octicon name="heart" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
-              <span className="truncate">{(following ?? 0).toLocaleString("en-US")}</span>
+              <span className="truncate">{following.toLocaleString("en-US")}</span>
             </span>
             <span className="truncate text-[11px] text-fg-subtle">following</span>
           </div>
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="flex items-center gap-1.5 font-semibold text-fg tabular-nums">
               <Octicon name="repo" className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
-              <span className="truncate">{(repositories ?? 0).toLocaleString("en-US")}</span>
+              <span className="truncate">{repositories.toLocaleString("en-US")}</span>
             </span>
             <span className="truncate text-[11px] text-fg-subtle">repos</span>
           </div>

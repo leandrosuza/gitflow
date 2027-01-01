@@ -350,23 +350,13 @@ export async function getDevelopers(filters: {
       Pleno: 5000,
       Senior: 15000,
     };
-    const nextThresholds: Record<string, number> = {
-      Aprendiz: 1000,
-      Junior: 5000,
-      Pleno: 15000,
-      Senior: Infinity,
-    };
-    conditions.push(
-      and(
-        gte(users.xp, xpThresholds[level]),
-        lte(users.xp, nextThresholds[level])
-      )
-    );
+    const xpMin = xpThresholds[level];
+    conditions.push(gte(users.xp, xpMin));
   }
 
   // Show filter
   if (show === "popular") {
-    conditions.push(gte(users.followersCount, 2000));
+    conditions.push(gte(users.githubFollowers, 2000));
   } else if (show === "recent") {
     conditions.push(gte(users.githubPublicRepos, 50));
   }
@@ -449,23 +439,13 @@ export async function getDeveloperCount(filters: {
       Pleno: 5000,
       Senior: 15000,
     };
-    const nextThresholds: Record<string, number> = {
-      Aprendiz: 1000,
-      Junior: 5000,
-      Pleno: 15000,
-      Senior: Infinity,
-    };
-    conditions.push(
-      and(
-        gte(users.xp, xpThresholds[level]),
-        lte(users.xp, nextThresholds[level])
-      )
-    );
+    const xpMin = xpThresholds[level];
+    conditions.push(gte(users.xp, xpMin));
   }
 
   // Show filter
   if (show === "popular") {
-    conditions.push(gte(users.followersCount, 2000));
+    conditions.push(gte(users.githubFollowers, 2000));
   } else if (show === "recent") {
     conditions.push(gte(users.githubPublicRepos, 50));
   }
