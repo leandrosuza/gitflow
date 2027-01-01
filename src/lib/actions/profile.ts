@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { followUser, unfollowUser, isFollowing, createProjectFromGitHubRepo, getProjectByGithubRepoId } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -20,7 +20,11 @@ export async function toggleFollow(followingUsername: string) {
     await followUser(currentUser.id, targetUser.id, targetUser.githubUsername ?? undefined);
   }
 
+  // Revalidate the specific profile path
   revalidatePath(`/profile?developer=${followingUsername}`);
+  // Also revalidate current user's profile to update following count
+  revalidatePath(`/profile`);
+
   return { success: true, isFollowing: !isAlreadyFollowing };
 }
 

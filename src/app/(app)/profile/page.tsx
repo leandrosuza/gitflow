@@ -3,9 +3,7 @@ import { getUserByUsername, getProjectsByOwner, getUserById, getUserTeams } from
 import { getCurrentUser } from "@/lib/auth";
 import { getUserGitHubRepos } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
-import { unstable_noStore } from "next/cache";
-
-unstable_noStore();
+import { isFollowing } from "@/lib/db/queries";
 
 interface ProfilePageProps {
   searchParams: {
@@ -64,6 +62,12 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     isPublished: publishedRepoIds.has(repo.id),
   }));
 
+  // Check if current user is following the profile user
+  let isProfileFollowing = false;
+  if (currentUser && currentUser.id !== profile.id) {
+    isProfileFollowing = await isFollowing(currentUser.id, profile.id);
+  }
+
   const profileData = {
     id: profile.id,
     name: profile.name,
@@ -75,6 +79,7 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     bio: profile.bio ?? undefined,
     followers: profile.githubFollowers,
     xp: profile.xp,
+    level: profile.level,
     skills: profile.skills,
     openToWork: profile.openToWork,
     workMode: profile.workMode ?? undefined,
@@ -85,6 +90,7 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     githubPublicRepos: profile.githubPublicRepos,
     githubFollowers: profile.githubFollowers,
     githubFollowing: profile.githubFollowing,
+    isFollowing: isProfileFollowing,
     projects: gitflowProjects,
     teams: userTeams,
     githubRepos: reposWithPublishStatus,

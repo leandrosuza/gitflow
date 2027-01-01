@@ -329,11 +329,11 @@ export function ProfileView({
                     </>
                   ) : (
                     <form
-                      onSubmit={async (e) => {
-                        e.preventDefault();
+                      action={async () => {
                         const result = await toggleFollow(profile.username);
                         if (result.success && result.isFollowing !== undefined) {
                           setIsFollowing(result.isFollowing);
+                          router.refresh();
                         }
                       }}
                     >
