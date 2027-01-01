@@ -4,6 +4,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { MessagesDock } from "@/components/layout/messages-dock";
 import { Toaster } from "@/components/ui/toaster";
 import { PageTransition } from "@/components/layout/page-transition";
+import { NavigationTracker } from "@/components/ui/back-button";
 
 export default function AppLayout({
   children,
@@ -12,6 +13,9 @@ export default function AppLayout({
 }) {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
+      <Suspense fallback={null}>
+        <NavigationTracker />
+      </Suspense>
       <Suspense
         fallback={
           <aside className="hidden md:flex md:h-screen md:w-16 md:shrink-0 border-r border-border-muted bg-panel" />

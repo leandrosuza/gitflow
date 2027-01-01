@@ -3,9 +3,11 @@ import { unstable_noStore } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import {
   getGitHubFileDetails,
+  getGitHubOpenIssuesCount,
   getGitHubRepo,
   getGitHubRepoContents,
   getUserGitHubRepos,
+  hasUserStarredRepo,
   isValidGitHubSegment,
   normalizeRepoPath,
   type GitHubFileDetails,
@@ -53,6 +55,7 @@ export default async function RepoPage({
     stargazers_count: number;
     forks_count: number;
     open_issues_count: number;
+    pushed_at: string;
     updated_at: string;
     created_at: string;
     visibility: string;
@@ -100,16 +103,35 @@ export default async function RepoPage({
   const repoAvatarUrl =
     repoData.owner?.avatar_url || `https://github.com/${repoOwner}.png`;
 
+  const [contentsResult, starredResult, issuesResult] =
+    await Promise.allSettled([
+      getGitHubRepoContents(currentUser.id, repoOwner, repoData.name),
+      hasUserStarredRepo(currentUser.id, repoOwner, repoData.name),
+      getGitHubOpenIssuesCount(
+        currentUser.id,
+        repoOwner,
+        repoData.name,
+        repoData.open_issues_count,
+      ),
+    ]);
+
   let files: GitHubRepoContentItem[] = [];
+  if (contentsResult.status === "fulfilled") {
+    files = contentsResult.value;
+  } else {
+    console.error("Failed to fetch repository file tree:", contentsResult.reason);
+  }
+
+  const initialStarred =
+    starredResult.status === "fulfilled" ? starredResult.value : false;
+  const exactOpenIssuesCount =
+    issuesResult.status === "fulfilled"
+      ? issuesResult.value
+      : repoData.open_issues_count;
+
   let initialPath: string | null = null;
   let initialFile: GitHubFileDetails | null = null;
   let initialFileError: string | null = null;
-
-  try {
-    files = await getGitHubRepoContents(currentUser.id, repoOwner, repoData.name);
-  } catch (error) {
-    console.error("Failed to fetch repository file tree:", error);
-  }
 
   const normalizedQueryPath = path ? normalizeRepoPath(path) : null;
   if (normalizedQueryPath) {
@@ -153,7 +175,8 @@ export default async function RepoPage({
     html_url: repoData.html_url,
     stargazers_count: repoData.stargazers_count,
     forks_count: repoData.forks_count,
-    open_issues_count: repoData.open_issues_count,
+    open_issues_count: exactOpenIssuesCount,
+    pushed_at: repoData.pushed_at,
     updated_at: repoData.updated_at,
     created_at: repoData.created_at,
     visibility: repoData.visibility,
@@ -173,6 +196,7 @@ export default async function RepoPage({
       initialPath={initialPath}
       initialFile={initialFile}
       initialFileError={initialFileError}
+      initialStarred={initialStarred}
     />
   );
 }

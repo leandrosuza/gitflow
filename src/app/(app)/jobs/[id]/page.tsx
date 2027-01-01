@@ -3,9 +3,10 @@
 import { useState, use } from "react";
 import Link from "next/link";
 import { Octicon } from "@/components/ui/octicon";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { BackButton } from "@/components/ui/back-button";
 import { toast } from "@/components/ui/toaster";
 import { getJob } from "@/lib/jobs";
 import {
@@ -65,10 +66,11 @@ export default function JobDetailPage({
           <p className="mt-2 max-w-sm text-sm text-fg-muted">
             This position may have been filled or the link is invalid.
           </p>
-          <ButtonLink href="/jobs" variant="secondary" size="sm" className="mt-6">
-            <Octicon name="arrowLeft" className="h-4 w-4" />
-            Back to Jobs
-          </ButtonLink>
+          <BackButton
+            fallbackHref="/jobs"
+            fallbackLabel="Back to Jobs"
+            className="mt-6 rounded-none border border-border bg-panel px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-fg hover:bg-panel-hover"
+          />
         </Card>
       </div>
     );
@@ -114,10 +116,11 @@ export default function JobDetailPage({
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <main className="space-y-8 min-w-0">
           <div className="space-y-4">
-            <ButtonLink href="/jobs" variant="ghost" size="sm" className="-ml-2">
-              <Octicon name="arrowLeft" className="h-4 w-4" />
-              All jobs
-            </ButtonLink>
+            <BackButton
+              fallbackHref="/jobs"
+              fallbackLabel="All jobs"
+              className="-ml-2 rounded-none px-2 py-1.5 text-xs font-semibold uppercase tracking-wider hover:bg-panel-hover hover:text-fg"
+            />
 
             <div className="flex items-start gap-4">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-none border border-border bg-canvas-inset text-lg font-bold text-accent">

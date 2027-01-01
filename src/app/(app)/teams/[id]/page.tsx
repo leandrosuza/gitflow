@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { BackButton } from "@/components/ui/back-button";
 import { toast } from "@/components/ui/toaster";
 import {
   buildStarterTeamTasks,
@@ -311,13 +312,7 @@ function TeamProfileContent({
     <div className="min-h-screen bg-bg">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         <div>
-          <Link
-            href="/teams"
-            className="inline-flex items-center gap-2 text-sm text-fg-muted hover:text-accent transition-colors"
-          >
-            <Octicon name="arrowLeft" className="h-4 w-4" />
-            Back to Teams
-          </Link>
+          <BackButton fallbackHref="/teams" fallbackLabel="Back to Teams" />
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">

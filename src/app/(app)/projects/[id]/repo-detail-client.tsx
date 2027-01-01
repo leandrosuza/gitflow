@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { BackButton } from "@/components/ui/back-button";
 import { FileTree, type FileTreeNode } from "@/components/projects/file-tree";
 import { MarkdownContent } from "@/components/projects/markdown-content";
 import { useTimedFlag } from "@/lib/use-timed-flag";
@@ -20,6 +21,7 @@ interface GitHubRepoData {
   stargazers_count: number;
   forks_count: number;
   open_issues_count: number;
+  pushed_at: string;
   updated_at: string;
   created_at: string;
   visibility: string;
@@ -48,6 +50,7 @@ interface RepoDetailPageProps {
   initialPath: string | null;
   initialFile: ActiveFileData | null;
   initialFileError: string | null;
+  initialStarred: boolean;
 }
 
 const MARKDOWN_FILE_RE = /\.(md|markdown)$/i;
@@ -85,6 +88,7 @@ export default function RepoDetailPage({
   initialPath,
   initialFile,
   initialFileError,
+  initialStarred,
 }: RepoDetailPageProps) {
   const [selectedPath, setSelectedPath] = useState<string | null>(initialPath);
   const [activeFile, setActiveFile] = useState<ActiveFileData | null>(
@@ -94,6 +98,13 @@ export default function RepoDetailPage({
   const [isLoadingFile, setIsLoadingFile] = useState(false);
   const [viewMode, setViewMode] = useState<"preview" | "raw">("preview");
   const [mobileTreeOpen, setMobileTreeOpen] = useState(false);
+  const [starred, setStarred] = useState(initialStarred);
+  const [starCount, setStarCount] = useState(repo.stargazers_count);
+  const [isTogglingStar, setIsTogglingStar] = useState(false);
+  const [starError, setStarError] = useState<{
+    message: string;
+    needsReconnect: boolean;
+  } | null>(null);
   const [copied, triggerCopied] = useTimedFlag(1800);
 
   const requestIdRef = useRef(0);
@@ -212,6 +223,65 @@ export default function RepoDetailPage({
     }
   };
 
+  const handleToggleStar = async () => {
+    if (isTogglingStar) return;
+    const nextStarred = !starred;
+    const prevStarred = starred;
+    const prevCount = starCount;
+
+    setStarError(null);
+    setIsTogglingStar(true);
+    setStarred(nextStarred);
+    setStarCount((count) => Math.max(0, count + (nextStarred ? 1 : -1)));
+
+    try {
+      const response = await fetch(
+        `/api/repo/${encodeURIComponent(repo.owner.login)}/${encodeURIComponent(repo.name)}/star`,
+        {
+          method: nextStarred ? "PUT" : "DELETE",
+          cache: "no-store",
+        },
+      );
+
+      const payload = (await response.json().catch(() => null)) as {
+        starred?: boolean;
+        stargazersCount?: number | null;
+        error?: string;
+        code?: string;
+      } | null;
+
+      if (!response.ok) {
+        setStarred(prevStarred);
+        setStarCount(prevCount);
+        setStarError({
+          message: payload?.error || "Could not update star on GitHub.",
+          needsReconnect: payload?.code === "missing_scope",
+        });
+        return;
+      }
+
+      if (typeof payload?.starred === "boolean") {
+        setStarred(payload.starred);
+      }
+      if (typeof payload?.stargazersCount === "number") {
+        setStarCount(payload.stargazersCount);
+      }
+    } catch {
+      setStarred(prevStarred);
+      setStarCount(prevCount);
+      setStarError({
+        message: "Network error while updating star on GitHub.",
+        needsReconnect: false,
+      });
+    } finally {
+      setIsTogglingStar(false);
+    }
+  };
+
+  const currentRepoReturnPath = `/projects/${encodeURIComponent(repo.name)}?owner=${encodeURIComponent(repo.owner.login)}${selectedPath ? `&path=${encodeURIComponent(selectedPath)}` : ""}`;
+  const ownerProfileHref = `/profile?developer=${encodeURIComponent(repo.owner.login)}&from=${encodeURIComponent(currentRepoReturnPath)}`;
+  const lastUpdatedDate = repo.pushed_at || repo.updated_at;
+
   const breadcrumbs = selectedPath ? selectedPath.split("/") : [];
 
   return (
@@ -220,17 +290,17 @@ export default function RepoDetailPage({
       <header className="rounded-none border border-border-muted bg-panel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-muted px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Link
-              href="/projects"
-              aria-label="Back to projects"
-              className="flex h-7 w-7 shrink-0 items-center justify-center border border-border-muted bg-bg text-fg-muted transition-colors hover:border-border hover:text-fg"
-            >
-              <Octicon name="arrowLeft" className="h-4 w-4" />
-            </Link>
+            <BackButton
+              fallbackHref="/projects"
+              fallbackLabel="Back to Projects"
+              showLabel={false}
+              ariaLabel="Back"
+              className="flex h-7 w-7 shrink-0 items-center justify-center border border-border-muted bg-bg text-fg-muted hover:border-border hover:text-fg"
+            />
             <Octicon name="repo" className="h-4 w-4 shrink-0 text-fg-muted" />
             <div className="flex min-w-0 items-center gap-1.5 text-sm">
               <Link
-                href={`/profile?developer=${encodeURIComponent(repo.owner.login)}`}
+                href={ownerProfileHref}
                 className="shrink-0 text-fg-muted transition-colors hover:text-accent-hover"
               >
                 {repo.owner.login}
@@ -246,6 +316,30 @@ export default function RepoDetailPage({
           </div>
 
           <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={isTogglingStar}
+              aria-pressed={starred}
+              onClick={() => void handleToggleStar()}
+              className={cn(
+                "gap-1.5",
+                starred && "border-accent-border bg-accent-subtle text-accent-hover",
+              )}
+            >
+              <Octicon
+                name={starred ? "star" : "starOutline"}
+                className={cn(
+                  "h-3.5 w-3.5",
+                  starred ? "text-amber-400" : "text-fg-muted",
+                )}
+              />
+              <span>{starred ? "Starred" : "Star"}</span>
+              <span className="ml-0.5 border-l border-border-muted pl-1.5 tabular-nums text-fg-muted">
+                {starCount.toLocaleString("en-US")}
+              </span>
+            </Button>
             {safeHomepageUrl && (
               <a
                 href={safeHomepageUrl}
@@ -269,6 +363,23 @@ export default function RepoDetailPage({
           </div>
         </div>
 
+        {starError && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-muted bg-danger/10 px-4 py-2 text-xs text-fg">
+            <span className="inline-flex items-center gap-1.5">
+              <Octicon name="alert" className="h-3.5 w-3.5 shrink-0 text-danger" />
+              {starError.message}
+            </span>
+            {starError.needsReconnect && (
+              <Link
+                href="/api/auth/github"
+                className="font-semibold text-accent-hover hover:underline"
+              >
+                Reconnect GitHub
+              </Link>
+            )}
+          </div>
+        )}
+
         <div className="flex flex-col gap-3 px-4 py-3.5">
           {repo.description && (
             <p className="max-w-3xl text-sm leading-relaxed text-fg-muted">
@@ -285,8 +396,14 @@ export default function RepoDetailPage({
                 </span>
               )}
               <span className="inline-flex items-center gap-1.5 tabular-nums">
-                <Octicon name="star" className="h-3.5 w-3.5 text-fg-subtle" />
-                {repo.stargazers_count.toLocaleString("en-US")} stars
+                <Octicon
+                  name={starred ? "star" : "starOutline"}
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    starred ? "text-amber-400" : "text-fg-subtle",
+                  )}
+                />
+                {starCount.toLocaleString("en-US")} stars
               </span>
               <span className="inline-flex items-center gap-1.5 tabular-nums">
                 <Octicon
@@ -307,7 +424,7 @@ export default function RepoDetailPage({
                   name="calendar"
                   className="h-3.5 w-3.5 text-fg-subtle"
                 />
-                Updated {formatDate(repo.updated_at)}
+                Updated {formatDate(lastUpdatedDate)}
               </span>
             </div>
 
@@ -393,10 +510,7 @@ export default function RepoDetailPage({
               </div>
             </div>
 
-            <Link
-              href={`/profile?developer=${encodeURIComponent(repo.owner.login)}`}
-              className="block"
-            >
+            <Link href={ownerProfileHref} className="block">
               <Button variant="secondary" size="sm" className="w-full gap-1.5">
                 <Octicon name="person" className="h-3.5 w-3.5" />
                 View Profile
@@ -413,7 +527,7 @@ export default function RepoDetailPage({
               <div className="flex justify-between gap-2">
                 <span>Updated</span>
                 <span className="tabular-nums text-fg">
-                  {formatDate(repo.updated_at)}
+                  {formatDate(lastUpdatedDate)}
                 </span>
               </div>
             </div>
@@ -626,7 +740,7 @@ export default function RepoDetailPage({
                 activeFile?.content !== undefined ? (
                 isMarkdown && viewMode === "preview" ? (
                   <div className="bg-bg p-6">
-                    <MarkdownContent source={activeFile.content} />
+                    <MarkdownContent source={activeFile.content} fullWidth />
                   </div>
                 ) : codeLines.length > MAX_LINE_NUMBER_LINES ? (
                   <div className="bg-bg">

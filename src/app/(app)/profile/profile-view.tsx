@@ -6,6 +6,11 @@ import { useRouter } from "next/navigation";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  BackButton,
+  getBackLabelForPath,
+  safeLocalBackPath,
+} from "@/components/ui/back-button";
 import { cn } from "@/lib/utils";
 import { ProfileExperienceTab } from "@/components/profile/profile-experience-tab";
 import { ProfileAboutTab } from "@/components/profile/profile-about-tab";
@@ -122,14 +127,17 @@ export function ProfileView({
     }
   };
 
-  const backLink =
-    fromParam === "profile"
-      ? { href: "/profile", label: "Back to My Profile" }
-      : fromParam && fromParam.startsWith("/teams/")
-        ? { href: fromParam, label: "Back to Team" }
-        : fromParam && fromParam.startsWith("/tasks/")
-          ? { href: fromParam, label: "Back to Task" }
-          : { href: "/developers", label: "Back to Developers" };
+  const safeFromPath =
+    fromParam === "profile" ? "/profile" : safeLocalBackPath(fromParam);
+  const backLink = safeFromPath
+    ? {
+        href: safeFromPath,
+        label:
+          fromParam === "profile"
+            ? "Back to My Profile"
+            : getBackLabelForPath(safeFromPath, "Back"),
+      }
+    : { href: "/developers", label: "Back to Developers" };
 
   const nextFromQuery = isOwnProfile
     ? "&from=profile"
@@ -144,13 +152,10 @@ export function ProfileView({
       <div className="max-w-[1200px] mx-auto px-4 py-6">
         {!isOwnProfile && (
           <div className="mb-4">
-            <Link
-              href={backLink.href}
-              className="inline-flex items-center gap-2 text-sm text-fg-muted hover:text-accent transition-colors cursor-pointer"
-            >
-              <Octicon name="arrowLeft" className="h-4 w-4" />
-              {backLink.label}
-            </Link>
+            <BackButton
+              fallbackHref={backLink.href}
+              fallbackLabel={backLink.label}
+            />
           </div>
         )}
 

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/ui/back-button";
 import { cn } from "@/lib/utils";
 import { useTimedFlag } from "@/lib/use-timed-flag";
 import {
@@ -432,13 +433,7 @@ function TaskDetailContent({
       <div className="mx-auto max-w-[1280px] px-4 py-6">
         <div className="mb-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-sm text-fg-muted">
-            <Link
-              href="/tasks"
-              className="inline-flex items-center gap-2 text-fg-muted transition-colors hover:text-accent"
-            >
-              <Octicon name="arrowLeft" className="h-4 w-4" />
-              Back to Tasks
-            </Link>
+            <BackButton fallbackHref="/tasks" fallbackLabel="Back to Tasks" />
             <span aria-hidden="true" className="text-fg-subtle">
               /
             </span>

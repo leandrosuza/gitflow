@@ -41,11 +41,13 @@ interface GitHubRepoResponse {
 
 export class GitHubApiError extends Error {
   status: number;
+  code?: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.name = "GitHubApiError";
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -159,6 +161,7 @@ export async function fetchGitHubApi(
 
   const response = await fetch(`https://api.github.com${endpoint}`, {
     ...options,
+    cache: options.cache ?? "no-store",
     headers: {
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
@@ -669,3 +672,170 @@ export async function getGitHubFileContent(
   const details = await getGitHubFileDetails(userId, owner, repo, path);
   return details.content;
 }
+
+/**
+ * Busca a contagem exata de issues abertas (excluindo Pull Requests),
+ * igual ao exibido na aba Issues do GitHub.
+ */
+export async function getGitHubOpenIssuesCount(
+  userId: string,
+  owner: string,
+  repo: string,
+  fallbackCount: number,
+): Promise<number> {
+  if (!isValidGitHubSegment(owner) || !isValidGitHubSegment(repo)) {
+    return fallbackCount;
+  }
+
+  try {
+    const query = encodeURIComponent(`repo:${owner}/${repo} is:issue is:open`);
+    const response = await fetchGitHubApi(
+      userId,
+      `/search/issues?q=${query}&per_page=1`,
+    );
+    const data = (await response.json()) as { total_count?: unknown };
+    return typeof data.total_count === "number"
+      ? data.total_count
+      : fallbackCount;
+  } catch {
+    return fallbackCount;
+  }
+}
+
+/**
+ * Verifica se o usuário autenticado já deu estrela no repositório no GitHub.
+ */
+export async function hasUserStarredRepo(
+  userId: string,
+  owner: string,
+  repo: string,
+): Promise<boolean> {
+  if (!isValidGitHubSegment(owner) || !isValidGitHubSegment(repo)) {
+    return false;
+  }
+
+  const token = await getUserGitHubToken(userId);
+  if (!token) return false;
+
+  try {
+    const response = await fetch(
+      `https://api.github.com/user/starred/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+      {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "gitflow",
+        },
+      },
+    );
+    return response.status === 204;
+  } catch {
+    return false;
+  }
+}
+
+function hasStarScope(scopesHeader: string | null): boolean {
+  if (scopesHeader === null) return true;
+  const scopes = scopesHeader
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return scopes.includes("repo") || scopes.includes("public_repo");
+}
+
+async function setGitHubRepoStar(
+  userId: string,
+  owner: string,
+  repo: string,
+  starred: boolean,
+): Promise<{ starred: boolean; stargazersCount: number | null }> {
+  if (!isValidGitHubSegment(owner) || !isValidGitHubSegment(repo)) {
+    throw new InvalidGitHubPathError("Invalid repository owner or name");
+  }
+
+  const token = await getUserGitHubToken(userId);
+  if (!token) {
+    throw new GitHubApiError(
+      "User not authenticated or GitHub token missing",
+      401,
+    );
+  }
+
+  const method = starred ? "PUT" : "DELETE";
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "gitflow",
+  };
+  if (starred) {
+    headers["Content-Length"] = "0";
+  }
+
+  const response = await fetch(
+    `https://api.github.com/user/starred/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+    {
+      method,
+      cache: "no-store",
+      headers,
+    },
+  );
+
+  if (!response.ok && response.status !== 204) {
+    const scopesHeader = response.headers.get("x-oauth-scopes");
+    if (
+      (response.status === 403 || response.status === 404) &&
+      !hasStarScope(scopesHeader)
+    ) {
+      throw new GitHubApiError(
+        "Reconnect GitHub to grant permission to star repositories.",
+        403,
+        "missing_scope",
+      );
+    }
+    if (response.status === 401) {
+      throw new GitHubApiError("GitHub token expired or invalid", 401);
+    }
+    if (response.status === 403) {
+      throw new GitHubApiError(
+        "GitHub denied this action or rate limit was exceeded.",
+        403,
+      );
+    }
+    if (response.status === 404) {
+      throw new GitHubApiError("Repository not found on GitHub", 404);
+    }
+    throw new GitHubApiError(
+      `GitHub API error: ${response.status}`,
+      response.status,
+    );
+  }
+
+  let stargazersCount: number | null = null;
+  try {
+    const updatedRepo = await getGitHubRepo(userId, owner, repo);
+    stargazersCount = updatedRepo.stargazers_count;
+  } catch {
+    // Return null if the follow-up count refresh fails; client falls back to delta.
+  }
+
+  return { starred, stargazersCount };
+}
+
+/**
+ * Dá estrela em um repositório diretamente no GitHub.
+ */
+export function starGitHubRepo(userId: string, owner: string, repo: string) {
+  return setGitHubRepoStar(userId, owner, repo, true);
+}
+
+/**
+ * Remove a estrela de um repositório diretamente no GitHub.
+ */
+export function unstarGitHubRepo(userId: string, owner: string, repo: string) {
+  return setGitHubRepoStar(userId, owner, repo, false);
+}
+

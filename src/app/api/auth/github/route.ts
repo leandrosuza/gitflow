@@ -9,9 +9,9 @@ import {
 } from "@/lib/oauth";
 
 const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
-// GitHub's "user" scope grants read/write profile access (including PATCH /user),
-// email access, and follow/unfollow permissions. ("user:profile" is not a valid scope.)
-const GITHUB_SCOPE = "user";
+// GitHub's "user" scope grants profile/email/follow access, and "public_repo"
+// allows starring/unstarring public repositories on GitHub.
+const GITHUB_SCOPE = "user public_repo";
 
 function isSecureRequest(request: Request): boolean {
   if (isHttpsAppUrl()) return true;

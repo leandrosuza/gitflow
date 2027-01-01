@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { BackButton } from "@/components/ui/back-button";
 import { CardCover } from "@/components/feed/card-cover";
 import { MarkdownContent } from "@/components/projects/markdown-content";
 import { toast } from "@/components/ui/toaster";
@@ -72,12 +73,11 @@ export default function MarketplaceDetailPage() {
             valid.
           </p>
           <div className="pt-2">
-            <Link href="/marketplace">
-              <Button>
-                <Octicon name="arrowLeft" size={14} />
-                Back to Marketplace
-              </Button>
-            </Link>
+            <BackButton
+              fallbackHref="/marketplace"
+              fallbackLabel="Back to Marketplace"
+              className="inline-flex justify-center rounded-none border border-accent-emphasis bg-accent-emphasis px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white hover:bg-accent-hover hover:text-white"
+            />
           </div>
         </div>
       </div>
@@ -171,16 +171,11 @@ export default function MarketplaceDetailPage() {
     <div className="min-h-screen bg-bg">
       <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 lg:hidden">
-          <Link href="/marketplace">
-            <Button
-              variant="secondary"
-              size="sm"
-              className="border-border-muted bg-panel"
-            >
-              <Octicon name="arrowLeft" className="h-4 w-4" />
-              Back to Marketplace
-            </Button>
-          </Link>
+          <BackButton
+            fallbackHref="/marketplace"
+            fallbackLabel="Back to Marketplace"
+            className="rounded-none border border-border-muted bg-panel px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-fg hover:bg-panel-hover hover:text-fg"
+          />
           <span className="font-mono text-base font-bold text-fg tabular-nums">
             {formattedPrice}
           </span>
@@ -190,15 +185,11 @@ export default function MarketplaceDetailPage() {
           <aside className="hidden lg:block">
             <div className="sticky top-20 flex flex-col gap-4">
               <div className="space-y-2">
-                <Link href="/marketplace" className="block">
-                  <Button
-                    variant="secondary"
-                    className="w-full justify-start border-border-muted bg-panel"
-                  >
-                    <Octicon name="arrowLeft" className="mr-2 h-4 w-4" />
-                    Back to Marketplace
-                  </Button>
-                </Link>
+                <BackButton
+                  fallbackHref="/marketplace"
+                  fallbackLabel="Back to Marketplace"
+                  className="w-full justify-start rounded-none border border-border-muted bg-panel px-4 py-2 text-xs font-semibold uppercase tracking-wider text-fg hover:bg-panel-hover hover:text-fg"
+                />
                 <Link
                   href={`/marketplace?category=${listing.category}`}
                   className="block"
