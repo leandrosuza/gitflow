@@ -334,7 +334,6 @@ export function ProfileView({
                         if (result.success && result.isFollowing !== undefined) {
                           setIsFollowing(result.isFollowing);
                         }
-                        return result;
                       }}
                     >
                       <Button

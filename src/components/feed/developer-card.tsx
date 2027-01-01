@@ -6,22 +6,8 @@ import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { Octicon } from "@/components/ui/octicon";
 import { useState } from "react";
-import { getLevelFromXP, LEVEL_THRESHOLDS } from "@/lib/levels";
+import { getLevelFromXP } from "@/lib/levels";
 import { UserStatsModal } from "@/components/profile/user-stats-modal";
-
-function getXPProgress(xp: number): { current: number; max: number; percentage: number } {
-  const level = getLevelFromXP(xp);
-  const thresholds = Object.values(LEVEL_THRESHOLDS);
-  const currentIndex = thresholds.indexOf(LEVEL_THRESHOLDS[level]);
-  const nextThreshold = thresholds[currentIndex + 1] || LEVEL_THRESHOLDS[level] * 2;
-  const currentThreshold = LEVEL_THRESHOLDS[level];
-
-  const currentXP = xp - currentThreshold;
-  const maxXP = nextThreshold - currentThreshold;
-  const percentage = Math.min((currentXP / maxXP) * 100, 100);
-
-  return { current: currentXP, max: maxXP, percentage };
-}
 
 export interface DeveloperCardProps {
   id: string;
@@ -66,7 +52,6 @@ export function DeveloperCard({
   const [reposModalOpen, setReposModalOpen] = useState(false);
   const [teamsModalOpen, setTeamsModalOpen] = useState(false);
   const level = getLevelFromXP(xp);
-  const xpProgress = getXPProgress(xp);
 
   const handleFollowToggle = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -150,23 +135,21 @@ export function DeveloperCard({
               @{username}
             </Text>
           </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
           <Badge tone="default" className="text-[11px] shrink-0">
             {level}
           </Badge>
-          {!isOwnProfile && (
-            <Button
-              variant={isFollowing ? "secondary" : "primary"}
-              size="sm"
-              onClick={handleFollowToggle}
-              className="shrink-0"
-            >
-              {isFollowing ? "Following" : "Follow"}
-            </Button>
-          )}
         </div>
+
+        {!isOwnProfile && (
+          <Button
+            variant={isFollowing ? "secondary" : "primary"}
+            size="sm"
+            onClick={handleFollowToggle}
+            className="w-full"
+          >
+            {isFollowing ? "Following" : "Follow"}
+          </Button>
+        )}
       </div>
 
       <div className="relative flex flex-1 flex-col gap-4 p-4 sm:p-5">
@@ -197,23 +180,6 @@ export function DeveloperCard({
             )}
           </div>
         )}
-
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
-            <span className="font-semibold uppercase tracking-wider text-fg-muted">
-              XP: {xp.toLocaleString("en-US")}
-            </span>
-            <span className="font-mono text-fg-muted">
-              {xpProgress.current.toLocaleString("en-US")} / {xpProgress.max.toLocaleString("en-US")}
-            </span>
-          </div>
-          <div className="h-2 w-full bg-border/50 rounded-none overflow-hidden">
-            <div
-              className="h-full rounded-none bg-success-fg transition-all duration-500"
-              style={{ width: `${xpProgress.percentage}%` }}
-            />
-          </div>
-        </div>
 
         <div className="mt-auto border-t border-border/50 pt-4">
           <div className="grid grid-cols-4 gap-2">
