@@ -73,7 +73,6 @@ export const users = pgTable("users", {
   githubUpdatedAt: timestamp("github_updated_at", { withTimezone: true }),
   level: levelEnum("level").notNull().default("Aprendiz"),
   xp: integer("xp").notNull().default(0),
-  followersCount: integer("followers_count").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   index("users_username_idx").on(t.username),

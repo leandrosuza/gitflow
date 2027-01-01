@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { getUserByUsername, getProjectsByOwner, getUserById, getUserTeams } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
-import { getUserGitHubRepos, syncGitHubFollowCounts, syncPublicGitHubData } from "@/lib/github-api";
+import { getUserGitHubRepos } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
 import { isFollowing } from "@/lib/db/queries";
 
@@ -37,17 +37,6 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
         <p className="text-fg-muted">Profile not found</p>
       </div>
     );
-  }
-
-  // Sync GitHub data for the profile being viewed (using public API for others, auth API for own)
-  if (profile.githubUsername) {
-    if (isOwnProfile && profile.githubAccessToken) {
-      await syncGitHubFollowCounts(profile.id);
-    } else {
-      await syncPublicGitHubData(profile.githubUsername, profile.id);
-    }
-    // Refresh profile data after sync
-    profile = await getUserById(profile.id);
   }
 
   // Load GitFlow projects

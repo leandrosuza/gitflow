@@ -1,9 +1,8 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
-import { followUser, unfollowUser, isFollowing, createProjectFromGitHubRepo, getProjectByGithubRepoId, getUserByUsername } from "@/lib/db/queries";
+import { revalidatePath } from "next/cache";
+import { followUser, unfollowUser, isFollowing, getUserByUsername, createProjectFromGitHubRepo, getProjectByGithubRepoId } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
-import { syncGitHubFollowCounts, syncPublicGitHubData } from "@/lib/github-api";
 
 export async function toggleFollow(followingUsername: string) {
   const currentUser = await getCurrentUser();
@@ -18,14 +17,6 @@ export async function toggleFollow(followingUsername: string) {
     await unfollowUser(currentUser.id, targetUser.id, targetUser.githubUsername ?? undefined);
   } else {
     await followUser(currentUser.id, targetUser.id, targetUser.githubUsername ?? undefined);
-  }
-
-  // Sync GitHub follow counts for current user
-  await syncGitHubFollowCounts(currentUser.id);
-
-  // Sync public GitHub data for target user (followers count)
-  if (targetUser.githubUsername) {
-    await syncPublicGitHubData(targetUser.githubUsername, targetUser.id);
   }
 
   // Revalidate paths to force refresh

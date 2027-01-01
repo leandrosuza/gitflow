@@ -248,10 +248,6 @@ export async function followUser(followerId: string, followingId: string, target
     followerId,
     followingId,
   });
-  await db
-    .update(users)
-    .set({ followersCount: sql`followers_count + 1` })
-    .where(eq(users.id, followingId));
 
   // Tenta seguir no GitHub se tiver o username do alvo
   if (targetGithubUsername) {
@@ -273,10 +269,6 @@ export async function unfollowUser(followerId: string, followingId: string, targ
         eq(follows.followingId, followingId)
       )
     );
-  await db
-    .update(users)
-    .set({ followersCount: sql`GREATEST(followers_count - 1, 0)` })
-    .where(eq(users.id, followingId));
 
   // Tenta deixar de seguir no GitHub se tiver o username do alvo
   if (targetGithubUsername) {
@@ -379,7 +371,6 @@ export async function getDevelopers(filters: {
       avatar: users.avatar,
       bio: users.bio,
       location: users.location,
-      followersCount: users.followersCount,
       githubFollowers: users.githubFollowers,
       githubFollowing: users.githubFollowing,
       githubPublicRepos: users.githubPublicRepos,

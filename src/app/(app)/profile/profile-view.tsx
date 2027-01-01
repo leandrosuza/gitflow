@@ -327,19 +327,7 @@ export function ProfileView({
                         const result = await toggleFollow(profile.username);
                         if (result.success && result.isFollowing !== undefined) {
                           setIsFollowing(result.isFollowing);
-                          // Fetch fresh GitHub data for immediate update
-                          try {
-                            const response = await fetch(`https://api.github.com/users/${profile.username}`);
-                            if (response.ok) {
-                              const ghData = await response.json();
-                              // Trigger router refresh to update server data
-                              router.refresh();
-                            }
-                          } catch (error) {
-                            console.error("Failed to fetch GitHub data:", error);
-                            // Still refresh to update local follow state
-                            router.refresh();
-                          }
+                          router.refresh();
                         }
                       }}
                     >
