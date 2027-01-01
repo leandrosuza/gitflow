@@ -174,10 +174,13 @@ export async function POST(
   };
 
   if (body.action === "delete") {
-    // Only allow creator to delete the organization
-    if (dbOrg.creatorUserId !== currentUser.id) {
+    // Allow creator or admin to delete the organization
+    const members = await getOrganizationMembers(dbOrg.id);
+    const isAdmin = members.some((m) => m.id === currentUser.id && m.role === "Lead");
+    
+    if (dbOrg.creatorUserId !== currentUser.id && !isAdmin) {
       return NextResponse.json(
-        { error: "Only the creator can delete this organization" },
+        { error: "Only the creator or admin can delete this organization" },
         { status: 403 },
       );
     }
