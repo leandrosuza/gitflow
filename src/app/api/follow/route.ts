@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { followUser, unfollowUser, getUserByUsername } from "@/lib/db/queries";
+import { isAllowedRequestOrigin } from "@/lib/oauth";
 
 export async function POST(request: Request) {
+  if (!isAllowedRequestOrigin(request.headers.get("origin"))) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });

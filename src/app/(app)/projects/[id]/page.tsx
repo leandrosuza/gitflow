@@ -1,9 +1,17 @@
 import { notFound } from "next/navigation";
-import { getUserByUsername } from "@/lib/db/queries";
-import { getUserGitHubRepos, getGitHubRepoContents, getGitHubFileContent } from "@/lib/github-api";
-import { getCurrentUser } from "@/lib/auth";
-import RepoDetailPage from "./repo-detail-client";
 import { unstable_noStore } from "next/cache";
+import { getCurrentUser } from "@/lib/auth";
+import {
+  getGitHubFileDetails,
+  getGitHubRepo,
+  getGitHubRepoContents,
+  getUserGitHubRepos,
+  isValidGitHubSegment,
+  normalizeRepoPath,
+  type GitHubFileDetails,
+  type GitHubRepoContentItem,
+} from "@/lib/github-api";
+import RepoDetailPage from "./repo-detail-client";
 
 export const instant = false;
 
@@ -17,7 +25,12 @@ interface RepoPageProps {
   }>;
 }
 
-export default async function RepoPage({ params, searchParams }: RepoPageProps) {
+const README_PATTERN = /^readme(\.md|\.markdown|\.txt)?$/i;
+
+export default async function RepoPage({
+  params,
+  searchParams,
+}: RepoPageProps) {
   unstable_noStore();
   const { id } = await params;
   const { owner, path } = await searchParams;
@@ -27,77 +40,55 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
     notFound();
   }
 
-  let repoData = null;
-  let files: Array<{
+  const preferredOwner =
+    owner?.trim() || currentUser.githubUsername || currentUser.username || "";
+
+  let repoData: {
+    id: number;
     name: string;
-    path: string;
-    type: "file" | "dir" | "symlink" | "submodule";
-    size: number;
-    url: string;
-    html_url: string | null;
-  }> = [];
-  let fileContent: string | null = null;
+    full_name: string;
+    description: string | null;
+    language: string | null;
+    html_url: string;
+    stargazers_count: number;
+    forks_count: number;
+    open_issues_count: number;
+    updated_at: string;
+    created_at: string;
+    visibility: string;
+    private: boolean;
+    topics: string[];
+    homepage: string | null;
+    owner?: { login: string; avatar_url: string };
+  } | null = null;
 
-  // If owner is provided, fetch that user's repos
-  if (owner) {
-    const user = await getUserByUsername(owner);
-    if (user) {
-      try {
-        const repos = await getUserGitHubRepos(currentUser.id, {
-          per_page: 100,
-          sort: "updated",
-        });
-        repoData = repos.find((r) => r.name === id || r.full_name === `${owner}/${id}`);
-
-        // Fetch file tree (only first level)
-        if (repoData) {
-          try {
-            files = await getGitHubRepoContents(currentUser.id, owner, repoData.name);
-
-            // Fetch file content if path is provided
-            if (path) {
-              try {
-                fileContent = await getGitHubFileContent(currentUser.id, owner, repoData.name, path);
-              } catch (error) {
-                console.error("Failed to fetch file content:", error);
-              }
-            }
-          } catch (error) {
-            console.error("Failed to fetch file tree:", error);
-          }
-        }
-      } catch (error) {
-        console.error("Failed to fetch repos:", error);
-      }
+  if (
+    preferredOwner &&
+    isValidGitHubSegment(preferredOwner) &&
+    isValidGitHubSegment(id)
+  ) {
+    try {
+      repoData = await getGitHubRepo(currentUser.id, preferredOwner, id);
+    } catch (error) {
+      console.error("Direct GitHub repo lookup failed:", error);
     }
-  } else {
-    // If no owner, try to find the repo in current user's repos
+  }
+
+  // Fallback to authenticated user's repos if owner was omitted or lookup failed.
+  if (!repoData) {
     try {
       const repos = await getUserGitHubRepos(currentUser.id, {
         per_page: 100,
         sort: "updated",
       });
-      repoData = repos.find((r) => r.name === id);
-
-      // Fetch file tree (only first level)
-      if (repoData) {
-        try {
-          files = await getGitHubRepoContents(currentUser.id, repoData.full_name.split("/")[0], repoData.name);
-
-          // Fetch file content if path is provided
-          if (path) {
-            try {
-              fileContent = await getGitHubFileContent(currentUser.id, repoData.full_name.split("/")[0], repoData.name, path);
-            } catch (error) {
-              console.error("Failed to fetch file content:", error);
-            }
-          }
-        } catch (error) {
-          console.error("Failed to fetch file tree:", error);
-        }
-      }
+      repoData =
+        repos.find(
+          (r) =>
+            r.name === id ||
+            (preferredOwner && r.full_name === `${preferredOwner}/${id}`),
+        ) ?? null;
     } catch (error) {
-      console.error("Failed to fetch repos:", error);
+      console.error("Failed to fetch repos fallback:", error);
     }
   }
 
@@ -105,7 +96,54 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
     notFound();
   }
 
-  // Transform GitHub API response to match our interface
+  const repoOwner = repoData.owner?.login || repoData.full_name.split("/")[0];
+  const repoAvatarUrl =
+    repoData.owner?.avatar_url || `https://github.com/${repoOwner}.png`;
+
+  let files: GitHubRepoContentItem[] = [];
+  let initialPath: string | null = null;
+  let initialFile: GitHubFileDetails | null = null;
+  let initialFileError: string | null = null;
+
+  try {
+    files = await getGitHubRepoContents(currentUser.id, repoOwner, repoData.name);
+  } catch (error) {
+    console.error("Failed to fetch repository file tree:", error);
+  }
+
+  const normalizedQueryPath = path ? normalizeRepoPath(path) : null;
+  if (normalizedQueryPath) {
+    initialPath = normalizedQueryPath;
+    try {
+      initialFile = await getGitHubFileDetails(
+        currentUser.id,
+        repoOwner,
+        repoData.name,
+        normalizedQueryPath,
+      );
+    } catch (error) {
+      console.error("Failed to fetch initial file:", error);
+      initialFileError = "Could not load this file from GitHub.";
+    }
+  } else {
+    const readmeEntry = files.find(
+      (item) => item.type === "file" && README_PATTERN.test(item.name),
+    );
+    if (readmeEntry) {
+      initialPath = readmeEntry.path;
+      try {
+        initialFile = await getGitHubFileDetails(
+          currentUser.id,
+          repoOwner,
+          repoData.name,
+          readmeEntry.path,
+        );
+      } catch (error) {
+        console.error("Failed to fetch README:", error);
+      }
+    }
+  }
+
   const repo = {
     id: repoData.id,
     name: repoData.name,
@@ -120,13 +158,21 @@ export default async function RepoPage({ params, searchParams }: RepoPageProps) 
     created_at: repoData.created_at,
     visibility: repoData.visibility,
     private: repoData.private,
-    topics: repoData.topics,
+    topics: repoData.topics ?? [],
     homepage: repoData.homepage,
     owner: {
-      login: repoData.full_name.split("/")[0],
-      avatar_url: `https://github.com/${repoData.full_name.split("/")[0]}.png`,
+      login: repoOwner,
+      avatar_url: repoAvatarUrl,
     },
   };
 
-  return <RepoDetailPage repo={repo} files={files} fileContent={fileContent} />;
+  return (
+    <RepoDetailPage
+      repo={repo}
+      files={files}
+      initialPath={initialPath}
+      initialFile={initialFile}
+      initialFileError={initialFileError}
+    />
+  );
 }

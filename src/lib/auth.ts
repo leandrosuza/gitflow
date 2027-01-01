@@ -1,10 +1,13 @@
 import { cookies } from "next/headers";
 import { createSession as createSessionQuery, deleteSessionByToken, getUserBySessionToken } from "@/lib/db/queries";
 
+import { isHttpsAppUrl } from "@/lib/oauth";
+
 const SESSION_COOKIE = "GITFLOW_session";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 
 async function isSecureRequest() {
+  if (isHttpsAppUrl()) return true;
   const { headers } = await import("next/headers");
   const headerList = await headers();
   const proto = headerList.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
@@ -16,7 +19,6 @@ function sessionCookieOptions(maxAge: number, isSecure: boolean) {
     httpOnly: true,
     sameSite: (isSecure ? "none" : "lax") as "none" | "lax",
     secure: isSecure,
-    partitioned: isSecure,
     maxAge,
     path: "/",
   };

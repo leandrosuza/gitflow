@@ -1,23 +1,149 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 interface SocialLoginProps {
   className?: string;
 }
 
-export function SocialLogin({ className }: SocialLoginProps) {
-  const [isLoading, setIsLoading] = useState(false);
+const ERROR_MESSAGES: Record<string, string> = {
+  invalid_state: "Invalid or expired sign-in session. Please try again.",
+  oauth_not_configured: "GitHub sign-in is not configured on the server.",
+  token_exchange_failed: "Could not complete GitHub authorization. Please try again.",
+  github_api_failed: "Could not load your GitHub profile. Please try again.",
+};
 
-  function handleGitHubSignIn() {
+function isTrustedOAuthOrigin(origin: string): boolean {
+  return origin === window.location.origin;
+}
+
+export function SocialLogin({ className }: SocialLoginProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [isLoading, setIsLoading] = useState(false);
+  const [runtimeError, setRuntimeError] = useState<string | null>(null);
+  const popupRef = useRef<Window | null>(null);
+  const pollTimerRef = useRef<number | null>(null);
+
+  const errorCode = searchParams.get("error");
+  const queryError = errorCode
+    ? (ERROR_MESSAGES[errorCode] ?? "GitHub sign-in failed. Please try again.")
+    : null;
+  const error = runtimeError ?? queryError;
+
+  const stopPolling = () => {
+    if (pollTimerRef.current !== null) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (!isTrustedOAuthOrigin(event.origin)) return;
+      if (!popupRef.current || event.source !== popupRef.current) return;
+
+      if (event.data?.type === "OAUTH_AUTH_SUCCESS") {
+        stopPolling();
+        popupRef.current = null;
+        setRuntimeError(null);
+        router.replace("/feed");
+        router.refresh();
+      } else if (event.data?.type === "OAUTH_AUTH_ERROR") {
+        stopPolling();
+        popupRef.current = null;
+        setIsLoading(false);
+        setRuntimeError(
+          typeof event.data.error === "string" && event.data.error
+            ? event.data.error
+            : "GitHub authentication failed. Please try again.",
+        );
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => {
+      window.removeEventListener("message", handleMessage);
+      stopPolling();
+    };
+  }, [router]);
+
+  async function handleGitHubSignIn() {
     if (isLoading) return;
+    setRuntimeError(null);
     setIsLoading(true);
-    window.location.href = "/api/auth/github";
+
+    try {
+      const response = await fetch("/api/auth/github?mode=popup", {
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(
+          body?.error || "Could not start GitHub authentication.",
+        );
+      }
+
+      const { url } = (await response.json()) as { url?: string };
+      if (!url) {
+        throw new Error("Missing GitHub authorization URL.");
+      }
+
+      const popup = window.open(
+        url,
+        "gitflow_github_oauth",
+        "width=600,height=700",
+      );
+      if (!popup) {
+        setIsLoading(false);
+        setRuntimeError(
+          "Please allow popups for this site to continue with GitHub.",
+        );
+        return;
+      }
+
+      popupRef.current = popup;
+      stopPolling();
+      pollTimerRef.current = window.setInterval(async () => {
+        if (!popup.closed) return;
+        stopPolling();
+        popupRef.current = null;
+        setIsLoading(false);
+
+        try {
+          const statusRes = await fetch("/api/auth/status", {
+            credentials: "include",
+          });
+          if (statusRes.ok) {
+            const { authenticated } = (await statusRes.json()) as {
+              authenticated?: boolean;
+            };
+            if (authenticated) {
+              router.replace("/feed");
+              router.refresh();
+            }
+          }
+        } catch {
+          // Ignore transient status check errors after closing popup
+        }
+      }, 500);
+    } catch (err) {
+      setIsLoading(false);
+      setRuntimeError(
+        err instanceof Error
+          ? err.message
+          : "GitHub authentication failed. Please try again.",
+      );
+    }
   }
 
   return (
-    <div className={cn("flex flex-col gap-4", className)}>
+    <div className={cn("flex flex-col gap-3", className)}>
       <button
         type="button"
         onClick={handleGitHubSignIn}
@@ -66,6 +192,15 @@ export function SocialLogin({ className }: SocialLoginProps) {
           </>
         )}
       </button>
+
+      {error && (
+        <p
+          role="alert"
+          className="border border-danger-border bg-danger-muted px-3 py-2 text-xs text-danger-fg"
+        >
+          {error}
+        </p>
+      )}
     </div>
   );
 }

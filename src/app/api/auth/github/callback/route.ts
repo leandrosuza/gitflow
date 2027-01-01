@@ -1,23 +1,14 @@
-import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
 import { createSession } from "@/lib/auth";
 import { upsertUserFromGitHub } from "@/lib/db/queries";
-
-const STATE_COOKIE = "GITFLOW_oauth_state";
-
-function getOrigin(request: Request) {
-  const url = new URL(request.url);
-  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  if (proto && host) return `${proto}://${host}`;
-  return url.origin;
-}
-
-function failRedirect(origin: string, reason: string) {
-  const url = new URL("/login", origin);
-  url.searchParams.set("error", reason);
-  return NextResponse.redirect(url);
-}
+import {
+  STATE_COOKIE_NAME,
+  consumeOAuthState,
+  getGitHubRedirectUri,
+  getOAuthStateCookieOptions,
+  isHttpsAppUrl,
+  renderOAuthCallbackHtml,
+} from "@/lib/oauth";
 
 interface GitHubUser {
   id: number;
@@ -44,100 +35,176 @@ interface GitHubEmail {
   verified: boolean;
 }
 
-export async function GET(request: Request) {
-  const origin = getOrigin(request);
-  const { searchParams } = new URL(request.url);
-  const code = searchParams.get("code");
-  const state = searchParams.get("state");
+function isSecureRequest(request: NextRequest): boolean {
+  if (isHttpsAppUrl()) return true;
+  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  return proto === "https";
+}
 
-  const store = await cookies();
-  const expectedState = store.get(STATE_COOKIE)?.value;
-  store.delete(STATE_COOKIE);
-
-  if (!code || !state || !expectedState || state !== expectedState) {
-    return failRedirect(origin, "invalid_state");
-  }
-
-  const clientId = process.env.GITHUB_CLIENT_ID;
-  const clientSecret = process.env.GITHUB_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
-    return failRedirect(origin, "oauth_not_configured");
-  }
-
-  const redirectUri = `${origin}/api/auth/github/callback`;
-
-  const tokenResponse = await fetch(
-    "https://github.com/login/oauth/access_token",
+function callbackResponse(
+  success: boolean,
+  isSecure: boolean,
+  options?: { status?: number; errorMessage?: string },
+) {
+  const response = new NextResponse(
+    renderOAuthCallbackHtml(success, options?.errorMessage),
     {
-      method: "POST",
+      status: options?.status ?? (success ? 200 : 400),
       headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
       },
-      body: JSON.stringify({
-        client_id: clientId,
-        client_secret: clientSecret,
-        code,
-        redirect_uri: redirectUri,
-      }),
     },
   );
-  const tokenData = (await tokenResponse.json()) as {
-    access_token?: string;
-    error?: string;
-  };
-  if (!tokenData.access_token) {
-    return failRedirect(origin, "token_exchange_failed");
+
+  response.cookies.set(
+    STATE_COOKIE_NAME,
+    "",
+    getOAuthStateCookieOptions(0, isSecure),
+  );
+
+  return response;
+}
+
+export async function GET(request: NextRequest) {
+  const isSecure = isSecureRequest(request);
+  const { searchParams } = request.nextUrl;
+
+  const providerError = searchParams.get("error");
+  if (providerError) {
+    const description =
+      searchParams.get("error_description") ||
+      (providerError === "access_denied"
+        ? "GitHub authorization was cancelled."
+        : "GitHub returned an authentication error.");
+    return callbackResponse(false, isSecure, {
+      status: 400,
+      errorMessage: description,
+    });
   }
 
-  const githubHeaders = {
-    Authorization: `Bearer ${tokenData.access_token}`,
-    Accept: "application/vnd.github+json",
-    "User-Agent": "gitflow",
-  };
+  const code = searchParams.get("code");
+  const state = searchParams.get("state");
+  const nonceCookie = request.cookies.get(STATE_COOKIE_NAME)?.value;
 
-  const [ghUserRes, ghEmailsRes] = await Promise.all([
-    fetch("https://api.github.com/user", { headers: githubHeaders }),
-    fetch("https://api.github.com/user/emails", { headers: githubHeaders }),
-  ]);
-
-  if (!ghUserRes.ok) {
-    return failRedirect(origin, "github_api_failed");
+  if (!code || !consumeOAuthState(state, nonceCookie)) {
+    return callbackResponse(false, isSecure, {
+      status: 400,
+      errorMessage:
+        "Invalid or expired OAuth state. Please allow third-party cookies and try signing in again.",
+    });
   }
 
-  const ghUser = (await ghUserRes.json()) as GitHubUser;
-  const ghEmails = ghEmailsRes.ok
-    ? ((await ghEmailsRes.json()) as GitHubEmail[])
-    : [];
-  const email =
-    ghEmails.find((e) => e.primary && e.verified)?.email ??
-    ghEmails.find((e) => e.verified)?.email ??
-    ghUser.email;
+  const clientId = process.env["GITHUB_CLIENT_ID"];
+  const clientSecret = process.env["GITHUB_CLIENT_SECRET"];
+  if (!clientId || !clientSecret) {
+    return callbackResponse(false, isSecure, {
+      status: 500,
+      errorMessage: "GitHub OAuth credentials are not configured on the server.",
+    });
+  }
 
-  const githubId = String(ghUser.id);
+  const redirectUri = getGitHubRedirectUri();
 
-  const user = await upsertUserFromGitHub({
-    githubId,
-    username: ghUser.login,
-    name: ghUser.name ?? ghUser.login,
-    email: email ?? "",
-    avatar: ghUser.avatar_url,
-    bio: ghUser.bio,
-    location: ghUser.location,
-    company: ghUser.company,
-    website: ghUser.blog,
-    twitterUsername: ghUser.twitter_username,
-    openToWork: ghUser.hireable ?? false,
-    githubAccessToken: tokenData.access_token,
-    githubUsername: ghUser.login,
-    githubUrl: ghUser.html_url,
-    githubPublicRepos: ghUser.public_repos,
-    githubFollowers: ghUser.followers,
-    githubFollowing: ghUser.following,
-    githubUpdatedAt: new Date(ghUser.updated_at),
-  });
+  try {
+    const tokenResponse = await fetch(
+      "https://github.com/login/oauth/access_token",
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          client_id: clientId,
+          client_secret: clientSecret,
+          code,
+          redirect_uri: redirectUri,
+        }),
+      },
+    );
 
-  await createSession(user.id);
+    if (!tokenResponse.ok) {
+      return callbackResponse(false, isSecure, {
+        status: 500,
+        errorMessage: "Failed to exchange authorization code with GitHub.",
+      });
+    }
 
-  return NextResponse.redirect(new URL("/feed", origin));
+    const tokenData = (await tokenResponse.json()) as {
+      access_token?: string;
+      error?: string;
+      error_description?: string;
+    };
+
+    if (!tokenData.access_token) {
+      return callbackResponse(false, isSecure, {
+        status: 400,
+        errorMessage:
+          tokenData.error_description ||
+          "GitHub did not return an access token. Check your callback URL and credentials.",
+      });
+    }
+
+    const githubHeaders = {
+      Authorization: `Bearer ${tokenData.access_token}`,
+      Accept: "application/vnd.github+json",
+      "User-Agent": "gitflow",
+    };
+
+    const [ghUserRes, ghEmailsRes] = await Promise.all([
+      fetch("https://api.github.com/user", { headers: githubHeaders }),
+      fetch("https://api.github.com/user/emails", { headers: githubHeaders }),
+    ]);
+
+    if (!ghUserRes.ok) {
+      return callbackResponse(false, isSecure, {
+        status: 500,
+        errorMessage: "Failed to load your profile from GitHub.",
+      });
+    }
+
+    const ghUser = (await ghUserRes.json()) as GitHubUser;
+    const ghEmails = ghEmailsRes.ok
+      ? ((await ghEmailsRes.json()) as GitHubEmail[])
+      : [];
+    const verifiedEmail =
+      Array.isArray(ghEmails)
+        ? (ghEmails.find((e) => e.primary && e.verified)?.email ??
+          ghEmails.find((e) => e.verified)?.email ??
+          ghUser.email)
+        : ghUser.email;
+
+    const updatedAt = new Date(ghUser.updated_at);
+    const user = await upsertUserFromGitHub({
+      githubId: String(ghUser.id),
+      username: ghUser.login,
+      name: ghUser.name ?? ghUser.login,
+      email: verifiedEmail ?? "",
+      avatar: ghUser.avatar_url,
+      bio: ghUser.bio,
+      location: ghUser.location,
+      company: ghUser.company,
+      website: ghUser.blog,
+      twitterUsername: ghUser.twitter_username,
+      openToWork: ghUser.hireable ?? false,
+      githubAccessToken: tokenData.access_token,
+      githubUsername: ghUser.login,
+      githubUrl: ghUser.html_url,
+      githubPublicRepos: ghUser.public_repos,
+      githubFollowers: ghUser.followers,
+      githubFollowing: ghUser.following,
+      githubUpdatedAt: Number.isNaN(updatedAt.getTime()) ? new Date() : updatedAt,
+    });
+
+    await createSession(user.id);
+
+    return callbackResponse(true, isSecure, { status: 200 });
+  } catch (error) {
+    console.error("GitHub OAuth callback error:", error);
+    return callbackResponse(false, isSecure, {
+      status: 500,
+      errorMessage: "An unexpected error occurred while signing in with GitHub.",
+    });
+  }
 }

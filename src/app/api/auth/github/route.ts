@@ -1,52 +1,58 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import {
+  STATE_COOKIE_MAX_AGE,
+  STATE_COOKIE_NAME,
+  createOAuthState,
+  getGitHubRedirectUri,
+  getOAuthStateCookieOptions,
+  isHttpsAppUrl,
+} from "@/lib/oauth";
 
-const STATE_COOKIE = "GITFLOW_oauth_state";
-const STATE_MAX_AGE = 60 * 10;
+const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
+// GitHub's "user" scope grants read/write profile access (including PATCH /user),
+// email access, and follow/unfollow permissions. ("user:profile" is not a valid scope.)
+const GITHUB_SCOPE = "user";
 
-function getOrigin(request: Request) {
-  const url = new URL(request.url);
-  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  if (proto && host) return `${proto}://${host}`;
-  return url.origin;
+function isSecureRequest(request: Request): boolean {
+  if (isHttpsAppUrl()) return true;
+  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  return proto === "https";
 }
 
 export async function GET(request: Request) {
-  const clientId = process.env.GITHUB_CLIENT_ID;
+  const clientId = process.env["GITHUB_CLIENT_ID"];
   if (!clientId) {
     return NextResponse.json(
-      { error: "GITHUB_CLIENT_ID is not configured" },
+      { error: "GITHUB_CLIENT_ID is not configured in Settings > Secrets." },
       { status: 500 },
     );
   }
 
-  const origin = getOrigin(request);
-  const redirectUri = `${origin}/api/auth/github/callback`;
-  const state = crypto.randomUUID();
+  const { state, nonce } = createOAuthState();
+  const redirectUri = getGitHubRedirectUri();
 
-  const store = await cookies();
-  store.set(STATE_COOKIE, state, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: origin.startsWith("https://"),
-    maxAge: STATE_MAX_AGE,
-    path: "/",
-  });
-
-  const authorizeUrl = new URL("https://github.com/login/oauth/authorize");
+  const authorizeUrl = new URL(GITHUB_AUTHORIZE_URL);
   authorizeUrl.searchParams.set("client_id", clientId);
   authorizeUrl.searchParams.set("redirect_uri", redirectUri);
-
-  // Scopes necessários:
-  // - read:user: nome, avatar, bio do perfil
-  // - user:email: email primário (para criar conta)
-  // - user:profile: atualizar perfil no GitHub (PATCH /user)
-  // - user:follow: seguir/deixar de seguir usuários no GitHub
-  // NOTA: Se precisar buscar repos do usuário, adicionar "repo" e "public_repo"
-  // Isso exige aprovação explícita do usuário na tela de autorização GitHub
-  authorizeUrl.searchParams.set("scope", "read:user user:email user:profile user:follow");
+  authorizeUrl.searchParams.set("scope", GITHUB_SCOPE);
   authorizeUrl.searchParams.set("state", state);
 
-  return NextResponse.redirect(authorizeUrl);
+  const reqUrl = new URL(request.url);
+  const accept = request.headers.get("accept") ?? "";
+  const wantsJson =
+    reqUrl.searchParams.get("mode") === "popup" ||
+    accept.includes("application/json");
+
+  const response = wantsJson
+    ? NextResponse.json({ url: authorizeUrl.toString() })
+    : NextResponse.redirect(authorizeUrl);
+
+  response.cookies.set(
+    STATE_COOKIE_NAME,
+    nonce,
+    getOAuthStateCookieOptions(STATE_COOKIE_MAX_AGE, isSecureRequest(request)),
+  );
+  response.headers.set("Cache-Control", "no-store");
+
+  return response;
 }

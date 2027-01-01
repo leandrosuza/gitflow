@@ -3,8 +3,13 @@ import { getCurrentUser } from "@/lib/auth";
 import { updateLocalProfile } from "@/lib/db/queries";
 import { GITHUB_LIMITS, validateGitHubField } from "@/lib/constants";
 import { updateUserGitHubProfileOnGitHub } from "@/lib/github-api";
+import { isAllowedRequestOrigin } from "@/lib/oauth";
 
 export async function PATCH(request: Request) {
+  if (!isAllowedRequestOrigin(request.headers.get("origin"))) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
