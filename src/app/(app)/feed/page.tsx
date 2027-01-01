@@ -14,6 +14,8 @@ async function FeedContent() {
         headline: currentUser.bio || undefined,
         followers: currentUser.followersCount || 0,
         connections: currentUser.githubFollowing || 0,
+        xp: currentUser.xp || 0,
+        repositories: currentUser.githubPublicRepos || 0,
       }
     : undefined;
 

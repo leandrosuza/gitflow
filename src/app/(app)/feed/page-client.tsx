@@ -35,6 +35,8 @@ export interface FeedPageProps {
     headline?: string;
     followers?: number;
     connections?: number;
+    xp?: number;
+    repositories?: number;
   };
 }
 
@@ -47,24 +49,6 @@ const INITIAL_VISIBLE_COUNT = 6;
 export default function FeedPage({ currentUser }: FeedPageProps) {
   const userProfile = currentUser || OWN_PROFILE;
 
-  const newPost = {
-    id: `post-${Date.now()}`,
-    authorId: userProfile.id,
-    authorName: userProfile.name || "You",
-    authorUsername: userProfile.username || "me",
-    authorHeadline: userProfile.headline || "",
-    authorAvatar: userProfile.avatar || "",
-    degree: "You",
-    timestamp: "Just now",
-    minutesAgo: 0,
-    category: "update" as const,
-    content: "",
-    topics: ["Engineering"],
-    attachment: undefined,
-    reactions: { like: 1, celebrate: 0, insightful: 0 },
-    reposts: 0,
-    comments: [],
-  };
   const [posts, setPosts] = useState<FeedPost[]>(INITIAL_FEED_POSTS);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<FeedFilterValue>("all");
@@ -299,6 +283,7 @@ export default function FeedPage({ currentUser }: FeedPageProps) {
           connectionsCount={connectionsCount}
           savedCount={savedPostIds.size}
           activeFilter={activeFilter}
+          userProfile={userProfile}
           onSelectFilter={(filter) => {
             setActiveFilter(filter);
             setVisibleCount(INITIAL_VISIBLE_COUNT);

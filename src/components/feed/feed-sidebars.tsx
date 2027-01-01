@@ -9,18 +9,31 @@ import { getLevelProgress } from "@/lib/levels";
 import { JOBS } from "@/lib/jobs";
 import { TRENDING_NEWS, type FeedFilterValue } from "@/app/(app)/feed/feed-data";
 
+type UserProfile = {
+  id: string;
+  name: string;
+  username: string;
+  avatar?: string;
+  headline?: string;
+  xp?: number;
+  repositories?: number;
+};
+
 export function FeedLeftRail({
   connectionsCount,
   savedCount,
   activeFilter,
   onSelectFilter,
+  userProfile,
 }: {
   connectionsCount: number;
   savedCount: number;
   activeFilter: FeedFilterValue;
   onSelectFilter: (filter: FeedFilterValue) => void;
+  userProfile?: UserProfile;
 }) {
-  const levelProgress = getLevelProgress(OWN_PROFILE.xp);
+  const profile = userProfile || OWN_PROFILE;
+  const levelProgress = getLevelProgress(profile.xp || 0);
 
   return (
     <aside className="space-y-4 lg:sticky lg:top-20">
@@ -33,8 +46,8 @@ export function FeedLeftRail({
         <div className="px-4 pb-4">
           <Link href="/profile" className="-mt-7 inline-block">
             <FeedAvatar
-              name={OWN_PROFILE.name}
-              src={OWN_PROFILE.avatar}
+              name={profile.name}
+              src={profile.avatar}
               size="lg"
               className="border-2 border-panel"
             />
@@ -44,16 +57,16 @@ export function FeedLeftRail({
             href="/profile"
             className="mt-2.5 block text-sm font-semibold text-fg hover:text-accent hover:underline"
           >
-            {OWN_PROFILE.name}
+            {profile.name}
           </Link>
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-muted">
-            {OWN_PROFILE.headline}
+            {profile.headline}
           </p>
 
           <div className="mt-3 border-t border-border-muted pt-3">
             <div className="flex items-center justify-between text-[11px] text-fg-muted tabular-nums">
               <span className="font-semibold text-fg">{levelProgress.level}</span>
-              <span className="font-mono">{OWN_PROFILE.xp.toLocaleString("en-US")} XP</span>
+              <span className="font-mono">{(profile.xp || 0).toLocaleString("en-US")} XP</span>
             </div>
             <div className="mt-1.5 h-1.5 w-full overflow-hidden bg-canvas-inset">
               <div
@@ -80,7 +93,7 @@ export function FeedLeftRail({
             >
               <span>Repositories</span>
               <span className="font-mono font-semibold text-fg tabular-nums">
-                {OWN_PROFILE.repositories}
+                {profile.repositories || 0}
               </span>
             </Link>
 
