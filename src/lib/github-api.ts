@@ -985,8 +985,9 @@ export async function getUserGitHubOrgs(userId: string): Promise<{
 
   console.log("Fetching GitHub organizations for user:", userId);
 
+  // Try /user/memberships/orgs first (includes orgs where user is admin/member)
   const response = await fetch(
-    "https://api.github.com/user/orgs?per_page=100",
+    "https://api.github.com/user/memberships/orgs?per_page=100",
     {
       cache: "no-store",
       headers: {
@@ -1019,6 +1020,14 @@ export async function getUserGitHubOrgs(userId: string): Promise<{
     login: string;
     description: string | null;
     avatar_url: string | null;
+    organization: {
+      id: number;
+      login: string;
+      description: string | null;
+      avatar_url: string | null;
+    };
+    role: string;
+    state: string;
   }>;
 
   console.log("Raw organizations from GitHub:", rawOrgs.length, rawOrgs);
@@ -1026,9 +1035,10 @@ export async function getUserGitHubOrgs(userId: string): Promise<{
   const enriched = await Promise.all(
     rawOrgs.slice(0, 25).map(async (item) => {
       try {
+        const orgLogin = item.organization.login;
         const [details, membership] = await Promise.all([
-          getGitHubOrgDetails(userId, item.login),
-          getGitHubOrgMembershipRole(userId, item.login),
+          getGitHubOrgDetails(userId, orgLogin),
+          getGitHubOrgMembershipRole(userId, orgLogin),
         ]);
         return {
           ...details,
@@ -1036,16 +1046,16 @@ export async function getUserGitHubOrgs(userId: string): Promise<{
         };
       } catch {
         return {
-          id: item.id,
-          login: item.login,
-          name: item.login,
-          description: item.description,
-          avatar_url: item.avatar_url,
+          id: item.organization.id,
+          login: item.organization.login,
+          name: item.organization.login,
+          description: item.organization.description,
+          avatar_url: item.organization.avatar_url,
           blog: null,
           location: null,
-          html_url: `https://github.com/${item.login}`,
+          html_url: `https://github.com/${item.organization.login}`,
           public_repos: 0,
-          role: null,
+          role: item.role,
         } satisfies GitHubOrganizationSummary;
       }
     }),
