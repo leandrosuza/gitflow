@@ -1,6 +1,6 @@
 import { eq, and, desc, sql, or, like, gte } from "drizzle-orm";
 import { db } from "./client";
-import { users, sessions, projects } from "./schema";
+import { users, sessions, projects, organizations, organizationMembers } from "./schema";
 
 // ---------- Session Queries ----------
 
@@ -279,6 +279,8 @@ export async function getDevelopers(filters: {
       skills: users.skills,
       company: users.company,
       website: users.website,
+      isOwnProfile: currentUserId ? sql<boolean>`${users.id} = ${currentUserId}` : sql<boolean>`false`,
+      organizationsCount: sql<number>`(SELECT COUNT(*) FROM ${organizationMembers} WHERE ${organizationMembers.userId} = ${users.id})`,
     })
     .from(users)
     .where(and(...conditions))
@@ -339,4 +341,143 @@ export async function getDeveloperCount(filters: {
   const [result] = await query;
   return result?.count ?? 0;
 }
+
+// ---------- Organization Queries ----------
+
+export async function getAllOrganizations() {
+  return db
+    .select()
+    .from(organizations)
+    .orderBy(desc(organizations.createdAt));
+}
+
+export async function getOrganizationById(id: string) {
+  const [org] = await db
+    .select()
+    .from(organizations)
+    .where(eq(organizations.id, id))
+    .limit(1);
+  return org ?? null;
+}
+
+export async function getOrganizationBySlug(slug: string) {
+  const [org] = await db
+    .select()
+    .from(organizations)
+    .where(eq(organizations.slug, slug))
+    .limit(1);
+  return org ?? null;
+}
+
+export async function getOrganizationByIdOrSlug(idOrSlug: string) {
+  const [org] = await db
+    .select()
+    .from(organizations)
+    .where(or(eq(organizations.id, idOrSlug), eq(organizations.slug, idOrSlug)))
+    .limit(1);
+  return org ?? null;
+}
+
+export async function getOrganizationMembers(organizationId: string) {
+  return db
+    .select({
+      user: users,
+      role: organizationMembers.role,
+      joinedAt: organizationMembers.joinedAt,
+    })
+    .from(organizationMembers)
+    .innerJoin(users, eq(organizationMembers.userId, users.id))
+    .where(eq(organizationMembers.organizationId, organizationId))
+    .orderBy(organizationMembers.joinedAt);
+}
+
+export async function getUserOrganizations(userId: string) {
+  return db
+    .select({
+      organization: organizations,
+      role: organizationMembers.role,
+      joinedAt: organizationMembers.joinedAt,
+    })
+    .from(organizationMembers)
+    .innerJoin(organizations, eq(organizationMembers.organizationId, organizations.id))
+    .where(eq(organizationMembers.userId, userId))
+    .orderBy(organizationMembers.joinedAt);
+}
+
+export async function createOrganization(data: {
+  githubOrgId?: number;
+  name: string;
+  slug: string;
+  description: string;
+  avatar?: string;
+  location?: string;
+  website?: string;
+  twitterUsername?: string;
+  ownerId: string;
+}) {
+  const [org] = await db
+    .insert(organizations)
+    .values(data)
+    .returning();
+  return org;
+}
+
+export async function updateOrganization(id: string, data: {
+  name?: string;
+  slug?: string;
+  description?: string;
+  avatar?: string;
+  location?: string;
+  website?: string;
+  twitterUsername?: string;
+}) {
+  const [org] = await db
+    .update(organizations)
+    .set({ ...data, updatedAt: new Date() })
+    .where(eq(organizations.id, id))
+    .returning();
+  return org;
+}
+
+export async function deleteOrganization(id: string) {
+  await db.delete(organizations).where(eq(organizations.id, id));
+}
+
+export async function addOrganizationMember(organizationId: string, userId: string, role: string = "Member") {
+  const [member] = await db
+    .insert(organizationMembers)
+    .values({ organizationId, userId, role })
+    .returning();
+  return member;
+}
+
+export async function updateOrganizationMemberRole(organizationId: string, userId: string, role: string) {
+  const [member] = await db
+    .update(organizationMembers)
+    .set({ role })
+    .where(and(
+      eq(organizationMembers.organizationId, organizationId),
+      eq(organizationMembers.userId, userId)
+    ))
+    .returning();
+  return member;
+}
+
+export async function removeOrganizationMember(organizationId: string, userId: string) {
+  await db
+    .delete(organizationMembers)
+    .where(and(
+      eq(organizationMembers.organizationId, organizationId),
+      eq(organizationMembers.userId, userId)
+    ));
+}
+
+export async function getOrganizationMembersCount(organizationId: string) {
+  const [result] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(organizationMembers)
+    .where(eq(organizationMembers.organizationId, organizationId));
+  return result?.count ?? 0;
+}
+
 

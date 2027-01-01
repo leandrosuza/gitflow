@@ -14,6 +14,7 @@ interface Developer {
   xp: number;
   isOwnProfile: boolean;
   githubUsername?: string | null;
+  organizationsCount?: number;
 }
 
 interface DevelopersClientProps {
@@ -24,7 +25,6 @@ interface DevelopersClientProps {
 export function DevelopersClient({ developers, currentUserId }: DevelopersClientProps) {
   const [githubDataMap, setGithubDataMap] = useState<Record<string, { followers: number; following: number; repos: number }>>({});
   const [followingMap, setFollowingMap] = useState<Record<string, boolean>>({});
-  const [orgsMap, setOrgsMap] = useState<Record<string, number>>({});
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -44,7 +44,7 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
       try {
         // Fetch all GitHub data in batch
         console.log("[DevelopersClient] Fetching batch GitHub data...");
-        const [githubRes, followingRes, orgsRes] = await Promise.all([
+        const [githubRes, followingRes] = await Promise.all([
           fetch("/api/github/users/batch", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -55,24 +55,16 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ usernames: githubUsernames }),
           }),
-          fetch("/api/github/orgs/batch", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ usernames: githubUsernames }),
-          }),
         ]);
 
         const githubData = await githubRes.json();
         const followingData = await followingRes.json();
-        const orgsData = await orgsRes.json();
 
         console.log("[DevelopersClient] GitHub data received:", githubData);
         console.log("[DevelopersClient] Following data received:", followingData);
-        console.log("[DevelopersClient] Orgs data received:", orgsData);
 
         setGithubDataMap(githubData);
         setFollowingMap(followingData);
-        setOrgsMap(orgsData);
       } catch (error) {
         console.error("[DevelopersClient] Failed to fetch batch GitHub data:", error);
       } finally {
@@ -113,7 +105,7 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
           githubUsername={developer.githubUsername ?? undefined}
           initialFollowingStatus={developer.githubUsername ? followingMap[developer.githubUsername] ?? false : false}
           initialGithubData={developer.githubUsername ? githubDataMap[developer.githubUsername] : undefined}
-          initialOrgsCount={developer.githubUsername ? orgsMap[developer.githubUsername] ?? 0 : 0}
+          organizationsCount={developer.organizationsCount ?? 0}
           onFollowChange={handleFollowChange}
         />
       ))}

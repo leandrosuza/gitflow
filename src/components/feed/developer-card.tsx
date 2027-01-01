@@ -25,7 +25,7 @@ export interface DeveloperCardProps {
   onFollowChange?: (username: string, isFollowing: boolean, newGithubData: { followers: number; following: number; repos: number }) => void;
   initialFollowingStatus?: boolean;
   initialGithubData?: { followers: number; following: number; repos: number };
-  initialOrgsCount?: number;
+  organizationsCount?: number;
 }
 
 export function DeveloperCard({
@@ -44,7 +44,7 @@ export function DeveloperCard({
   onFollowChange,
   initialFollowingStatus = false,
   initialGithubData,
-  initialOrgsCount = 0,
+  organizationsCount = 0,
 }: DeveloperCardProps) {
   const [githubData, setGithubData] = useState<{ followers: number; following: number; repos: number } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -54,7 +54,6 @@ export function DeveloperCard({
   const [followingModalOpen, setFollowingModalOpen] = useState(false);
   const [reposModalOpen, setReposModalOpen] = useState(false);
   const [orgsModalOpen, setOrgsModalOpen] = useState(false);
-  const [orgsCount, setOrgsCount] = useState(initialOrgsCount);
   const level = getLevelFromXP(xp);
 
   // Set initial data from props
@@ -64,14 +63,13 @@ export function DeveloperCard({
       githubUsername,
       initialFollowingStatus,
       initialGithubData,
-      initialOrgsCount,
+      organizationsCount,
     });
     if (initialGithubData) {
       setGithubData(initialGithubData);
     }
     setIsFollowing(initialFollowingStatus);
-    setOrgsCount(initialOrgsCount);
-  }, [initialFollowingStatus, initialGithubData, initialOrgsCount, githubUsername, username]);
+  }, [initialFollowingStatus, initialGithubData, organizationsCount, githubUsername, username]);
 
   const handleFollow = async () => {
     if (!githubUsername) return;
@@ -144,8 +142,8 @@ export function DeveloperCard({
       onClick: () => setReposModalOpen(true),
     },
     {
-      value: orgsCount,
-      label: orgsCount === 1 ? "org" : "orgs",
+      value: organizationsCount,
+      label: organizationsCount === 1 ? "org" : "orgs",
       onClick: () => setOrgsModalOpen(true),
     },
   ];

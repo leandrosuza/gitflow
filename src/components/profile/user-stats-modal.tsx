@@ -20,11 +20,15 @@ interface User {
   xp?: number;
 }
 
-interface GitHubOrg {
-  id: number;
-  login: string;
-  description: string | null;
-  avatar_url: string | null;
+interface Organization {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  avatar: string | null;
+  location: string | null;
+  xp: number;
+  role?: string;
 }
 
 interface Repo {
@@ -40,7 +44,7 @@ interface Repo {
   updated_at: string;
 }
 
-type StatsItem = User | Repo | GitHubOrg;
+type StatsItem = User | Repo | Organization;
 
 interface UserStatsModalProps {
   isOpen: boolean;
@@ -49,6 +53,7 @@ interface UserStatsModalProps {
   type: "followers" | "following" | "repos" | "organizations";
   userId?: string;
   username?: string;
+  initialData?: StatsItem[];
 }
 
 export function UserStatsModal({
@@ -58,13 +63,14 @@ export function UserStatsModal({
   type,
   userId,
   username,
+  initialData,
 }: UserStatsModalProps) {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<StatsItem[]>([]);
+  const [data, setData] = useState<StatsItem[]>(initialData ?? []);
 
   useEffect(() => {
-    if (!isOpen || !username) return;
+    if (!isOpen || !userId) return;
 
     const controller = new AbortController();
     let cancelled = false;
@@ -77,8 +83,9 @@ export function UserStatsModal({
         let useUserApi = false;
 
         if (type === "organizations") {
-          // Fetch GitHub organizations for the user
-          endpoint = `/api/github/orgs/${username}`;
+          // Fetch GitFlow organizations for the user
+          endpoint = "organizations";
+          useUserApi = true;
         } else {
           endpoint = type;
           useUserApi = true;
@@ -115,16 +122,18 @@ export function UserStatsModal({
       cancelled = true;
       controller.abort();
     };
-  }, [isOpen, type, userId, username]);
+  }, [isOpen, type, userId]);
 
   const filteredData = data.filter((item) => {
     if (!search.trim()) return true;
     const searchLower = search.toLowerCase();
     if (type === "organizations") {
-      const org = item as GitHubOrg;
+      const org = item as Organization;
       return (
-        org.login.toLowerCase().includes(searchLower) ||
-        (org.description && org.description.toLowerCase().includes(searchLower))
+        org.name.toLowerCase().includes(searchLower) ||
+        org.slug.toLowerCase().includes(searchLower) ||
+        org.description.toLowerCase().includes(searchLower) ||
+        (org.role && org.role.toLowerCase().includes(searchLower))
       );
     }
     if ("username" in item) {
@@ -167,15 +176,15 @@ export function UserStatsModal({
               >
                 {type === "organizations" ? (
                   (() => {
-                    const org = item as GitHubOrg;
-                    const safeAvatar = safeMediaUrl(org.avatar_url);
+                    const org = item as Organization;
+                    const safeAvatar = safeMediaUrl(org.avatar);
                     return (
                       <>
                         <div className="relative h-10 w-10 shrink-0">
                           {safeAvatar ? (
                             <img
                               src={safeAvatar}
-                              alt={org.login}
+                              alt={org.name}
                               referrerPolicy="no-referrer"
                               className="h-full w-full rounded-none border border-border-muted object-cover"
                             />
@@ -186,15 +195,40 @@ export function UserStatsModal({
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-sm font-semibold text-fg">
-                            {org.login}
-                          </h3>
-                          {org.description && (
-                            <p className="truncate text-xs text-fg-muted">
-                              {org.description}
-                            </p>
-                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="truncate text-sm font-semibold text-fg">
+                              {org.name}
+                            </h3>
+                            {org.role && (
+                              <Badge className="shrink-0 text-[11px]">
+                                {org.role}
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="mt-0.5 line-clamp-1 text-xs text-fg-muted">
+                            {org.description}
+                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-fg-muted">
+                            {org.location && (
+                              <span className="inline-flex items-center gap-1 truncate">
+                                <Octicon name="location" className="h-3.5 w-3.5" />
+                                {org.location}
+                              </span>
+                            )}
+                            <span className="tabular-nums">
+                              {org.xp.toLocaleString("en-US")} XP
+                            </span>
+                          </div>
                         </div>
+                        <Link
+                          href={`/organizations/${encodeURIComponent(org.slug || org.id)}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="shrink-0"
+                        >
+                          <Button variant="secondary" size="sm">
+                            View
+                          </Button>
+                        </Link>
                       </>
                     );
                   })()

@@ -57,6 +57,20 @@
       "when": 1798832913357,
       "tag": "0007_misty_vector",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798833414937,
+      "tag": "0008_oval_jack_murdock",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798833513061,
+      "tag": "0009_big_mattie_franklin",
+      "breakpoints": true
     }
   ]
 }
