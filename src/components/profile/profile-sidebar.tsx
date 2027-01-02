@@ -2,20 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-const PROFILE_LANGUAGES = [
-  { code: "en", label: "English", native: "English (US)" },
-  { code: "pt-BR", label: "Português (Brasil)", native: "Brazilian Portuguese" },
-  { code: "es", label: "Español", native: "Spanish" },
-  { code: "fr", label: "Français", native: "French" },
-  { code: "de", label: "Deutsch", native: "German" },
-  { code: "it", label: "Italiano", native: "Italian" },
-  { code: "ja", label: "日本語", native: "Japanese" },
-  { code: "zh-CN", label: "中文 (简体)", native: "Simplified Chinese" },
-] as const;
+import { useTimedFlag } from "@/lib/use-timed-flag";
+import {
+  PROFILE_LANGUAGES,
+  PROFILE_LIMITS,
+  isValidPublicSlug,
+  normalizePublicSlug,
+} from "@/lib/profile-constants";
 
 export interface SuggestedConnection {
   id: string;
@@ -35,6 +32,8 @@ export interface SuggestedPage {
 
 interface ProfileSidebarProps {
   username: string;
+  initialLanguage: string;
+  initialPublicSlug: string;
   isOwnProfile: boolean;
   nextFromQuery: string;
   suggestedConnections?: SuggestedConnection[];
@@ -43,19 +42,27 @@ interface ProfileSidebarProps {
 
 export function ProfileSidebar({
   username,
+  initialLanguage,
+  initialPublicSlug,
   isOwnProfile,
   nextFromQuery,
   suggestedConnections,
   suggestedPages,
 }: ProfileSidebarProps) {
-  const [profileLanguage, setProfileLanguage] = useState("English");
+  const router = useRouter();
+  const [profileLanguage, setProfileLanguage] = useState(initialLanguage);
   const [showLanguageListbox, setShowLanguageListbox] = useState(false);
+  const [isSavingLanguage, setIsSavingLanguage] = useState(false);
+  const [languageError, setLanguageError] = useState<string | null>(null);
+  const [languageSavedNotice, triggerLanguageSaved] = useTimedFlag(2000);
   const languageCardRef = useRef<HTMLDivElement>(null);
 
-  const [publicSlug, setPublicSlug] = useState(username);
+  const [publicSlug, setPublicSlug] = useState(initialPublicSlug || username);
   const [editingPublicUrl, setEditingPublicUrl] = useState(false);
-  const [publicUrlDraft, setPublicUrlDraft] = useState(username);
+  const [publicUrlDraft, setPublicUrlDraft] = useState(initialPublicSlug || username);
+  const [isSavingPublicUrl, setIsSavingPublicUrl] = useState(false);
   const [publicUrlError, setPublicUrlError] = useState<string | null>(null);
+  const [publicUrlSavedNotice, triggerPublicUrlSaved] = useTimedFlag(2000);
 
   const [followedPageIds, setFollowedPageIds] = useState<string[]>([]);
 
@@ -84,9 +91,46 @@ export function ProfileSidebar({
     };
   }, [showLanguageListbox]);
 
-  const handleSelectLanguage = (language: string) => {
+  const handleSelectLanguage = async (language: string) => {
+    if (isSavingLanguage) return;
+    if (language === profileLanguage) {
+      setShowLanguageListbox(false);
+      return;
+    }
+
+    const previous = profileLanguage;
     setProfileLanguage(language);
+    setLanguageError(null);
     setShowLanguageListbox(false);
+    setIsSavingLanguage(true);
+
+    try {
+      const response = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ language }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setProfileLanguage(previous);
+        setLanguageError(
+          typeof data.error === "string"
+            ? data.error
+            : "Failed to save profile language.",
+        );
+        return;
+      }
+      if (typeof data.language === "string") {
+        setProfileLanguage(data.language);
+      }
+      triggerLanguageSaved();
+      router.refresh();
+    } catch {
+      setProfileLanguage(previous);
+      setLanguageError("Failed to save profile language. Please try again.");
+    } finally {
+      setIsSavingLanguage(false);
+    }
   };
 
   const handleOpenPublicUrlEdit = () => {
@@ -95,21 +139,46 @@ export function ProfileSidebar({
     setEditingPublicUrl(true);
   };
 
-  const handleSavePublicUrl = () => {
-    const normalized = publicUrlDraft
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, "-")
-      .replace(/^-+|-+$/g, "");
+  const handleSavePublicUrl = async () => {
+    if (isSavingPublicUrl) return;
+    const normalized = normalizePublicSlug(publicUrlDraft);
 
-    if (normalized.length < 3) {
-      setPublicUrlError("Use at least 3 letters, numbers, or hyphens.");
+    if (!isValidPublicSlug(normalized)) {
+      setPublicUrlError(
+        `Use ${PROFILE_LIMITS.PUBLIC_SLUG_MIN}–${PROFILE_LIMITS.PUBLIC_SLUG_MAX} lowercase letters, numbers, or single hyphens.`,
+      );
       return;
     }
 
-    setPublicSlug(normalized);
+    setIsSavingPublicUrl(true);
     setPublicUrlError(null);
-    setEditingPublicUrl(false);
+    try {
+      const response = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ publicSlug: normalized }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setPublicUrlError(
+          typeof data.error === "string"
+            ? data.error
+            : "Failed to save public profile URL.",
+        );
+        return;
+      }
+      setPublicSlug(
+        typeof data.publicSlug === "string" ? data.publicSlug : normalized,
+      );
+      setPublicUrlError(null);
+      setEditingPublicUrl(false);
+      triggerPublicUrlSaved();
+      router.refresh();
+    } catch {
+      setPublicUrlError("Failed to save public profile URL. Please try again.");
+    } finally {
+      setIsSavingPublicUrl(false);
+    }
   };
 
   const handleToggleFollowPage = (pageId: string) => {
@@ -126,28 +195,43 @@ export function ProfileSidebar({
         ref={languageCardRef}
         className="relative bg-panel rounded-none border border-border-muted p-4"
       >
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-fg">Profile language</h3>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <h3 className="text-sm font-semibold text-fg">Profile language</h3>
+            {languageSavedNotice && (
+              <span className="inline-flex items-center gap-1 rounded-none bg-success-muted border border-success-border px-1.5 py-0.5 text-[10px] font-medium text-success-fg">
+                <Octicon name="check" className="h-2.5 w-2.5" />
+                Saved
+              </span>
+            )}
+          </div>
           {isOwnProfile && (
             <button
               type="button"
+              disabled={isSavingLanguage}
               onClick={() => setShowLanguageListbox((open) => !open)}
               aria-label="Edit profile language"
               aria-haspopup="listbox"
               aria-expanded={showLanguageListbox}
               className={cn(
-                "p-1 hover:bg-panel-hover rounded-none transition-colors cursor-pointer",
+                "p-1 hover:bg-panel-hover rounded-none transition-colors cursor-pointer disabled:opacity-50",
                 showLanguageListbox
                   ? "bg-panel-hover text-fg"
                   : "text-fg-muted hover:text-fg"
               )}
             >
-              <Octicon name="pencil" className="h-4 w-4" />
+              <Octicon
+                name={isSavingLanguage ? "sync" : "pencil"}
+                className={cn("h-4 w-4", isSavingLanguage && "animate-spin")}
+              />
             </button>
           )}
         </div>
 
         <p className="text-sm text-fg-muted mt-2">{profileLanguage}</p>
+        {languageError && (
+          <p className="text-[11px] text-danger-fg mt-1.5">{languageError}</p>
+        )}
 
         {showLanguageListbox && (
           <div
@@ -198,8 +282,16 @@ export function ProfileSidebar({
       </div>
 
       <div className="bg-panel rounded-none border border-border-muted p-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-fg">Public profile &amp; URL</h3>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <h3 className="text-sm font-semibold text-fg">Public profile &amp; URL</h3>
+            {publicUrlSavedNotice && !editingPublicUrl && (
+              <span className="inline-flex items-center gap-1 rounded-none bg-success-muted border border-success-border px-1.5 py-0.5 text-[10px] font-medium text-success-fg">
+                <Octicon name="check" className="h-2.5 w-2.5" />
+                Saved
+              </span>
+            )}
+          </div>
           {isOwnProfile && !editingPublicUrl && (
             <button
               type="button"
@@ -226,6 +318,7 @@ export function ProfileSidebar({
               <input
                 type="text"
                 autoFocus
+                disabled={isSavingPublicUrl}
                 value={publicUrlDraft}
                 onChange={(e) => {
                   setPublicUrlError(null);
@@ -241,7 +334,7 @@ export function ProfileSidebar({
                   }
                 }}
                 placeholder={username}
-                className="min-w-0 flex-1 bg-transparent px-2 font-mono text-xs text-fg outline-none"
+                className="min-w-0 flex-1 bg-transparent px-2 font-mono text-xs text-fg outline-none disabled:opacity-50"
               />
             </div>
 
@@ -252,20 +345,25 @@ export function ProfileSidebar({
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
+                disabled={isSavingPublicUrl}
                 onClick={() => {
                   setEditingPublicUrl(false);
                   setPublicUrlError(null);
                 }}
-                className="inline-flex h-7 items-center rounded-none border border-border px-2.5 text-[11px] font-medium text-fg-muted hover:bg-panel-hover hover:text-fg transition-colors cursor-pointer"
+                className="inline-flex h-7 items-center rounded-none border border-border px-2.5 text-[11px] font-medium text-fg-muted hover:bg-panel-hover hover:text-fg transition-colors cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
+                disabled={isSavingPublicUrl}
                 onClick={handleSavePublicUrl}
-                className="inline-flex h-7 items-center rounded-none bg-accent-emphasis px-3 text-[11px] font-semibold text-white hover:bg-accent transition-colors cursor-pointer"
+                className="inline-flex h-7 items-center gap-1 rounded-none bg-accent-emphasis px-3 text-[11px] font-semibold text-white hover:bg-accent transition-colors cursor-pointer disabled:opacity-50"
               >
-                Save
+                {isSavingPublicUrl && (
+                  <Octicon name="sync" className="h-3 w-3 animate-spin" />
+                )}
+                {isSavingPublicUrl ? "Saving..." : "Save"}
               </button>
             </div>
           </div>

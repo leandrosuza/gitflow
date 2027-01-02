@@ -6,6 +6,8 @@ import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import type { DeveloperExperience } from "@/lib/developers";
+import { formatExperiencePeriod } from "@/lib/profile-constants";
 
 export interface UserProfile {
   id: string;
@@ -24,12 +26,7 @@ export interface UserProfile {
   workMode: string;
   workLocation: string;
   skills: string[];
-  experience: Array<{
-    company: string;
-    role: string;
-    period: string;
-    description: string;
-  }>;
+  experience: DeveloperExperience[];
   projects: Array<{
     id: string;
     name: string;
@@ -334,7 +331,11 @@ export function ProfileTemplate({
                           {exp.company}
                         </p>
                         <p className="text-xs text-fg-muted mt-0.5">
-                          {exp.period}
+                          {formatExperiencePeriod(
+                            exp.startDate,
+                            exp.endDate,
+                            exp.isCurrent,
+                          )}
                         </p>
                         <p className="text-xs text-fg-muted mt-2 line-clamp-2">
                           {exp.description}

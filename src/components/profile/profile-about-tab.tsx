@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Octicon } from "@/components/ui/octicon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTimedFlag } from "@/lib/use-timed-flag";
 import { GITHUB_LIMITS } from "@/lib/constants";
+import { PROFILE_LIMITS } from "@/lib/profile-constants";
 
 const SUGGESTED_SKILLS = [
   "TypeScript",
@@ -31,55 +33,127 @@ export function ProfileAboutTab({
   initialSkills: string[];
   isOwnProfile: boolean;
 }) {
+  const router = useRouter();
   const [bio, setBio] = useState(initialBio);
   const [isEditingBio, setIsEditingBio] = useState(false);
   const [bioDraft, setBioDraft] = useState(initialBio);
+  const [isSavingBio, setIsSavingBio] = useState(false);
+  const [bioError, setBioError] = useState<string | null>(null);
   const [bioSavedNotice, triggerBioSaved] = useTimedFlag(2000);
 
   const [skills, setSkills] = useState<string[]>(initialSkills);
   const [isEditingSkills, setIsEditingSkills] = useState(false);
   const [skillsDraft, setSkillsDraft] = useState<string[]>(initialSkills);
   const [newSkill, setNewSkill] = useState("");
+  const [isSavingSkills, setIsSavingSkills] = useState(false);
+  const [skillsError, setSkillsError] = useState<string | null>(null);
   const [skillsSavedNotice, triggerSkillsSaved] = useTimedFlag(2000);
 
   const handleStartEditBio = () => {
     setBioDraft(bio);
+    setBioError(null);
     setIsEditingBio(true);
   };
 
   const handleCancelBio = () => {
     setBioDraft(bio);
+    setBioError(null);
     setIsEditingBio(false);
   };
 
-  const handleSaveBio = () => {
-    setBio(bioDraft.trim());
-    setIsEditingBio(false);
-    triggerBioSaved();
+  const handleSaveBio = async () => {
+    if (isSavingBio) return;
+    const trimmed = bioDraft.trim();
+    if (trimmed.length > GITHUB_LIMITS.BIO_MAX_LENGTH) {
+      setBioError(`Bio must be ${GITHUB_LIMITS.BIO_MAX_LENGTH} characters or less.`);
+      return;
+    }
+
+    setIsSavingBio(true);
+    setBioError(null);
+    try {
+      const response = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bio: trimmed }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setBioError(
+          typeof data.error === "string" ? data.error : "Failed to save bio.",
+        );
+        return;
+      }
+      setBio(typeof data.bio === "string" ? data.bio : "");
+      setIsEditingBio(false);
+      triggerBioSaved();
+      router.refresh();
+    } catch {
+      setBioError("Failed to save bio. Please try again.");
+    } finally {
+      setIsSavingBio(false);
+    }
   };
 
   const handleStartEditSkills = () => {
     setSkillsDraft(skills);
     setNewSkill("");
+    setSkillsError(null);
     setIsEditingSkills(true);
   };
 
   const handleCancelSkills = () => {
     setSkillsDraft(skills);
     setNewSkill("");
+    setSkillsError(null);
     setIsEditingSkills(false);
   };
 
-  const handleSaveSkills = () => {
-    setSkills(skillsDraft);
-    setNewSkill("");
-    setIsEditingSkills(false);
-    triggerSkillsSaved();
+  const handleSaveSkills = async () => {
+    if (isSavingSkills) return;
+    setIsSavingSkills(true);
+    setSkillsError(null);
+    try {
+      const response = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ skills: skillsDraft }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setSkillsError(
+          typeof data.error === "string" ? data.error : "Failed to save skills.",
+        );
+        return;
+      }
+      const savedSkills = Array.isArray(data.skills) ? data.skills : skillsDraft;
+      setSkills(savedSkills);
+      setNewSkill("");
+      setIsEditingSkills(false);
+      triggerSkillsSaved();
+      router.refresh();
+    } catch {
+      setSkillsError("Failed to save skills. Please try again.");
+    } finally {
+      setIsSavingSkills(false);
+    }
   };
 
   const handleAddSkill = (rawSkill?: string) => {
     const trimmed = (rawSkill ?? newSkill).trim();
     if (!trimmed) return;
+    if (trimmed.length > PROFILE_LIMITS.SKILL_MAX_LENGTH) {
+      setSkillsError(
+        `Each skill must be ${PROFILE_LIMITS.SKILL_MAX_LENGTH} characters or less.`,
+      );
+      return;
+    }
+    if (skillsDraft.length >= PROFILE_LIMITS.SKILLS_MAX_COUNT) {
+      setSkillsError(
+        `You can add up to ${PROFILE_LIMITS.SKILLS_MAX_COUNT} skills.`,
+      );
+      return;
+    }
     const exists = skillsDraft.some(
       (item) => item.toLowerCase() === trimmed.toLowerCase()
     );
@@ -87,11 +161,13 @@ export function ProfileAboutTab({
       if (!rawSkill) setNewSkill("");
       return;
     }
+    setSkillsError(null);
     setSkillsDraft((prev) => [...prev, trimmed]);
     if (!rawSkill) setNewSkill("");
   };
 
   const handleRemoveSkill = (skillToRemove: string) => {
+    setSkillsError(null);
     setSkillsDraft((prev) => prev.filter((s) => s !== skillToRemove));
   };
 
@@ -165,6 +241,9 @@ export function ProfileAboutTab({
                 placeholder="Write a concise summary about your work, technologies, and what you enjoy building..."
                 className="w-full rounded-none border border-border-muted bg-canvas-inset px-3.5 py-3 text-sm text-fg leading-relaxed placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-none"
               />
+              {bioError && (
+                <p className="text-xs text-danger-fg">{bioError}</p>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-2 text-[11px] text-fg-subtle tabular-nums">
                   <span className={cn(
@@ -180,6 +259,7 @@ export function ProfileAboutTab({
                     type="button"
                     variant="secondary"
                     size="sm"
+                    disabled={isSavingBio}
                     onClick={handleCancelBio}
                     className="h-8 px-3 text-xs"
                   >
@@ -190,11 +270,15 @@ export function ProfileAboutTab({
                     type="button"
                     variant="primary"
                     size="sm"
+                    disabled={isSavingBio}
                     onClick={handleSaveBio}
                     className="h-8 px-3.5 text-xs font-medium"
                   >
-                    <Octicon name="check" className="h-3.5 w-3.5 mr-1" />
-                    Save
+                    <Octicon
+                      name={isSavingBio ? "sync" : "check"}
+                      className={cn("h-3.5 w-3.5 mr-1", isSavingBio && "animate-spin")}
+                    />
+                    {isSavingBio ? "Saving..." : "Save"}
                   </Button>
                 </div>
               </div>
@@ -339,11 +423,16 @@ export function ProfileAboutTab({
                 </div>
               )}
 
+              {skillsError && (
+                <p className="text-xs text-danger-fg">{skillsError}</p>
+              )}
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-border-muted/70">
                 <Button
                   type="button"
                   variant="secondary"
                   size="sm"
+                  disabled={isSavingSkills}
                   onClick={handleCancelSkills}
                   className="h-8 px-3 text-xs"
                 >
@@ -354,11 +443,15 @@ export function ProfileAboutTab({
                   type="button"
                   variant="primary"
                   size="sm"
+                  disabled={isSavingSkills}
                   onClick={handleSaveSkills}
                   className="h-8 px-3.5 text-xs font-medium"
                 >
-                  <Octicon name="check" className="h-3.5 w-3.5 mr-1" />
-                  Save
+                  <Octicon
+                    name={isSavingSkills ? "sync" : "check"}
+                    className={cn("h-3.5 w-3.5 mr-1", isSavingSkills && "animate-spin")}
+                  />
+                  {isSavingSkills ? "Saving..." : "Save"}
                 </Button>
               </div>
             </div>

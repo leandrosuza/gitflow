@@ -6,6 +6,7 @@ import {
   integer,
   numeric,
   boolean,
+  date,
   timestamp,
   primaryKey,
   index,
@@ -75,6 +76,8 @@ export const users = pgTable("users", {
   website: text("website"), // GitHub limit: 200 chars
   twitterUsername: text("twitter_username"), // GitHub limit: 100 chars
   skills: text("skills").array().notNull().default([]),
+  language: text("language").notNull().default("English"),
+  publicSlug: text("public_slug").unique(),
   openToWork: boolean("open_to_work").notNull().default(false),
   workMode: text("work_mode"),
   workLocation: text("work_location"),
@@ -324,9 +327,12 @@ export const userExperience = pgTable("user_experience", {
     .references(() => users.id, { onDelete: "cascade" }),
   company: text("company").notNull(),
   role: text("role").notNull(),
-  period: text("period").notNull(),
-  description: text("description").notNull(),
+  startDate: date("start_date", { mode: "string" }).notNull(),
+  endDate: date("end_date", { mode: "string" }),
+  isCurrent: boolean("is_current").notNull().default(false),
+  description: text("description").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("user_experience_user_idx").on(t.userId)]);
 
 // ============================================================

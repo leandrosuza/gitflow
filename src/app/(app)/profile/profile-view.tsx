@@ -18,6 +18,7 @@ import { ProfileClassificationTab } from "@/components/profile/profile-classific
 import { ProfileSidebar } from "@/components/profile/profile-sidebar";
 import { getLevelProgress, type DeveloperLevel } from "@/lib/levels";
 import { publishGitHubRepo } from "@/lib/actions/profile";
+import type { DeveloperExperience } from "@/lib/developers";
 
 type ProfileTab =
   | "about"
@@ -72,12 +73,15 @@ interface ProfileViewProps {
     xp: number;
     level: DeveloperLevel;
     skills?: string[];
+    language?: string;
+    publicSlug?: string;
     openToWork?: boolean;
     workMode?: string;
     workLocation?: string;
     company?: string;
     website?: string;
     githubUrl?: string;
+    experiences: DeveloperExperience[];
     projects: any[];
     teams?: Array<{
       id: string;
@@ -528,7 +532,11 @@ export function ProfileView({
                 )}
 
                 {activeTab === "experience" && (
-                  <ProfileExperienceTab initialExperiences={[]} isOwnProfile={isOwnProfile} />
+                  <ProfileExperienceTab
+                    key={profile.id}
+                    initialExperiences={profile.experiences}
+                    isOwnProfile={isOwnProfile}
+                  />
                 )}
 
                 {activeTab === "projects" && (
@@ -731,8 +739,10 @@ export function ProfileView({
           </div>
 
           <ProfileSidebar
-            key={profile.username}
+            key={profile.id}
             username={profile.username}
+            initialLanguage={profile.language || "English"}
+            initialPublicSlug={profile.publicSlug || profile.username}
             isOwnProfile={isOwnProfile}
             nextFromQuery={nextFromQuery}
             suggestedPages={SUGGESTED_PAGES}

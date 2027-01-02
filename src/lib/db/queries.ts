@@ -1,6 +1,13 @@
-import { eq, and, desc, sql, or, like, gte } from "drizzle-orm";
+import { eq, ne, and, desc, sql, or, like, gte } from "drizzle-orm";
 import { db } from "./client";
-import { users, sessions, projects, organizations, organizationApplications } from "./schema";
+import {
+  users,
+  sessions,
+  projects,
+  organizations,
+  organizationApplications,
+  userExperience,
+} from "./schema";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -70,6 +77,75 @@ export async function updateLocalProfile(userId: string, data: {
     .update(users)
     .set(data)
     .where(eq(users.id, userId));
+}
+
+export async function updateUserBio(userId: string, bio: string | null) {
+  if (!isUuid(userId)) return null;
+  const [updated] = await db
+    .update(users)
+    .set({ bio })
+    .where(eq(users.id, userId))
+    .returning({ bio: users.bio });
+  return updated ?? null;
+}
+
+export async function updateUserSkills(userId: string, skills: string[]) {
+  if (!isUuid(userId)) return null;
+  const [updated] = await db
+    .update(users)
+    .set({ skills })
+    .where(eq(users.id, userId))
+    .returning({ skills: users.skills });
+  return updated ?? null;
+}
+
+export async function updateUserLanguage(userId: string, language: string) {
+  if (!isUuid(userId)) return null;
+  const [updated] = await db
+    .update(users)
+    .set({ language })
+    .where(eq(users.id, userId))
+    .returning({ language: users.language });
+  return updated ?? null;
+}
+
+export async function updateUserPublicSlug(userId: string, publicSlug: string) {
+  if (!isUuid(userId)) {
+    return { status: "not_found" as const };
+  }
+
+  const normalized = publicSlug.trim().toLowerCase();
+
+  // Prevent claiming another user's custom public slug or GitHub username
+  const [conflict] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(
+      and(
+        ne(users.id, userId),
+        or(
+          sql`LOWER(${users.publicSlug}) = ${normalized}`,
+          sql`LOWER(${users.username}) = ${normalized}`,
+        ),
+      ),
+    )
+    .limit(1);
+
+  if (conflict) {
+    return { status: "conflict" as const };
+  }
+
+  const [updated] = await db
+    .update(users)
+    .set({ publicSlug: normalized })
+    .where(eq(users.id, userId))
+    .returning({ publicSlug: users.publicSlug });
+
+  if (!updated) {
+    return { status: "not_found" as const };
+  }
+
+  return { status: "ok" as const, publicSlug: updated.publicSlug ?? normalized };
 }
 
 export async function upsertUserFromGitHub(data: {
@@ -160,6 +236,129 @@ export async function getUserByUsername(username: string) {
     .where(eq(users.username, username))
     .limit(1);
   return user ?? null;
+}
+
+export async function getUserByUsernameOrPublicSlug(identifier: string) {
+  const cleaned = identifier.trim();
+  if (!cleaned) return null;
+  const lowered = cleaned.toLowerCase();
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(
+      or(
+        eq(users.username, cleaned),
+        sql`LOWER(${users.username}) = ${lowered}`,
+        sql`LOWER(${users.publicSlug}) = ${lowered}`,
+      ),
+    )
+    .limit(1);
+  return user ?? null;
+}
+
+// ---------- User Experience Queries ----------
+
+export interface UserExperienceInput {
+  company: string;
+  role: string;
+  startDate: string;
+  endDate: string | null;
+  isCurrent: boolean;
+  description: string;
+}
+
+export async function getUserExperiences(userId: string) {
+  if (!isUuid(userId)) return [];
+  return db
+    .select({
+      id: userExperience.id,
+      company: userExperience.company,
+      role: userExperience.role,
+      startDate: userExperience.startDate,
+      endDate: userExperience.endDate,
+      isCurrent: userExperience.isCurrent,
+      description: userExperience.description,
+      createdAt: userExperience.createdAt,
+      updatedAt: userExperience.updatedAt,
+    })
+    .from(userExperience)
+    .where(eq(userExperience.userId, userId))
+    .orderBy(
+      desc(userExperience.isCurrent),
+      desc(userExperience.startDate),
+      desc(userExperience.createdAt),
+    );
+}
+
+export async function createUserExperience(
+  userId: string,
+  data: UserExperienceInput,
+) {
+  if (!isUuid(userId)) return null;
+  const [created] = await db
+    .insert(userExperience)
+    .values({
+      userId,
+      company: data.company,
+      role: data.role,
+      startDate: data.startDate,
+      endDate: data.isCurrent ? null : data.endDate,
+      isCurrent: data.isCurrent,
+      description: data.description,
+    })
+    .returning({
+      id: userExperience.id,
+      company: userExperience.company,
+      role: userExperience.role,
+      startDate: userExperience.startDate,
+      endDate: userExperience.endDate,
+      isCurrent: userExperience.isCurrent,
+      description: userExperience.description,
+      createdAt: userExperience.createdAt,
+      updatedAt: userExperience.updatedAt,
+    });
+  return created ?? null;
+}
+
+export async function updateUserExperience(
+  id: string,
+  userId: string,
+  data: UserExperienceInput,
+) {
+  if (!isUuid(id) || !isUuid(userId)) return null;
+  const [updated] = await db
+    .update(userExperience)
+    .set({
+      company: data.company,
+      role: data.role,
+      startDate: data.startDate,
+      endDate: data.isCurrent ? null : data.endDate,
+      isCurrent: data.isCurrent,
+      description: data.description,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(userExperience.id, id), eq(userExperience.userId, userId)))
+    .returning({
+      id: userExperience.id,
+      company: userExperience.company,
+      role: userExperience.role,
+      startDate: userExperience.startDate,
+      endDate: userExperience.endDate,
+      isCurrent: userExperience.isCurrent,
+      description: userExperience.description,
+      createdAt: userExperience.createdAt,
+      updatedAt: userExperience.updatedAt,
+    });
+  return updated ?? null;
+}
+
+export async function deleteUserExperience(id: string, userId: string) {
+  if (!isUuid(id) || !isUuid(userId)) return false;
+  const deleted = await db
+    .delete(userExperience)
+    .where(and(eq(userExperience.id, id), eq(userExperience.userId, userId)))
+    .returning({ id: userExperience.id });
+  return deleted.length > 0;
 }
 
 // ---------- Session Queries ----------

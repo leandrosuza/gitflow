@@ -1,5 +1,10 @@
 import { Suspense } from "react";
-import { getUserByUsername, getProjectsByOwner, getUserById } from "@/lib/db/queries";
+import {
+  getUserByUsernameOrPublicSlug,
+  getProjectsByOwner,
+  getUserById,
+  getUserExperiences,
+} from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
 import { getUserGitHubRepos } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
@@ -25,7 +30,7 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
   let isOwnProfile = false;
 
   if (developerParam) {
-    profile = await getUserByUsername(developerParam);
+    profile = await getUserByUsernameOrPublicSlug(developerParam);
     // Check if the loaded profile belongs to current user
     if (currentUser && profile && profile.id === currentUser.id) {
       isOwnProfile = true;
@@ -48,8 +53,11 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     );
   }
 
-  // Load GitFlow projects
-  const gitflowProjects = await getProjectsByOwner(profile.id);
+  // Load GitFlow projects and work experiences in parallel
+  const [gitflowProjects, userExperiences] = await Promise.all([
+    getProjectsByOwner(profile.id),
+    getUserExperiences(profile.id),
+  ]);
 
   // Load GitHub repos only for own profile (need user's token)
   let githubRepos: any[] = [];
@@ -84,12 +92,23 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     xp: displayProfile.xp,
     level: displayProfile.level,
     skills: displayProfile.skills,
+    language: displayProfile.language || "English",
+    publicSlug: displayProfile.publicSlug ?? displayProfile.username,
     openToWork: displayProfile.openToWork,
     workMode: displayProfile.workMode ?? undefined,
     workLocation: displayProfile.workLocation ?? undefined,
     company: displayProfile.company ?? undefined,
     website: displayProfile.website ?? undefined,
     githubUrl: displayProfile.githubUrl ?? undefined,
+    experiences: userExperiences.map((exp) => ({
+      id: exp.id,
+      company: exp.company,
+      role: exp.role,
+      startDate: exp.startDate,
+      endDate: exp.endDate,
+      isCurrent: exp.isCurrent,
+      description: exp.description,
+    })),
     projects: gitflowProjects,
     githubRepos: reposWithPublishStatus,
   };
