@@ -704,6 +704,19 @@ export async function getOrganizationMembers(organizationId: string) {
   }));
 }
 
+export async function getUserOrganizations(userId: string) {
+  const memberships = await db
+    .select({
+      organizationId: organizationMembers.organizationId,
+      role: organizationMembers.role,
+      joinedAt: organizationMembers.joinedAt,
+    })
+    .from(organizationMembers)
+    .where(eq(organizationMembers.userId, userId));
+
+  return memberships;
+}
+
 export async function addOrganizationMember(organizationId: string, userId: string, role: "admin" | "member" = "member") {
   try {
     await db.insert(organizationMembers).values({

@@ -22,10 +22,11 @@ export interface DeveloperCardProps {
   userId?: string;
   githubRepos?: any[];
   githubUsername?: string;
-  onFollowChange?: (username: string, isFollowing: boolean, newGithubData: { followers: number; following: number; repos: number }) => void;
+  onFollowChange?: (username: string, isFollowing: boolean, newGithubData: { followers: number; following: number; repos: number; bio: string | null }) => void;
   initialFollowingStatus?: boolean;
   initialGithubData?: { followers: number; following: number; repos: number };
   organizationsCount?: number;
+  isLoadingStats?: boolean;
 }
 
 export function DeveloperCard({
@@ -45,9 +46,9 @@ export function DeveloperCard({
   initialFollowingStatus = false,
   initialGithubData,
   organizationsCount = 0,
+  isLoadingStats = false,
 }: DeveloperCardProps) {
   const [githubData, setGithubData] = useState<{ followers: number; following: number; repos: number } | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [isFollowing, setIsFollowing] = useState(initialFollowingStatus);
   const [isFollowLoading, setIsFollowLoading] = useState(false);
   const [followersModalOpen, setFollowersModalOpen] = useState(false);
@@ -253,7 +254,7 @@ export function DeveloperCard({
 
         <div className="mt-auto border-t border-border/50 pt-4">
           <div className="grid grid-cols-4 gap-2 justify-items-center">
-            {isLoading || !githubData ? (
+            {isLoadingStats || !githubData ? (
               // Skeleton loading state
               stats.map((_, i) => (
                 <div key={i} className="flex min-w-0 flex-col gap-1 text-center">
