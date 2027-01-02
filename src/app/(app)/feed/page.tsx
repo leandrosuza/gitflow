@@ -11,7 +11,6 @@ async function FeedContent() {
         name: currentUser.name || "",
         username: currentUser.username || "",
         avatar: currentUser.avatar || undefined,
-        headline: currentUser.bio || undefined,
         connections: 0, // Will be fetched from GitHub API on client
         xp: currentUser.xp || 0,
         repositories: 0, // Will be fetched from GitHub API on client

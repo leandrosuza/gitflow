@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { updateLocalProfile } from "@/lib/db/queries";
 import { validateGitHubField } from "@/lib/constants";
 import { isAllowedRequestOrigin } from "@/lib/oauth";
-import { syncGitHubProfile } from "@/lib/github-api";
+import { syncGitHubProfile, updateUserProfileOnGitHub } from "@/lib/github-api";
 import { safeExternalUrl } from "@/lib/utils";
 
 export async function PATCH(request: Request) {
@@ -24,7 +24,7 @@ export async function PATCH(request: Request) {
   }
 
   const name = typeof body.name === "string" ? body.name.trim() : "";
-  const bio = typeof body.bio === "string" ? body.bio : null;
+  const bio = typeof body.bio === "string" ? body.bio.trim() : null;
   const location = typeof body.location === "string" ? body.location : null;
   const rawWebsite = typeof body.website === "string" ? body.website.trim() : "";
   const company = typeof body.company === "string" ? body.company : null;
@@ -34,17 +34,16 @@ export async function PATCH(request: Request) {
   const workLocation = typeof body.workLocation === "string" ? body.workLocation : null;
   const twitterUsername =
     typeof body.twitterUsername === "string" ? body.twitterUsername : null;
-  const syncToGitHub = Boolean(body.syncToGitHub);
 
   // Validate GitHub fields
-  const bioCheck = validateGitHubField("BIO_MAX_LENGTH", bio || "");
-  if (!bioCheck.valid) {
-    return NextResponse.json({ error: bioCheck.error }, { status: 400 });
-  }
-
   const nameCheck = validateGitHubField("NAME_MAX_LENGTH", name);
   if (!nameCheck.valid) {
     return NextResponse.json({ error: nameCheck.error }, { status: 400 });
+  }
+
+  const bioCheck = validateGitHubField("BIO_MAX_LENGTH", bio || "");
+  if (!bioCheck.valid) {
+    return NextResponse.json({ error: bioCheck.error }, { status: 400 });
   }
 
   const cleanWebsite = safeExternalUrl(rawWebsite);
@@ -56,10 +55,24 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    // Atualiza perfil local
+    // Atualiza perfil no GitHub (obrigatório para bio)
+    try {
+      await updateUserProfileOnGitHub(user.id, {
+        name,
+        bio,
+        location,
+        company,
+        website: cleanWebsite,
+        twitterUsername,
+      });
+    } catch (syncError) {
+      console.error("Failed to sync with GitHub:", syncError);
+      return NextResponse.json({ error: "Failed to sync with GitHub" }, { status: 500 });
+    }
+
+    // Atualiza perfil local (sem bio - bio vem do GitHub)
     await updateLocalProfile(user.id, {
       name,
-      bio,
       location,
       website: cleanWebsite,
       company,
@@ -69,15 +82,6 @@ export async function PATCH(request: Request) {
       workLocation,
       twitterUsername,
     });
-
-    // Se syncToGitHub for true, sincroniza o avatar do GitHub
-    if (syncToGitHub) {
-      try {
-        await syncGitHubProfile(user.id);
-      } catch (syncError) {
-        console.error("Failed to sync with GitHub:", syncError);
-      }
-    }
 
     return NextResponse.json(
       { success: true },

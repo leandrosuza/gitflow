@@ -182,7 +182,6 @@ export async function GET(request: NextRequest) {
       name: ghUser.name ?? ghUser.login,
       email: verifiedEmail ?? "",
       avatar: ghUser.avatar_url,
-      bio: ghUser.bio,
       location: ghUser.location,
       company: ghUser.company,
       website: ghUser.blog,

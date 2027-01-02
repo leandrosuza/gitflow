@@ -401,7 +401,19 @@ export function ProfileSidebar({
               </Link>
             ))
           ) : (
-            <p className="text-xs text-fg-muted">No suggestions yet</p>
+            suggestedPages.slice(0, 2).map((page) => (
+              <div key={page.id} className="flex items-start gap-3">
+                <img
+                  src={page.avatar}
+                  alt=""
+                  className="h-12 w-12 rounded-none border border-border-muted object-cover"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-fg truncate">{page.name}</p>
+                  <p className="text-xs text-fg-subtle">{page.followers} followers</p>
+                </div>
+              </div>
+            ))
           )}
         </div>
       </div>
@@ -435,7 +447,19 @@ export function ProfileSidebar({
               </div>
             ))
           ) : (
-            <p className="text-xs text-fg-muted">No suggestions yet</p>
+            suggestedPages.slice(0, 2).map((page) => (
+              <div key={page.id} className="flex items-start gap-3">
+                <img
+                  src={page.avatar}
+                  alt=""
+                  className="h-12 w-12 rounded-none border border-border-muted object-cover"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-fg truncate">{page.name}</p>
+                  <p className="text-xs text-fg-subtle">{page.followers} followers</p>
+                </div>
+              </div>
+            ))
           )}
         </div>
       </div>

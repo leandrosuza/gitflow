@@ -9,11 +9,11 @@ import {
   normalizePublicSlug,
 } from "@/lib/profile-constants";
 import {
-  updateUserBio,
   updateUserLanguage,
   updateUserPublicSlug,
   updateUserSkills,
 } from "@/lib/db/queries";
+import { updateUserProfileOnGitHub } from "@/lib/github-api";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
@@ -86,14 +86,18 @@ export async function PATCH(request: Request) {
           { status: 400, headers: NO_STORE_HEADERS },
         );
       }
-      const updated = await updateUserBio(user.id, trimmedBio || null);
-      if (!updated) {
+      
+      // Sync bio to GitHub only (no local storage)
+      try {
+        await updateUserProfileOnGitHub(user.id, { bio: trimmedBio || null });
+        result.bio = trimmedBio || null;
+      } catch (githubError) {
+        console.error("Failed to sync bio to GitHub:", githubError);
         return NextResponse.json(
-          { error: "User not found." },
-          { status: 404, headers: NO_STORE_HEADERS },
+          { error: "Failed to sync bio to GitHub" },
+          { status: 500, headers: NO_STORE_HEADERS },
         );
       }
-      result.bio = updated.bio;
     }
 
     if (hasSkills) {

@@ -1,70 +1,56 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
-import { getAllOrganizationsWithDetails, getUserById } from "@/lib/db/queries";
-import { getGitHubOrgMembers } from "@/lib/github-api";
+import { getAllOrganizationsWithDetails } from "@/lib/db/queries";
+import { getGitHubOrgMembershipRole } from "@/lib/github-api";
+import { getUserById } from "@/lib/db/queries";
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ userId: string }> }
 ) {
-  const currentUser = await getCurrentUser();
-  if (!currentUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   const { userId } = await params;
-  const { searchParams } = new URL(request.url);
-  const parsedLimit = Number.parseInt(searchParams.get("limit") || "50", 10);
-  const limit = Number.isFinite(parsedLimit)
-    ? Math.min(Math.max(parsedLimit, 1), 100)
-    : 50;
 
   try {
-    // Get target user's GitHub username
-    const targetUser = await getUserById(userId);
-    if (!targetUser) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    const user = await getUserById(userId);
+    if (!user || !user.githubAccessToken) {
+      return NextResponse.json({ organizations: [] });
     }
 
-    // Fetch all organizations via centralized query helper
-    const allOrgs = await getAllOrganizationsWithDetails(currentUser.id);
+    // Load all published organizations from GitFlow
+    const allOrgs = await getAllOrganizationsWithDetails(userId);
 
-    // For each org, check if user is a member via GitHub API
-    const userOrgs = [];
-    for (const org of allOrgs) {
-      try {
-        const members = await getGitHubOrgMembers(currentUser.id, org.slug, 100);
-        const isMember = members.some(m => m.login === targetUser.githubUsername);
-        if (isMember) {
-          userOrgs.push({
-            id: org.id,
-            name: org.name,
-            slug: org.slug,
-            description: org.description,
-            avatar: org.avatar,
-            coverImage: org.coverImage,
-            location: org.location,
-            website: org.website,
-            xp: org.xp,
-            topics: org.topics,
-            role: "Member",
-            joinedAt: new Date().toISOString(),
-          });
+    // Filter organizations where this user is a member on GitHub
+    const userOrgs = await Promise.all(
+      allOrgs.map(async (org) => {
+        try {
+          const membership = await getGitHubOrgMembershipRole(userId, org.slug);
+          if (membership && (membership.role === "admin" || membership.role === "member")) {
+            return {
+              id: org.id,
+              name: org.name,
+              slug: org.slug,
+              description: org.description,
+              avatar: org.avatar,
+              role: membership.role === "admin" ? "Lead" : "Member",
+            };
+          }
+          return null;
+        } catch {
+          return null;
         }
-      } catch {
-        // If GitHub check fails, skip this org
-        continue;
-      }
-    }
+      })
+    );
 
-    return NextResponse.json(userOrgs.slice(0, limit), {
-      headers: { "Cache-Control": "no-store" },
-    });
-  } catch (error) {
-    console.error("Failed to fetch user organizations:", error);
+    const organizations = userOrgs.filter((org): org is NonNullable<typeof org> => org !== null);
+
     return NextResponse.json(
-      { error: "Failed to fetch organizations" },
-      { status: 500 }
+      { organizations, count: organizations.length },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    console.error("Failed to list user organizations:", error);
+    return NextResponse.json(
+      { organizations: [], count: 0 },
+      { status: 500 },
     );
   }
 }

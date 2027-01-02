@@ -221,16 +221,18 @@ export function DeveloperCard({
       </div>
 
       <div className="relative flex flex-1 flex-col gap-4 p-4 sm:p-5">
-        {bio && (
-          <Text variant="caption" className="line-clamp-2 leading-relaxed">
-            {bio}
-          </Text>
-        )}
-
         {location && (
           <div className="flex min-w-0 items-center gap-2 text-xs text-fg-muted">
             <Octicon name="location" className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{location}</span>
+          </div>
+        )}
+
+        {bio && (
+          <div className="flex min-w-0">
+            <p className="text-xs text-fg-muted line-clamp-2">
+              {bio}
+            </p>
           </div>
         )}
 

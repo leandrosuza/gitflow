@@ -305,6 +305,11 @@ export function UserStatsModal({
                           <p className="truncate text-xs text-fg-muted">
                             @{user.username}
                           </p>
+                          {user.bio && (
+                            <p className="truncate text-xs text-fg-muted mt-0.5">
+                              {user.bio}
+                            </p>
+                          )}
                           {user.level && (
                             <Badge tone="accent" className="mt-1 text-xs">
                               {user.level}

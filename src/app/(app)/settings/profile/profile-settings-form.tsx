@@ -60,11 +60,6 @@ export function ProfileSettingsForm({ user }: ProfileSettingsFormProps) {
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
-    const bioCheck = validateGitHubField("BIO_MAX_LENGTH", profile.bio);
-    if (!bioCheck.valid) {
-      newErrors.bio = bioCheck.error!;
-    }
-
     const nameCheck = validateGitHubField("NAME_MAX_LENGTH", profile.name);
     if (!nameCheck.valid) {
       newErrors.name = nameCheck.error!;
@@ -73,6 +68,11 @@ export function ProfileSettingsForm({ user }: ProfileSettingsFormProps) {
     const usernameCheck = validateGitHubField("USERNAME_MAX_LENGTH", profile.username);
     if (!usernameCheck.valid) {
       newErrors.username = usernameCheck.error!;
+    }
+
+    const bioCheck = validateGitHubField("BIO_MAX_LENGTH", profile.bio);
+    if (!bioCheck.valid) {
+      newErrors.bio = bioCheck.error!;
     }
 
     setErrors(newErrors);
@@ -204,13 +204,15 @@ export function ProfileSettingsForm({ user }: ProfileSettingsFormProps) {
             <SettingsField
               label="Bio"
               htmlFor="bio"
-              hint={`${profile.bio.length}/${GITHUB_LIMITS.BIO_MAX_LENGTH} characters`}
+              hint={`${profile.bio.length}/${GITHUB_LIMITS.BIO_MAX_LENGTH} characters. Synced with GitHub.`}
             >
               <SettingsTextarea
                 id="bio"
-                rows={3}
                 value={profile.bio}
-                onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
+                onChange={(e) =>
+                  setProfile({ ...profile, bio: e.target.value })
+                }
+                placeholder="Tell others a little about yourself"
                 maxLength={GITHUB_LIMITS.BIO_MAX_LENGTH}
                 className={cn(errors.bio && "border-accent")}
               />

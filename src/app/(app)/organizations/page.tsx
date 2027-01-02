@@ -70,6 +70,7 @@ const SORT_OPTIONS = [
 
 export default function OrganizationsPage() {
   const [dbOrganizations, setDbOrganizations] = useState<OrganizationDetail[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [showFilter, setShowFilter] = useState<ShowFilter>("all");
   const [levelFilter, setLevelFilter] = useState<LevelFilter>("All");
@@ -77,6 +78,7 @@ export default function OrganizationsPage() {
 
   useEffect(() => {
     let active = true;
+    setIsLoading(true);
     fetch("/api/organizations", { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) return null;
@@ -97,6 +99,9 @@ export default function OrganizationsPage() {
       })
       .catch(() => {
         // Fall back to starter directory if fetch fails
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
       });
     return () => {
       active = false;
@@ -221,16 +226,47 @@ export default function OrganizationsPage() {
         </FilterBar>
 
         <div className="flex flex-col gap-2 border-b border-border-muted pb-3 sm:flex-row sm:items-center sm:justify-between">
-          <Heading variant="h3">
-            {filteredOrganizations.length} Organization
-            {filteredOrganizations.length !== 1 ? "s" : ""}
-          </Heading>
-          <span className="font-mono text-xs text-fg-muted tabular-nums">
-            {joinedCount} joined · {totalProjects.toLocaleString("en-US")} projects
-          </span>
+          {isLoading ? (
+            <>
+              <div className="h-6 w-32 bg-border-muted animate-pulse rounded-none" />
+              <div className="h-4 w-40 bg-border-muted animate-pulse rounded-none" />
+            </>
+          ) : (
+            <>
+              <Heading variant="h3">
+                {filteredOrganizations.length} Organization
+                {filteredOrganizations.length !== 1 ? "s" : ""}
+              </Heading>
+              <span className="font-mono text-xs text-fg-muted tabular-nums">
+                {joinedCount} joined · {totalProjects.toLocaleString("en-US")} projects
+              </span>
+            </>
+          )}
         </div>
 
-        {filteredOrganizations.length === 0 ? (
+        {isLoading ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="bg-panel rounded-none border border-border-muted p-5 space-y-4">
+                <div className="flex items-start gap-4">
+                  <div className="h-16 w-16 rounded-lg bg-border-muted animate-pulse" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-5 w-3/4 bg-border-muted animate-pulse rounded-none" />
+                    <div className="h-4 w-1/2 bg-border-muted animate-pulse rounded-none" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="h-3 w-full bg-border-muted animate-pulse rounded-none" />
+                  <div className="h-3 w-2/3 bg-border-muted animate-pulse rounded-none" />
+                </div>
+                <div className="flex gap-2">
+                  <div className="h-6 w-16 bg-border-muted animate-pulse rounded-none" />
+                  <div className="h-6 w-16 bg-border-muted animate-pulse rounded-none" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredOrganizations.length === 0 ? (
           <Card className="flex flex-col items-center justify-center border-dashed px-6 py-16 text-center">
             <Octicon
               name="organization"

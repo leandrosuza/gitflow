@@ -64,13 +64,14 @@ export async function POST(request: Request) {
       ),
     );
 
-    const userMap: Record<string, { followers: number; following: number; repos: number }> = {};
+    const userMap: Record<string, { followers: number; following: number; repos: number; bio: string | null }> = {};
     results.forEach((data, index) => {
       if (data && typeof data === "object" && !("error" in data)) {
         userMap[usernames[index]] = {
           followers: data.followers,
           following: data.following,
           repos: data.public_repos,
+          bio: data.bio || null,
         };
       }
     });

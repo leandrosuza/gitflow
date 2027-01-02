@@ -218,6 +218,49 @@ export async function syncGitHubProfile(userId: string) {
 }
 
 /**
+ * Atualiza o perfil do usuário no GitHub.
+ * Envia os dados atualizados para a API GitHub.
+ */
+export async function updateUserProfileOnGitHub(userId: string, data: {
+  bio?: string | null;
+  name?: string | null;
+  location?: string | null;
+  company?: string | null;
+  website?: string | null;
+  twitterUsername?: string | null;
+}) {
+  const token = await getUserGitHubToken(userId);
+  if (!token) {
+    throw new Error("User not authenticated or GitHub token missing");
+  }
+
+  const body: Record<string, string> = {};
+  if (data.bio !== undefined) body.bio = data.bio;
+  if (data.name !== undefined) body.name = data.name;
+  if (data.location !== undefined) body.location = data.location;
+  if (data.company !== undefined) body.company = data.company;
+  if (data.website !== undefined) body.blog = data.website;
+  if (data.twitterUsername !== undefined) body.twitter_username = data.twitterUsername;
+
+  const response = await fetch("https://api.github.com/user", {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "User-Agent": "gitflow",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new Error(`GitHub API error: ${response.status}`);
+  }
+
+  return await response.json();
+}
+
+/**
  * Busca os repositórios públicos do usuário no GitHub.
  * Retorna uma lista de repos com os dados principais.
  */

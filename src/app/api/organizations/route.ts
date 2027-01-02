@@ -13,6 +13,7 @@ import {
   getGitHubOrgRepos,
   getGitHubOrgMembers,
   updateGitHubOrgProfile,
+  getUserGitHubOrgs,
 } from "@/lib/github-api";
 import { safeExternalUrl, safeMediaUrl } from "@/lib/utils";
 
@@ -25,9 +26,10 @@ export async function GET() {
   }
 
   try {
+    // Get all organizations published in GitFlow (from database)
     const dbOrgs = await getAllOrganizationsWithDetails(currentUser.id);
 
-    // Filter organizations where user is still a member on GitHub and fetch member/project counts
+    // For each organization, check if current user is a member on GitHub
     const filteredOrgs = await Promise.all(
       dbOrgs.map(async (org) => {
         try {
@@ -47,12 +49,20 @@ export async function GET() {
               projectsCount: ghRepos.length,
             };
           }
-          // User is no longer a member on GitHub, filter out
-          return null;
+          // User is not a member on GitHub, but still show the org (it's published)
+          return {
+            ...org,
+            isMember: false,
+            isAdmin: false,
+            membersCount: ghMembers.length,
+            projectsCount: ghRepos.length,
+          };
         } catch {
           // If GitHub check fails, keep the org in the list (fallback)
           return {
             ...org,
+            isMember: false,
+            isAdmin: false,
             membersCount: 0,
             projectsCount: 0,
           };

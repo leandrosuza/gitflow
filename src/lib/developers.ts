@@ -51,7 +51,6 @@ export interface ProfileData {
   location: string;
   avatar: string;
   coverImage: string;
-  bio: string;
   followers: number;
   connections: number;
   repositories: number;
@@ -76,7 +75,6 @@ export const OWN_PROFILE: ProfileData = {
   location: "",
   avatar: "",
   coverImage: "",
-  bio: "",
   followers: 0,
   connections: 0,
   repositories: 0,

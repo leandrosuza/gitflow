@@ -25,22 +25,15 @@ const SUGGESTED_SKILLS = [
 ];
 
 export function ProfileAboutTab({
-  initialBio,
   initialSkills,
+  initialBio,
   isOwnProfile,
 }: {
-  initialBio: string;
   initialSkills: string[];
+  initialBio: string;
   isOwnProfile: boolean;
 }) {
   const router = useRouter();
-  const [bio, setBio] = useState(initialBio);
-  const [isEditingBio, setIsEditingBio] = useState(false);
-  const [bioDraft, setBioDraft] = useState(initialBio);
-  const [isSavingBio, setIsSavingBio] = useState(false);
-  const [bioError, setBioError] = useState<string | null>(null);
-  const [bioSavedNotice, triggerBioSaved] = useTimedFlag(2000);
-
   const [skills, setSkills] = useState<string[]>(initialSkills);
   const [isEditingSkills, setIsEditingSkills] = useState(false);
   const [skillsDraft, setSkillsDraft] = useState<string[]>(initialSkills);
@@ -48,52 +41,12 @@ export function ProfileAboutTab({
   const [isSavingSkills, setIsSavingSkills] = useState(false);
   const [skillsError, setSkillsError] = useState<string | null>(null);
   const [skillsSavedNotice, triggerSkillsSaved] = useTimedFlag(2000);
-
-  const handleStartEditBio = () => {
-    setBioDraft(bio);
-    setBioError(null);
-    setIsEditingBio(true);
-  };
-
-  const handleCancelBio = () => {
-    setBioDraft(bio);
-    setBioError(null);
-    setIsEditingBio(false);
-  };
-
-  const handleSaveBio = async () => {
-    if (isSavingBio) return;
-    const trimmed = bioDraft.trim();
-    if (trimmed.length > GITHUB_LIMITS.BIO_MAX_LENGTH) {
-      setBioError(`Bio must be ${GITHUB_LIMITS.BIO_MAX_LENGTH} characters or less.`);
-      return;
-    }
-
-    setIsSavingBio(true);
-    setBioError(null);
-    try {
-      const response = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bio: trimmed }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        setBioError(
-          typeof data.error === "string" ? data.error : "Failed to save bio.",
-        );
-        return;
-      }
-      setBio(typeof data.bio === "string" ? data.bio : "");
-      setIsEditingBio(false);
-      triggerBioSaved();
-      router.refresh();
-    } catch {
-      setBioError("Failed to save bio. Please try again.");
-    } finally {
-      setIsSavingBio(false);
-    }
-  };
+  const [bio, setBio] = useState(initialBio);
+  const [isEditingBio, setIsEditingBio] = useState(false);
+  const [bioDraft, setBioDraft] = useState(initialBio);
+  const [isSavingBio, setIsSavingBio] = useState(false);
+  const [bioError, setBioError] = useState<string | null>(null);
+  const [bioSavedNotice, triggerBioSaved] = useTimedFlag(2000);
 
   const handleStartEditSkills = () => {
     setSkillsDraft(skills);
@@ -176,6 +129,47 @@ export function ProfileAboutTab({
       !skillsDraft.some((existing) => existing.toLowerCase() === s.toLowerCase())
   ).slice(0, 6);
 
+  const handleStartEditBio = () => {
+    setBioDraft(bio);
+    setBioError(null);
+    setIsEditingBio(true);
+  };
+
+  const handleCancelBio = () => {
+    setBioDraft(bio);
+    setBioError(null);
+    setIsEditingBio(false);
+  };
+
+  const handleSaveBio = async () => {
+    if (isSavingBio) return;
+    setIsSavingBio(true);
+    setBioError(null);
+    try {
+      const response = await fetch("/api/settings/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bio: bioDraft, syncToGitHub: true }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setBioError(
+          typeof data.error === "string" ? data.error : "Failed to save bio.",
+        );
+        return;
+      }
+      const savedBio = typeof data.bio === "string" ? data.bio : bioDraft;
+      setBio(savedBio);
+      setIsEditingBio(false);
+      triggerBioSaved();
+      router.refresh();
+    } catch {
+      setBioError("Failed to save bio. Please try again.");
+    } finally {
+      setIsSavingBio(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div
@@ -189,12 +183,12 @@ export function ProfileAboutTab({
         <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-3.5 border-b border-border-muted/70">
           <div className="flex items-center gap-3 min-w-0">
             <div className="h-9 w-9 shrink-0 rounded-none bg-canvas-inset border border-border-muted flex items-center justify-center text-accent">
-              <Octicon name="person" className="h-4 w-4" />
+              <Octicon name="book" className="h-4 w-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-fg tracking-tight">
-                  About
+                  Bio
                 </h2>
                 {bioSavedNotice && !isEditingBio && (
                   <span className="inline-flex items-center gap-1 rounded-none bg-success-muted border border-success-border px-2 py-0.5 text-[11px] font-medium text-success-fg">
@@ -204,7 +198,7 @@ export function ProfileAboutTab({
                 )}
               </div>
               <p className="text-xs text-fg-subtle truncate">
-                Summary, engineering focus &amp; background
+                Tell others about yourself
               </p>
             </div>
           </div>
@@ -214,8 +208,8 @@ export function ProfileAboutTab({
               type="button"
               onClick={handleStartEditBio}
               className="shrink-0 h-8 w-8 inline-flex items-center justify-center rounded-none border border-transparent text-fg-muted hover:border-border-muted hover:bg-panel-hover hover:text-accent transition-colors cursor-pointer"
-              title="Edit about"
-              aria-label="Edit about"
+              title="Edit bio"
+              aria-label="Edit bio"
             >
               <Octicon name="pencil" className="h-4 w-4" />
             </button>
@@ -224,76 +218,65 @@ export function ProfileAboutTab({
 
         <div className="p-5">
           {isEditingBio ? (
-            <div className="space-y-3">
+            <div className="space-y-4">
               <textarea
-                rows={4}
                 autoFocus
-                maxLength={GITHUB_LIMITS.BIO_MAX_LENGTH}
                 value={bioDraft}
                 onChange={(e) => setBioDraft(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") {
                     handleCancelBio();
-                  } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                    handleSaveBio();
                   }
                 }}
-                placeholder="Write a concise summary about your work, technologies, and what you enjoy building..."
-                className="w-full rounded-none border border-border-muted bg-canvas-inset px-3.5 py-3 text-sm text-fg leading-relaxed placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-none"
+                placeholder="Write a short bio about yourself..."
+                className="w-full min-h-[100px] rounded-none border border-border-muted bg-canvas-inset/60 p-3 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-y"
+                maxLength={GITHUB_LIMITS.BIO_MAX_LENGTH}
               />
+              <p className="text-xs text-fg-subtle">
+                {bioDraft.length}/{GITHUB_LIMITS.BIO_MAX_LENGTH} characters
+              </p>
+
               {bioError && (
                 <p className="text-xs text-danger-fg">{bioError}</p>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <div className="flex items-center gap-2 text-[11px] text-fg-subtle tabular-nums">
-                  <span className={cn(
-                    bioDraft.length > GITHUB_LIMITS.BIO_MAX_LENGTH && "text-accent"
-                  )}>
-                    {bioDraft.length}/{GITHUB_LIMITS.BIO_MAX_LENGTH} characters
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>Esc to cancel · Ctrl+Enter to save</span>
-                </div>
-                <div className="flex items-center gap-2 ml-auto">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={isSavingBio}
-                    onClick={handleCancelBio}
-                    className="h-8 px-3 text-xs"
-                  >
-                    <Octicon name="x" className="h-3.5 w-3.5 mr-1" />
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    disabled={isSavingBio}
-                    onClick={handleSaveBio}
-                    className="h-8 px-3.5 text-xs font-medium"
-                  >
-                    <Octicon
-                      name={isSavingBio ? "sync" : "check"}
-                      className={cn("h-3.5 w-3.5 mr-1", isSavingBio && "animate-spin")}
-                    />
-                    {isSavingBio ? "Saving..." : "Save"}
-                  </Button>
-                </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border-muted/70">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={isSavingBio}
+                  onClick={handleCancelBio}
+                  className="h-8 px-3 text-xs"
+                >
+                  <Octicon name="x" className="h-3.5 w-3.5 mr-1" />
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  disabled={isSavingBio}
+                  onClick={handleSaveBio}
+                  className="h-8 px-3.5 text-xs font-medium"
+                >
+                  <Octicon
+                    name={isSavingBio ? "sync" : "check"}
+                    className={cn("h-3.5 w-3.5 mr-1", isSavingBio && "animate-spin")}
+                  />
+                  {isSavingBio ? "Saving..." : "Save"}
+                </Button>
               </div>
             </div>
           ) : bio ? (
-            <div className="border-l-2 border-accent/50 pl-4 py-0.5">
-              <p className="text-sm text-fg/90 leading-7 whitespace-pre-line">
-                {bio}
-              </p>
-            </div>
+            <p className="text-sm text-fg/90 leading-relaxed whitespace-pre-wrap">
+              {bio}
+            </p>
           ) : (
             <p className="text-sm text-fg-subtle italic">
               {isOwnProfile
-                ? "No bio added yet. Click the pencil icon to share your story."
-                : "This developer hasn't added a bio yet."}
+                ? "No bio added yet. Click the pencil icon to add one."
+                : "No bio yet."}
             </p>
           )}
         </div>

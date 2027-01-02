@@ -14,10 +14,10 @@ export interface UserProfile {
   name: string;
   username: string;
   headline: string;
+  bio: string;
   location: string;
   avatar: string;
   coverImage: string;
-  bio: string;
   followers: number;
   connections: number;
   repositories: number;
@@ -184,6 +184,12 @@ export function ProfileTemplate({
                           {user.headline}
                         </p>
 
+                        {user.bio && (
+                          <p className="text-sm text-fg-muted mt-2 leading-relaxed line-clamp-2">
+                            {user.bio}
+                          </p>
+                        )}
+
                         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-fg-muted mt-1.5">
                           <span>{user.location}</span>
                           <span aria-hidden="true">·</span>
@@ -307,11 +313,6 @@ export function ProfileTemplate({
                   </Badge>
                 ))}
               </div>
-            </div>
-
-            <div className="bg-panel rounded-none border p-4">
-              <h3 className="text-sm font-semibold text-fg mb-3">About</h3>
-              <p className="text-sm text-fg-muted leading-relaxed">{user.bio}</p>
             </div>
 
             {user.experience.length > 0 && (

@@ -8,7 +8,6 @@ interface Developer {
   name: string;
   username: string;
   avatar?: string | null;
-  bio?: string | null;
   location?: string | null;
   skills: string[];
   xp: number;
@@ -23,8 +22,9 @@ interface DevelopersClientProps {
 }
 
 export function DevelopersClient({ developers, currentUserId }: DevelopersClientProps) {
-  const [githubDataMap, setGithubDataMap] = useState<Record<string, { followers: number; following: number; repos: number }>>({});
+  const [githubDataMap, setGithubDataMap] = useState<Record<string, { followers: number; following: number; repos: number; bio: string | null }>>({});
   const [followingMap, setFollowingMap] = useState<Record<string, boolean>>({});
+  const [orgsMap, setOrgsMap] = useState<Record<string, number>>({});
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -58,13 +58,29 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
         ]);
 
         const githubData = await githubRes.json();
+
+        // Fetch organizations count for each developer
+        const orgsRes = await Promise.all(
+          developers.map(d => 
+            fetch(`/api/user/${d.id}/organizations`)
+              .then(res => res.json())
+              .catch(() => ({ count: 0 }))
+          )
+        );
+
+        const orgsMap: Record<string, number> = {};
+        developers.forEach((d, i) => {
+          orgsMap[d.id] = orgsRes[i]?.count || 0;
+        });
         const followingData = await followingRes.json();
 
         console.log("[DevelopersClient] GitHub data received:", githubData);
         console.log("[DevelopersClient] Following data received:", followingData);
+        console.log("[DevelopersClient] Organizations map:", orgsMap);
 
         setGithubDataMap(githubData);
         setFollowingMap(followingData);
+        setOrgsMap(orgsMap);
       } catch (error) {
         console.error("[DevelopersClient] Failed to fetch batch GitHub data:", error);
       } finally {
@@ -75,7 +91,7 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
     fetchGitHubData();
   }, [developers]);
 
-  const handleFollowChange = (username: string, isFollowing: boolean, newGithubData: { followers: number; following: number; repos: number }) => {
+  const handleFollowChange = (username: string, isFollowing: boolean, newGithubData: { followers: number; following: number; repos: number; bio: string | null }) => {
     setFollowingMap(prev => ({ ...prev, [username]: isFollowing }));
     setGithubDataMap(prev => {
       if (!prev[username]) return prev;
@@ -95,7 +111,7 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
           name={developer.name}
           username={developer.username}
           avatar={developer.avatar ?? undefined}
-          bio={developer.bio ?? undefined}
+          bio={developer.githubUsername ? githubDataMap[developer.githubUsername]?.bio ?? undefined : undefined}
           location={developer.location ?? undefined}
           languages={developer.skills}
           xp={developer.xp}
@@ -105,7 +121,7 @@ export function DevelopersClient({ developers, currentUserId }: DevelopersClient
           githubUsername={developer.githubUsername ?? undefined}
           initialFollowingStatus={developer.githubUsername ? followingMap[developer.githubUsername] ?? false : false}
           initialGithubData={developer.githubUsername ? githubDataMap[developer.githubUsername] : undefined}
-          organizationsCount={developer.organizationsCount ?? 0}
+          organizationsCount={orgsMap[developer.id] ?? 0}
           onFollowChange={handleFollowChange}
         />
       ))}

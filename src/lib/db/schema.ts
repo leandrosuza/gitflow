@@ -56,7 +56,8 @@ export const billingUnitEnum = pgEnum("billing_unit", [
 // ============================================================
 // users: Core user profiles synced from GitHub OAuth
 // - GitHub is the source of truth for user identity
-// - avatar, bio, location synced from GitHub API
+// - avatar, location synced from GitHub API
+// - bio is fetched from GitHub API (not stored locally)
 // - Custom fields: headline, skills, xp, level for GitFlow platform
 // - GitHub tokens stored for API access to repos/orgs
 // ============================================================
@@ -68,7 +69,6 @@ export const users = pgTable("users", {
   name: text("name").notNull(), // GitHub limit: 39 chars
   email: text("email"),
   avatar: text("avatar"),
-  bio: text("bio"), // GitHub limit: 160 chars
   headline: text("headline"), // GitFlow custom field
   location: text("location"), // GitHub limit: 100 chars
   coverImage: text("cover_image"),

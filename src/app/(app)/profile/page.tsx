@@ -4,9 +4,10 @@ import {
   getProjectsByOwner,
   getUserById,
   getUserExperiences,
+  getAllOrganizationsWithDetails,
 } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
-import { getUserGitHubRepos } from "@/lib/github-api";
+import { getUserGitHubRepos, syncGitHubProfile, getGitHubOrgMembershipRole, getGitHubOrgMembers, getGitHubOrgRepos } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
 
 interface ProfilePageProps {
@@ -59,13 +60,59 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     getUserExperiences(profile.id),
   ]);
 
-  // Load GitHub repos only for own profile (need user's token)
+  // Load GitHub repos and organizations for any profile with GitHub access
   let githubRepos: any[] = [];
-  if (isOwnProfile && profile.githubAccessToken) {
+  let githubProfile: any = null;
+  let profileOrgs: any[] = [];
+  
+  if (profile.githubAccessToken) {
     try {
-      githubRepos = await getUserGitHubRepos(profile.id, { sort: "updated", per_page: 30 });
+      // Sync profile from GitHub to get fresh bio (only for own profile)
+      if (isOwnProfile) {
+        githubProfile = await syncGitHubProfile(profile.id);
+        githubRepos = await getUserGitHubRepos(profile.id, { sort: "updated", per_page: 30 });
+      }
+      
+      // Load all published organizations from GitFlow
+      const allOrgs = await getAllOrganizationsWithDetails(profile.id);
+      
+      // Filter organizations where this user is a member on GitHub
+      const userOrgs = await Promise.all(
+        allOrgs.map(async (org) => {
+          try {
+            const membership = await getGitHubOrgMembershipRole(profile.id, org.slug);
+            if (membership && (membership.role === "admin" || membership.role === "member")) {
+              const [ghMembers, ghRepos] = await Promise.all([
+                getGitHubOrgMembers(profile.id, org.slug, 100),
+                getGitHubOrgRepos(profile.id, org.slug, 100),
+              ]);
+              
+              return {
+                id: org.id,
+                name: org.name,
+                slug: org.slug,
+                description: org.description,
+                mission: org.description,
+                avatar: org.avatar,
+                coverImage: org.coverImage,
+                location: org.location,
+                website: org.website,
+                xp: org.xp,
+                topics: org.topics,
+                role: membership.role === "admin" ? "Lead" : "Member",
+                joinedAt: org.createdAt,
+              };
+            }
+            return null;
+          } catch {
+            return null;
+          }
+        })
+      );
+      
+      profileOrgs = userOrgs.filter((org): org is NonNullable<typeof org> => org !== null);
     } catch (error) {
-      console.error("Failed to fetch GitHub repos:", error);
+      console.error("Failed to fetch GitHub data:", error);
     }
   }
 
@@ -85,10 +132,10 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     username: displayProfile.username,
     githubUsername: displayProfile.githubUsername,
     headline: displayProfile.headline ?? undefined,
+    bio: githubProfile?.bio ?? undefined,
     location: displayProfile.location ?? undefined,
     avatar: displayProfile.avatar ?? undefined,
     coverImage: displayProfile.coverImage ?? undefined,
-    bio: displayProfile.bio ?? undefined,
     xp: displayProfile.xp,
     level: displayProfile.level,
     skills: displayProfile.skills,
@@ -111,6 +158,7 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
     })),
     projects: gitflowProjects,
     githubRepos: reposWithPublishStatus,
+    teams: profileOrgs,
   };
 
   return (

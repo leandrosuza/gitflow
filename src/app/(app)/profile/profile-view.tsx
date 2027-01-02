@@ -66,10 +66,10 @@ interface ProfileViewProps {
     username: string;
     githubUsername?: string | null;
     headline?: string;
+    bio?: string;
     location?: string;
     avatar?: string;
     coverImage?: string;
-    bio?: string;
     xp: number;
     level: DeveloperLevel;
     skills?: string[];
@@ -128,6 +128,7 @@ export function ProfileView({
   const [isGithubDataLoading, setIsGithubDataLoading] = useState(false);
   const [isFollowingOnGitHub, setIsFollowingOnGitHub] = useState<boolean | null>(null);
   const [isFollowLoading, setIsFollowLoading] = useState(false);
+  const [userOrganizations, setUserOrganizations] = useState<any[]>(profile.teams || []);
 
   const levelInfo = getLevelProgress(profile.xp);
 
@@ -173,6 +174,20 @@ export function ProfileView({
         });
     }
   }, [profile.githubUsername]);
+
+  // Fetch user organizations on mount
+  useEffect(() => {
+    console.log("[ProfileView] Fetching organizations for user:", profile.id);
+    fetch(`/api/user/${profile.id}/organizations`)
+      .then(res => res.json())
+      .then(data => {
+        console.log("[ProfileView] Organizations received:", data.organizations);
+        setUserOrganizations(data.organizations || []);
+      })
+      .catch(err => {
+        console.error("[ProfileView] Failed to fetch organizations:", err);
+      });
+  }, [profile.id]);
 
   const handleFollowOnGitHub = async () => {
     if (!profile.githubUsername) return;
@@ -525,8 +540,8 @@ export function ProfileView({
                 {activeTab === "about" && (
                   <ProfileAboutTab
                     key={profile.id}
-                    initialBio={profile.bio || ""}
                     initialSkills={profile.skills || []}
+                    initialBio={profile.bio || ""}
                     isOwnProfile={isOwnProfile}
                   />
                 )}
@@ -658,9 +673,9 @@ export function ProfileView({
 
                 {activeTab === "team" && (
                   <div className="space-y-6">
-                    {profile.teams && profile.teams.length > 0 ? (
+                    {userOrganizations && userOrganizations.length > 0 ? (
                       <div className="space-y-4">
-                        {profile.teams.map((team) => (
+                        {userOrganizations.map((team) => (
                           <Link
                             key={team.id}
                             href={`/organizations/${encodeURIComponent(team.slug)}${nextFromQuery ? `?${nextFromQuery.slice(1)}` : ""}`}

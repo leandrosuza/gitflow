@@ -63,7 +63,6 @@ export async function updateUserAvatar(userId: string, avatar: string | null, gi
 
 export async function updateLocalProfile(userId: string, data: {
   name: string;
-  bio: string | null;
   location: string | null;
   website: string | null;
   company: string | null;
@@ -77,16 +76,6 @@ export async function updateLocalProfile(userId: string, data: {
     .update(users)
     .set(data)
     .where(eq(users.id, userId));
-}
-
-export async function updateUserBio(userId: string, bio: string | null) {
-  if (!isUuid(userId)) return null;
-  const [updated] = await db
-    .update(users)
-    .set({ bio })
-    .where(eq(users.id, userId))
-    .returning({ bio: users.bio });
-  return updated ?? null;
 }
 
 export async function updateUserSkills(userId: string, skills: string[]) {
@@ -154,7 +143,6 @@ export async function upsertUserFromGitHub(data: {
   name: string;
   email: string;
   avatar: string | null;
-  bio: string | null;
   location: string | null;
   company: string | null;
   website: string | null;
@@ -175,7 +163,6 @@ export async function upsertUserFromGitHub(data: {
         name: data.name,
         email: data.email,
         avatar: data.avatar,
-        bio: data.bio,
         location: data.location,
         company: data.company,
         website: data.website,
@@ -198,7 +185,6 @@ export async function upsertUserFromGitHub(data: {
         name: data.name,
         email: data.email,
         avatar: data.avatar,
-        bio: data.bio,
         location: data.location,
         company: data.company,
         website: data.website,
@@ -488,7 +474,6 @@ export async function getDevelopers(filters: {
       username: users.username,
       githubUsername: users.githubUsername,
       avatar: users.avatar,
-      bio: users.bio,
       location: users.location,
       xp: users.xp,
       level: users.level,

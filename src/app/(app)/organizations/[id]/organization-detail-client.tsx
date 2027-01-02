@@ -40,6 +40,7 @@ interface OrganizationDetail {
   isCreator: boolean;
   creatorUserId: string;
   topics: string[];
+  applicationStatus: ApplicationStatus | null;
   teamMembers: Array<{
     id: string;
     name: string;
@@ -455,7 +456,7 @@ export function OrganizationProfileContent({
                         className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
                       >
                         <Octicon
-                          name="in_box"
+                          name="check"
                           className="mr-1.5 h-4 w-4"
                         />
                         Review Applications
