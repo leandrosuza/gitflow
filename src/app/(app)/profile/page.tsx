@@ -5,9 +5,10 @@ import {
   getUserById,
   getUserExperiences,
   getAllOrganizationsWithDetails,
+  getOrganizationMembers,
 } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth";
-import { getUserGitHubRepos, syncGitHubProfile, getGitHubOrgMembershipRole, getGitHubOrgMembers, getGitHubOrgRepos } from "@/lib/github-api";
+import { getUserGitHubRepos, syncGitHubProfile } from "@/lib/github-api";
 import { ProfileView } from "./profile-view";
 
 interface ProfilePageProps {
@@ -65,10 +66,10 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
   let githubProfile: any = null;
   let profileOrgs: any[] = [];
   
-  if (profile.githubAccessToken) {
+  if (profile.githubAccessToken || profile.githubUsername) {
     try {
       // Sync profile from GitHub to get fresh bio (only for own profile)
-      if (isOwnProfile) {
+      if (isOwnProfile && profile.githubAccessToken) {
         githubProfile = await syncGitHubProfile(profile.id);
         githubRepos = await getUserGitHubRepos(profile.id, { sort: "updated", per_page: 30 });
       }
@@ -76,17 +77,15 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
       // Load all published organizations from GitFlow
       const allOrgs = await getAllOrganizationsWithDetails(profile.id);
       
-      // Filter organizations where this user is a member on GitHub
+      // Filter organizations where this user is a member (local DB)
       const userOrgs = await Promise.all(
         allOrgs.map(async (org) => {
           try {
-            const membership = await getGitHubOrgMembershipRole(profile.id, org.slug);
-            if (membership && (membership.role === "admin" || membership.role === "member")) {
-              const [ghMembers, ghRepos] = await Promise.all([
-                getGitHubOrgMembers(profile.id, org.slug, 100),
-                getGitHubOrgRepos(profile.id, org.slug, 100),
-              ]);
-              
+            const members = await getOrganizationMembers(org.id);
+            const isMember = members.some(m => m.userId === profile.id);
+            
+            if (isMember) {
+              const member = members.find(m => m.userId === profile.id);
               return {
                 id: org.id,
                 name: org.name,
@@ -99,8 +98,8 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
                 website: org.website,
                 xp: org.xp,
                 topics: org.topics,
-                role: membership.role === "admin" ? "Lead" : "Member",
-                joinedAt: org.createdAt,
+                role: member?.role === "admin" ? "Lead" : "Member",
+                joinedAt: member?.joinedAt || org.createdAt,
               };
             }
             return null;
@@ -112,7 +111,7 @@ async function ProfilePageContent({ searchParams }: ProfilePageProps) {
       
       profileOrgs = userOrgs.filter((org): org is NonNullable<typeof org> => org !== null);
     } catch (error) {
-      console.error("Failed to fetch GitHub data:", error);
+      console.error("Failed to fetch organization data:", error);
     }
   }
 

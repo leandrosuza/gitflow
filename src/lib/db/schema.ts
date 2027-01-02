@@ -10,6 +10,7 @@ import {
   timestamp,
   primaryKey,
   index,
+  unique,
 } from "drizzle-orm/pg-core";
 
 // ============================================================
@@ -144,11 +145,10 @@ export const projects = pgTable("projects", {
 // ============================================================
 // ORGANIZATIONS
 // ============================================================
-// organizations: Organization profiles synced from GitHub
-// - Created on GitHub first, then synced to GitFlow
-// - GitHub API is the SOURCE OF TRUTH for org data and members
-// - Members are fetched directly from GitHub API during navigation
-// - No local cache for members - always fresh from GitHub
+// organizations: Organization profiles managed in GitFlow
+// - Created and managed locally in GitFlow
+// - No GitHub dependency
+// - Members managed via organization_members table
 // ============================================================
 
 export const organizations = pgTable("organizations", {
@@ -166,10 +166,35 @@ export const organizations = pgTable("organizations", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// organization_members: Local membership management
+// - Admin can add/remove members
+// - Roles: admin, member
+const orgMemberRoleEnum = pgEnum("org_member_role", ["admin", "member"]);
+
+export const organizationMembers = pgTable(
+  "organization_members",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: orgMemberRoleEnum("role").notNull().default("member"),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("organization_members_org_idx").on(t.organizationId),
+    index("organization_members_user_idx").on(t.userId),
+    unique("organization_members_org_user_unique").on(t.organizationId, t.userId),
+  ]
+);
+
 // organization_applications: Join request workflow
 // - Users apply to join organizations
-// - Admins approve/reject applications
-// - Approved applications trigger GitHub invitation
+// - Admins approve/reject applications locally
+// - Approved applications add user as member in local DB
 // - Status: pending, approved, rejected
 const applicationStatusEnum = pgEnum("application_status", ["pending", "approved", "rejected"]);
 

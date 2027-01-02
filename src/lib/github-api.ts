@@ -1330,6 +1330,66 @@ export async function getGitHubOrgMembers(
 }
 
 /**
+ * Fetch organization members without authentication (public API)
+ */
+export async function getGitHubOrgMembersPublic(
+  orgLogin: string,
+  perPage = 20,
+): Promise<Array<{ id: number; login: string; avatar_url: string; html_url: string; role: string }>> {
+  if (!isValidGitHubSegment(orgLogin)) return [];
+
+  try {
+    // Fetch all members (public)
+    const response = await fetch(
+      `https://api.github.com/orgs/${encodeURIComponent(orgLogin)}/members?per_page=${perPage}`,
+      {
+        headers: {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "gitflow",
+        },
+      },
+    );
+    if (!response.ok) return [];
+    
+    const data: unknown = await response.json();
+    const allMembers = Array.isArray(data)
+      ? (data as Array<{
+          id: number;
+          login: string;
+          avatar_url: string;
+          html_url: string;
+        }>)
+      : [];
+
+    // Fetch admins separately to determine roles (public)
+    const adminResponse = await fetch(
+      `https://api.github.com/orgs/${encodeURIComponent(orgLogin)}/members?role=admin&per_page=100`,
+      {
+        headers: {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "gitflow",
+        },
+      },
+    );
+    let admins: string[] = [];
+    if (adminResponse.ok) {
+      const adminData: unknown = await adminResponse.json();
+      admins = Array.isArray(adminData)
+        ? (adminData as Array<{ login: string }>).map((a) => a.login)
+        : [];
+    }
+
+    // Mark admins in the member list
+    return allMembers.map((member) => ({
+      ...member,
+      role: admins.includes(member.login) ? "admin" : "member",
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Remove um membro de uma organização no GitHub (`DELETE /orgs/{org}/members/{username}`).
  */
 export async function removeGitHubOrgMember(
@@ -1363,6 +1423,54 @@ export async function removeGitHubOrgMember(
     return { success: false, error: `Failed with status ${response.status}` };
   } catch (error) {
     return { success: false, error: "Failed to remove member" };
+  }
+}
+
+/**
+ * Fetch organization repos without authentication (public API)
+ */
+export async function getGitHubOrgReposPublic(
+  orgLogin: string,
+  perPage = 30,
+): Promise<Array<{
+  id: number;
+  name: string;
+  full_name: string;
+  description: string | null;
+  language: string | null;
+  stargazers_count: number;
+  forks_count: number;
+  open_issues_count: number;
+}>> {
+  if (!isValidGitHubSegment(orgLogin)) return [];
+
+  try {
+    const response = await fetch(
+      `https://api.github.com/orgs/${encodeURIComponent(orgLogin)}/repos?per_page=${perPage}&sort=updated`,
+      {
+        headers: {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "gitflow",
+        },
+      },
+    );
+    if (!response.ok) return [];
+    
+    const data: unknown = await response.json();
+    return Array.isArray(data)
+      ? (data as Array<{
+          id: number;
+          name: string;
+          full_name: string;
+          description: string | null;
+          language: string | null;
+          stargazers_count: number;
+          forks_count: number;
+          open_issues_count: number;
+        }>)
+      : [];
+  } catch {
+    return [];
   }
 }
 

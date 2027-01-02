@@ -1,40 +1,54 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
-import { getOrganizationByIdOrSlug, getUserApplicationStatus } from "@/lib/db/queries";
-import { getGitHubOrgMembers, getGitHubOrgRepos, getGitHubOrgMembershipRole } from "@/lib/github-api";
+import { getOrganizationByIdOrSlug, getUserApplicationStatus, getOrganizationMembers, isUserOrganizationMember } from "@/lib/db/queries";
 import { OrganizationDetailClient } from "./organization-detail-client";
-
-const LANGUAGE_COLORS: Record<string, string> = {
-  TypeScript: "#3178c6",
-  JavaScript: "#f1e05a",
-  Python: "#3572a5",
-  Go: "#00add8",
-  Rust: "#dea584",
-  Java: "#b07219",
-  CSS: "#563d7c",
-  HTML: "#e34c26",
-  Other: "#8b949e",
-};
-
-function getLanguageColor(language: string): string {
-  return LANGUAGE_COLORS[language] || "#8b949e";
-}
 
 export const instant = false;
 
 async function buildOrganizationData(dbOrg: any, currentUser: any) {
-  // Get GitHub members and repos if user is authenticated
-  let githubTeamMembers: Array<{
-    id: string;
-    name: string;
-    username: string;
-    avatar: string;
-    role: "Lead" | "Core Member" | "Member";
-    joinedAt: string;
-  }> = [];
+  // Fetch members from organization_members table (local DB)
+  const dbMembers = await getOrganizationMembers(dbOrg.id);
+  
+  // Fetch creator user info
+  let creatorUser = null;
+  if (dbOrg.creatorUserId) {
+    // Creator should be an admin member
+    const creatorMember = dbMembers.find(m => m.userId === dbOrg.creatorUserId);
+    if (!creatorMember) {
+      // Add creator as admin if not in members
+      try {
+        // Need to fetch creator user info from users table
+        const { getUserById } = await import("@/lib/db/queries");
+        creatorUser = await getUserById(dbOrg.creatorUserId);
+        if (creatorUser) {
+          dbMembers.unshift({
+            id: `creator-${dbOrg.creatorUserId}`,
+            userId: dbOrg.creatorUserId,
+            name: creatorUser.name || creatorUser.username,
+            username: creatorUser.username,
+            avatar: creatorUser.avatar || "",
+            role: "Lead",
+            joinedAt: dbOrg.createdAt.toISOString(),
+          });
+        }
+      } catch (error) {
+        console.error("Failed to fetch creator user:", error);
+      }
+    }
+  }
 
-  let githubRepos: Array<{
+  const teamMembers = dbMembers.map((member) => ({
+    id: member.id,
+    name: member.name,
+    username: member.username,
+    avatar: member.avatar,
+    role: member.role,
+    joinedAt: member.joinedAt,
+  }));
+
+  // TODO: Fetch repos from organization_repos table (local DB)
+  const teamProjects: Array<{
     id: string;
     name: string;
     description: string;
@@ -46,56 +60,9 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
     pullRequests: number;
   }> = [];
 
-  // Check if user is admin on GitHub
-  let isAdmin = false;
-
-  if (currentUser) {
-    try {
-      const [ghMembers, ghRepos, ghMembership] = await Promise.all([
-        getGitHubOrgMembers(currentUser.id, dbOrg.slug, 20),
-        getGitHubOrgRepos(currentUser.id, dbOrg.slug, 30),
-        getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug),
-      ]);
-
-      isAdmin = ghMembership?.role === "admin";
-
-      githubTeamMembers = ghMembers.map((member) => ({
-        id: member.id.toString(),
-        name: member.login,
-        username: member.login,
-        avatar: member.avatar_url || "",
-        role: (member.role === "admin" ? "Lead" : "Member") as "Lead" | "Core Member" | "Member",
-        joinedAt: new Date().toISOString(),
-      }));
-
-      githubRepos = ghRepos.map((repo) => {
-        const lang = repo.language || "Other";
-        return {
-          id: repo.full_name,
-          name: repo.name,
-          description: repo.description || "GitHub repository",
-          language: lang,
-          languageColor: getLanguageColor(lang),
-          stars: repo.stargazers_count,
-          forks: repo.forks_count,
-          issues: repo.open_issues_count,
-          pullRequests: 0,
-          owner: dbOrg.slug,
-        };
-      });
-    } catch {
-      // GitHub fetch failed
-    }
-  }
-
-  // Use GitHub members only (no DB fallback)
-  const teamMembers = githubTeamMembers;
-
-  // Use GitHub repos if available
-  const teamProjects = githubRepos;
-
-  // Check if current user is member based on GitHub membership
-  const isMember = currentUser && githubTeamMembers.some(m => m.username === currentUser.githubUsername);
+  // Check if current user is creator (admin)
+  const isAdmin = currentUser ? dbOrg.creatorUserId === currentUser.id : false;
+  const isMember = currentUser ? await isUserOrganizationMember(dbOrg.id, currentUser.id) : false;
 
   // Get application status if user is authenticated
   let applicationStatus = null;
@@ -127,8 +94,6 @@ async function buildOrganizationData(dbOrg: any, currentUser: any) {
     teamMembers,
     teamProjects,
     activities: [],
-    githubSynced: githubTeamMembers.length > 0,
-    githubUrl: githubTeamMembers.length > 0 ? `https://github.com/${dbOrg.slug}` : undefined,
     applicationStatus,
   };
 

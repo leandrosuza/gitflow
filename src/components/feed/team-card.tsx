@@ -25,8 +25,6 @@ export interface TeamCardProps {
   topics?: string[];
   isMember?: boolean;
   isAdmin?: boolean;
-  isGithubAdmin?: boolean;
-  githubSynced?: boolean;
   onJoinToggle?: (e: React.MouseEvent) => void;
   className?: string;
 }
@@ -45,8 +43,6 @@ export function TeamCard({
   topics = [],
   isMember: initialIsMember = false,
   isAdmin = false,
-  isGithubAdmin = false,
-  githubSynced = false,
   onJoinToggle,
   className,
 }: TeamCardProps) {
@@ -55,7 +51,7 @@ export function TeamCard({
   const safeWebsite = safeExternalUrl(website);
   const safeAvatar = safeMediaUrl(avatar);
 
-  const shouldHideJoinButton = isAdmin || isGithubAdmin;
+  const shouldHideJoinButton = isAdmin;
 
   const handleJoinToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -103,13 +99,6 @@ export function TeamCard({
                   {name.charAt(0).toUpperCase()}
                 </span>
               </div>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {githubSynced && (
-              <Badge tone="accent" className="text-[11px]">
-                GitHub
-              </Badge>
             )}
           </div>
         </div>

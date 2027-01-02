@@ -5,16 +5,8 @@ import {
   getAllOrganizationsWithDetails,
   getOrganizationByIdOrSlug,
   upsertOrganization,
+  deleteOrganization,
 } from "@/lib/db/queries";
-import {
-  GitHubApiError,
-  getGitHubOrgDetails,
-  getGitHubOrgMembershipRole,
-  getGitHubOrgRepos,
-  getGitHubOrgMembers,
-  updateGitHubOrgProfile,
-  getUserGitHubOrgs,
-} from "@/lib/github-api";
 import { safeExternalUrl, safeMediaUrl } from "@/lib/utils";
 
 const GITHUB_ORG_HANDLE_RE = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}$/;
@@ -26,73 +18,29 @@ export async function GET() {
   }
 
   try {
-    // Get all organizations published in GitFlow (from database)
     const dbOrgs = await getAllOrganizationsWithDetails(currentUser.id);
 
-    // For each organization, check if current user is a member on GitHub
-    const filteredOrgs = await Promise.all(
-      dbOrgs.map(async (org) => {
-        try {
-          const [membership, ghMembers, ghRepos] = await Promise.all([
-            getGitHubOrgMembershipRole(currentUser.id, org.slug),
-            getGitHubOrgMembers(currentUser.id, org.slug, 100),
-            getGitHubOrgRepos(currentUser.id, org.slug, 100),
-          ]);
-
-          // If user has a role on GitHub, they're still a member
-          if (membership && (membership.role === "admin" || membership.role === "member")) {
-            return {
-              ...org,
-              isMember: true,
-              isAdmin: membership.role === "admin",
-              membersCount: ghMembers.length,
-              projectsCount: ghRepos.length,
-            };
-          }
-          // User is not a member on GitHub, but still show the org (it's published)
-          return {
-            ...org,
-            isMember: false,
-            isAdmin: false,
-            membersCount: ghMembers.length,
-            projectsCount: ghRepos.length,
-          };
-        } catch {
-          // If GitHub check fails, keep the org in the list (fallback)
-          return {
-            ...org,
-            isMember: false,
-            isAdmin: false,
-            membersCount: 0,
-            projectsCount: 0,
-          };
-        }
-      })
-    );
-
-    const organizations = filteredOrgs
-      .filter((org): org is NonNullable<typeof org> => org !== null)
-      .map((org) => ({
-        id: org.id,
-        name: org.name,
-        slug: org.slug,
-        description: org.description,
-        avatar: org.avatar ?? "",
-        coverImage: org.coverImage ?? "",
-        location: org.location ?? "Remote",
-        website: org.website ?? undefined,
-        createdAt: org.createdAt.toLocaleDateString("en-US", {
-          month: "long",
-          year: "numeric",
-        }),
-        members: org.membersCount,
-        projects: org.projectsCount,
-        xp: org.xp,
-        isMember: org.isMember,
-        isAdmin: org.isAdmin,
-        topics: org.topics,
-        source: "db" as const,
-      }));
+    const organizations = dbOrgs.map((org) => ({
+      id: org.id,
+      name: org.name,
+      slug: org.slug,
+      description: org.description,
+      avatar: org.avatar ?? "",
+      coverImage: org.coverImage ?? "",
+      location: org.location ?? "Remote",
+      website: org.website ?? undefined,
+      createdAt: org.createdAt.toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+      }),
+      members: org.membersCount || 0,
+      projects: org.projectsCount || 0,
+      xp: org.xp,
+      isMember: true,
+      isAdmin: org.creatorUserId === currentUser.id,
+      topics: org.topics,
+      source: "db" as const,
+    }));
 
     return NextResponse.json(
       { organizations },
@@ -108,7 +56,7 @@ export async function GET() {
 }
 
 interface CreateOrgPayload {
-  mode?: "github_sync" | "gitflow";
+  mode?: "gitflow";
   name?: string;
   slug?: string;
   description?: string;
@@ -117,7 +65,6 @@ interface CreateOrgPayload {
   topics?: string[];
   avatar?: string;
   coverImage?: string;
-  pushToGitHub?: boolean;
 }
 
 export async function POST(request: NextRequest) {
@@ -137,7 +84,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
 
-  const mode = body.mode === "github_sync" ? "github_sync" : "gitflow";
+  const mode = body.mode === "gitflow" ? "gitflow" : "gitflow";
   const slug = (body.slug ?? "").trim().toLowerCase();
   const rawName = (body.name ?? "").trim();
 
@@ -183,84 +130,47 @@ export async function POST(request: NextRequest) {
         .slice(0, 8)
     : [];
 
-  if (mode === "github_sync") {
+  // GitFlow-only creation
+  if (mode === "gitflow") {
     try {
-      let ghOrg = await getGitHubOrgDetails(currentUser.id, slug);
-      const membership = await getGitHubOrgMembershipRole(currentUser.id, slug);
-
-      let githubUpdated = false;
-      if (body.pushToGitHub) {
-        ghOrg = await updateGitHubOrgProfile(currentUser.id, slug, {
-          name: rawName || ghOrg.name || slug,
-          description: body.description?.trim() ?? ghOrg.description ?? "",
-          location: body.location?.trim() ?? ghOrg.location ?? "",
-          blog: cleanWebsite ?? ghOrg.blog ?? "",
-        });
-        githubUpdated = true;
-      }
-
-      const finalName = rawName || ghOrg.name || ghOrg.login;
-      const finalDescription =
-        body.description?.trim() ||
-        ghOrg.description?.trim() ||
-        `GitHub organization @${ghOrg.login} synchronized with GitFlow.`;
-      const finalLocation =
-        body.location?.trim() || ghOrg.location?.trim() || "Remote";
-      const finalWebsite =
-        cleanWebsite ?? safeExternalUrl(ghOrg.blog?.trim() || undefined);
-      const finalAvatar =
-        cleanAvatar ?? safeMediaUrl(ghOrg.avatar_url ?? undefined);
+      const finalName = rawName || slug;
+      const finalDescription = body.description?.trim() || `Organização @${slug} no GitFlow.`;
+      const finalLocation = body.location?.trim() || "Remote";
+      const finalWebsite = cleanWebsite;
+      const finalAvatar = cleanAvatar;
+      const finalCover = cleanCover;
 
       const saved = await upsertOrganization({
         name: finalName,
-        slug: ghOrg.login.toLowerCase(),
+        slug: slug.toLowerCase(),
         description: finalDescription,
         avatar: finalAvatar,
-        coverImage: cleanCover,
+        coverImage: finalCover,
         location: finalLocation,
         website: finalWebsite,
-        topics: cleanTopics.length > 0 ? cleanTopics : ["GitHub", "Open Source"],
+        topics: cleanTopics.length > 0 ? cleanTopics : ["GitFlow"],
         creatorUserId: currentUser.id,
-        creatorRole: membership?.role === "member" ? "Member" : "Lead",
+        creatorRole: "Lead",
       });
 
       return NextResponse.json(
         {
           organization: saved,
-          githubSynced: true,
-          githubUpdated,
-          githubUrl: ghOrg.html_url,
-          githubRole: membership?.role ?? null,
+          gitFlowOnly: true,
         },
         { status: 201, headers: { "Cache-Control": "no-store" } },
       );
     } catch (error) {
-      if (error instanceof GitHubApiError) {
-        if (error.status === 404 && error.code !== "missing_scope") {
-          return NextResponse.json(
-            {
-              error: `Organization "@${slug}" was not found on GitHub yet. Finish creating it on GitHub first, then click Verify & Sync.`,
-              code: "not_on_github",
-            },
-            { status: 404 },
-          );
-        }
-        return NextResponse.json(
-          { error: error.message, code: error.code },
-          { status: error.status },
-        );
-      }
-      console.error("Failed to sync GitHub organization:", error);
+      console.error("Failed to create GitFlow organization:", error);
       return NextResponse.json(
-        { error: "Failed to sync organization from GitHub." },
+        { error: "Failed to create organization." },
         { status: 500 },
       );
     }
   }
 
-  // GitFlow-only creation is disabled; organizations must be synchronized from GitHub
   return NextResponse.json(
-    { error: "Organizations must be synchronized from an existing GitHub organization." },
+    { error: "Invalid mode" },
     { status: 400 },
   );
 }

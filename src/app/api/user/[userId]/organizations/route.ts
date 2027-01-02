@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAllOrganizationsWithDetails } from "@/lib/db/queries";
-import { getGitHubOrgMembershipRole } from "@/lib/github-api";
+import { getAllOrganizationsWithDetails, getOrganizationMembers } from "@/lib/db/queries";
 import { getUserById } from "@/lib/db/queries";
 
 export async function GET(
@@ -11,26 +10,29 @@ export async function GET(
 
   try {
     const user = await getUserById(userId);
-    if (!user || !user.githubAccessToken) {
+    if (!user) {
       return NextResponse.json({ organizations: [] });
     }
 
     // Load all published organizations from GitFlow
     const allOrgs = await getAllOrganizationsWithDetails(userId);
 
-    // Filter organizations where this user is a member on GitHub
+    // Filter organizations where this user is a member (local DB)
     const userOrgs = await Promise.all(
       allOrgs.map(async (org) => {
         try {
-          const membership = await getGitHubOrgMembershipRole(userId, org.slug);
-          if (membership && (membership.role === "admin" || membership.role === "member")) {
+          const members = await getOrganizationMembers(org.id);
+          const isMember = members.some(m => m.userId === userId);
+          
+          if (isMember) {
+            const member = members.find(m => m.userId === userId);
             return {
               id: org.id,
               name: org.name,
               slug: org.slug,
               description: org.description,
               avatar: org.avatar,
-              role: membership.role === "admin" ? "Lead" : "Member",
+              role: member?.role === "admin" ? "Lead" : "Member",
             };
           }
           return null;

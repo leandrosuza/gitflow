@@ -61,8 +61,6 @@ interface OrganizationDetail {
     pullRequests: number;
   }>;
   activities: any[];
-  githubSynced: boolean;
-  githubUrl?: string;
 }
 
 type ApplicationStatus = {
@@ -99,7 +97,7 @@ export function OrganizationProfileContent({
   const [showApplicationsModal, setShowApplicationsModal] = useState(false);
   const [pendingApplications, setPendingApplications] = useState<PendingApplication>([]);
   const [loadingApplication, setLoadingApplication] = useState(false);
-  const [reviewingApplications, setReviewingApplications] = useState<Record<string, "invite" | "reject" | null>>({});
+  const [reviewingApplications, setReviewingApplications] = useState<Record<string, "approve" | "reject" | null>>({});
 
   const isMember = organization.isMember;
   const isOrganizationAdmin = isMember && Boolean(organization.isAdmin);
@@ -189,6 +187,9 @@ export function OrganizationProfileContent({
   };
 
   const handleOpenApplicationsModal = async () => {
+    setLoadingApplication(true);
+    // Clear any previous reviewing state
+    setReviewingApplications({});
     try {
       const res = await fetch(`/api/organizations/${organization.id}/applications/pending`);
       if (res.ok) {
@@ -200,13 +201,15 @@ export function OrganizationProfileContent({
       }
     } catch {
       toast("Failed to load applications");
+    } finally {
+      setLoadingApplication(false);
     }
   };
 
-  const handleReviewApplication = async (applicationId: string, action: "invite" | "reject") => {
+  const handleReviewApplication = async (applicationId: string, action: "approve" | "reject") => {
     setReviewingApplications(prev => ({ ...prev, [applicationId]: action }));
     try {
-      const status = action === "invite" ? "approved" : "rejected";
+      const status = action === "approve" ? "approved" : "rejected";
       const res = await fetch(`/api/organizations/${organization.id}/applications/${applicationId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -229,14 +232,25 @@ export function OrganizationProfileContent({
 
   const handleToggleMembership = async () => {
     if (isMember) {
-      // If admin, can remove via API (for removing others)
-      // If regular member, must remove themselves on GitHub
-      window.open(`https://github.com/orgs/${organization.slug}/people`, "_blank");
-      toast("To leave, go to GitHub and remove yourself from the organization.");
+      // Leave organization
+      try {
+        const res = await fetch(`/api/organizations/${organization.id}/leave`, {
+          method: "POST",
+        });
+        if (res.ok) {
+          toast("You left the organization");
+          // Reload page to update state
+          window.location.reload();
+        } else {
+          const data = await res.json().catch(() => null);
+          toast(data?.error || "Failed to leave organization");
+        }
+      } catch {
+        toast("Failed to leave organization");
+      }
     } else {
-      // To join, need GitHub invitation
-      window.open(`https://github.com/orgs/${organization.slug}/people`, "_blank");
-      toast("To join, please ask an admin to invite you on GitHub.");
+      // Apply to join (handled by handleApply)
+      await handleApply();
     }
   };
 
@@ -343,12 +357,6 @@ export function OrganizationProfileContent({
                           Admin
                         </Badge>
                       )}
-                      {organization.githubSynced && (
-                        <Badge tone="accent" className="shrink-0 text-[11px]">
-                          <Octicon name="markGithub" className="h-3 w-3 mr-1" />
-                          Synced
-                        </Badge>
-                      )}
                     </div>
 
                     <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-fg-muted">
@@ -374,17 +382,6 @@ export function OrganizationProfileContent({
                         >
                           <Octicon name="link" className="h-3.5 w-3.5" />
                           {safeWebsite.replace(/^https?:\/\//, "")}
-                        </a>
-                      )}
-                      {organization.githubUrl && (
-                        <a
-                          href={organization.githubUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-accent hover:underline"
-                        >
-                          <Octicon name="markGithub" className="h-3.5 w-3.5" />
-                          GitHub
                         </a>
                       )}
                       <span className="inline-flex items-center gap-1.5">
@@ -453,13 +450,14 @@ export function OrganizationProfileContent({
                         type="button"
                         variant="secondary"
                         onClick={handleOpenApplicationsModal}
+                        disabled={loadingApplication}
                         className="h-9 shrink-0 whitespace-nowrap rounded-none px-4 text-sm font-medium"
                       >
                         <Octicon
-                          name="check"
-                          className="mr-1.5 h-4 w-4"
+                          name={loadingApplication ? "sync" : "check"}
+                          className={`mr-1.5 h-4 w-4 ${loadingApplication ? "animate-spin" : ""}`}
                         />
-                        Review Applications
+                        {loadingApplication ? "Loading..." : "Review Applications"}
                       </Button>
                     )}
 
@@ -776,21 +774,21 @@ export function OrganizationProfileContent({
                       <Button
                         size="sm"
                         variant="secondary"
-                        onClick={() => void handleReviewApplication(app.id, "invite")}
-                        disabled={reviewingApplications[app.id] !== null}
+                        onClick={() => void handleReviewApplication(app.id, "approve")}
+                        disabled={!!reviewingApplications[app.id]}
                         className="text-success-fg hover:bg-success-fg/10"
                       >
                         <Octicon 
-                          name={reviewingApplications[app.id] === "invite" ? "sync" : "check"} 
-                          className={`h-3.5 w-3.5 mr-1 ${reviewingApplications[app.id] === "invite" ? "animate-spin" : ""}`} 
+                          name={reviewingApplications[app.id] === "approve" ? "sync" : "check"} 
+                          className={`h-3.5 w-3.5 mr-1 ${reviewingApplications[app.id] === "approve" ? "animate-spin" : ""}`} 
                         />
-                        {reviewingApplications[app.id] === "invite" ? "Inviting..." : "Invite"}
+                        {reviewingApplications[app.id] === "approve" ? "Approving..." : "Approve"}
                       </Button>
                       <Button
                         size="sm"
                         variant="secondary"
                         onClick={() => void handleReviewApplication(app.id, "reject")}
-                        disabled={reviewingApplications[app.id] !== null}
+                        disabled={!!reviewingApplications[app.id]}
                         className="text-danger-fg hover:bg-danger-fg/10"
                       >
                         <Octicon 

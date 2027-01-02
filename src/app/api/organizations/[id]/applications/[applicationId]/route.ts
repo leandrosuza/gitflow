@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { isAllowedRequestOrigin } from "@/lib/oauth";
 import { getOrganizationByIdOrSlug, reviewApplication } from "@/lib/db/queries";
-import { getGitHubOrgMembershipRole } from "@/lib/github-api";
 
 export async function POST(
   request: NextRequest,
@@ -14,6 +13,7 @@ export async function POST(
 
   const currentUser = await getCurrentUser();
   if (!currentUser) {
+    console.log(`[${new Date().toISOString()}] [unknown] POST /organizations/[id]/applications/[id] - Unauthorized`);
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -21,19 +21,15 @@ export async function POST(
   const dbOrg = await getOrganizationByIdOrSlug(id);
 
   if (!dbOrg) {
+    console.log(`[${new Date().toISOString()}] [${currentUser.username} (${currentUser.id})] POST /organizations/[id]/applications/[id] - Org not found: ${id}`);
     return NextResponse.json({ error: "Organization not found" }, { status: 404 });
   }
 
-  // Check if user is admin on GitHub
-  let isAdmin = false;
-  try {
-    const githubRole = await getGitHubOrgMembershipRole(currentUser.id, dbOrg.slug);
-    isAdmin = githubRole?.role === "admin";
-  } catch {
-    // If GitHub check fails, isAdmin remains false
-  }
+  // Check if user is admin (creator)
+  const isAdmin = dbOrg.creatorUserId === currentUser.id;
 
   if (!isAdmin) {
+    console.log(`[${new Date().toISOString()}] [${currentUser.username} (${currentUser.id})] POST /organizations/[id]/applications/[id] - Forbidden - not admin`);
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -50,12 +46,16 @@ export async function POST(
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
 
+  console.log(`[${new Date().toISOString()}] [${currentUser.username} (${currentUser.id})] POST /organizations/[id]/applications/[id] - Reviewing app ${applicationId} as ${status}`);
+
   const result = await reviewApplication(applicationId, dbOrg.id, status, currentUser.id);
 
   if (!result.success) {
+    console.log(`[${new Date().toISOString()}] [${currentUser.username} (${currentUser.id})] POST /organizations/[id]/applications/[id] - Failed: ${result.message}`);
     return NextResponse.json({ error: result.message }, { status: 400 });
   }
 
+  console.log(`[${new Date().toISOString()}] [${currentUser.username} (${currentUser.id})] POST /organizations/[id]/applications/[id] - Success: ${result.message}`);
   return NextResponse.json(
     { success: true, message: result.message },
     { headers: { "Cache-Control": "no-store" } },

@@ -5,6 +5,7 @@ import {
   sessions,
   projects,
   organizations,
+  organizationMembers,
   organizationApplications,
   userExperience,
 } from "./schema";
@@ -561,15 +562,16 @@ export async function getAllOrganizationsWithDetails(currentUserId?: string) {
       xp: organizations.xp,
       topics: organizations.topics,
       createdAt: organizations.createdAt,
+      creatorUserId: organizations.creatorUserId,
     })
     .from(organizations)
     .orderBy(desc(organizations.createdAt));
 
   return rows.map((row) => ({
     ...row,
-    membersCount: 0, // Will be fetched from GitHub API
-    isMember: false, // Will be checked via GitHub API
-    isAdmin: false, // Will be checked via GitHub API
+    membersCount: 0,
+    isMember: false,
+    isAdmin: currentUserId ? row.creatorUserId === currentUserId : false,
   }));
 }
 
@@ -646,9 +648,16 @@ export async function upsertOrganization(data: {
       })
       .returning();
     orgRecord = inserted;
-  }
 
-  // No longer adding creator to local cache - members fetched from GitHub API
+    // Add creator as admin member
+    if (data.creatorUserId) {
+      await db.insert(organizationMembers).values({
+        organizationId: inserted.id,
+        userId: data.creatorUserId,
+        role: "admin",
+      });
+    }
+  }
 
   return orgRecord;
 }
@@ -662,10 +671,122 @@ export async function deleteOrganizationById(organizationId: string) {
   return deleted.length > 0;
 }
 
+// ---------- Organization Member Queries ----------
+
+export async function getOrganizationMembers(organizationId: string) {
+  const members = await db
+    .select({
+      id: organizationMembers.id,
+      organizationId: organizationMembers.organizationId,
+      userId: organizationMembers.userId,
+      role: organizationMembers.role,
+      joinedAt: organizationMembers.joinedAt,
+      user: {
+        id: users.id,
+        username: users.username,
+        name: users.name,
+        avatar: users.avatar,
+      },
+    })
+    .from(organizationMembers)
+    .innerJoin(users, eq(organizationMembers.userId, users.id))
+    .where(eq(organizationMembers.organizationId, organizationId))
+    .orderBy(organizationMembers.joinedAt);
+
+  return members.map((member) => ({
+    id: member.id,
+    userId: member.userId,
+    name: member.user.name || member.user.username,
+    username: member.user.username,
+    avatar: member.user.avatar || "",
+    role: member.role === "admin" ? "Lead" : "Member",
+    joinedAt: member.joinedAt.toISOString(),
+  }));
+}
+
+export async function addOrganizationMember(organizationId: string, userId: string, role: "admin" | "member" = "member") {
+  try {
+    await db.insert(organizationMembers).values({
+      organizationId,
+      userId,
+      role,
+    });
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to add organization member:", error);
+    return { success: false, error: "Failed to add member" };
+  }
+}
+
+export async function removeOrganizationMember(organizationId: string, userId: string) {
+  try {
+    await db
+      .delete(organizationMembers)
+      .where(
+        and(
+          eq(organizationMembers.organizationId, organizationId),
+          eq(organizationMembers.userId, userId)
+        )
+      );
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to remove organization member:", error);
+    return { success: false, error: "Failed to remove member" };
+  }
+}
+
+export async function updateOrganizationMemberRole(organizationId: string, userId: string, role: "admin" | "member") {
+  try {
+    await db
+      .update(organizationMembers)
+      .set({ role })
+      .where(
+        and(
+          eq(organizationMembers.organizationId, organizationId),
+          eq(organizationMembers.userId, userId)
+        )
+      );
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to update organization member role:", error);
+    return { success: false, error: "Failed to update role" };
+  }
+}
+
+export async function isUserOrganizationMember(organizationId: string, userId: string) {
+  const [member] = await db
+    .select()
+    .from(organizationMembers)
+    .where(
+      and(
+        eq(organizationMembers.organizationId, organizationId),
+        eq(organizationMembers.userId, userId)
+      )
+    )
+    .limit(1);
+  return !!member;
+}
+
 // ---------- Organization Application Queries ----------
 
 export async function createApplication(organizationId: string, userId: string) {
-  const [existing] = await db
+  // Check if user is already a member
+  const [existingMember] = await db
+    .select()
+    .from(organizationMembers)
+    .where(
+      and(
+        eq(organizationMembers.organizationId, organizationId),
+        eq(organizationMembers.userId, userId)
+      )
+    )
+    .limit(1);
+
+  if (existingMember) {
+    return { success: false, message: "You are already a member" };
+  }
+
+  const [existingApplication] = await db
     .select()
     .from(organizationApplications)
     .where(
@@ -677,7 +798,7 @@ export async function createApplication(organizationId: string, userId: string) 
     )
     .limit(1);
 
-  if (existing) {
+  if (existingApplication) {
     return { success: false, message: "Application already pending" };
   }
 
@@ -705,7 +826,12 @@ export async function getApplicationsByOrganization(organizationId: string) {
     })
     .from(organizationApplications)
     .innerJoin(users, eq(organizationApplications.userId, users.id))
-    .where(eq(organizationApplications.organizationId, organizationId))
+    .where(
+      and(
+        eq(organizationApplications.organizationId, organizationId),
+        eq(organizationApplications.status, "pending")
+      )
+    )
     .orderBy(desc(organizationApplications.createdAt));
 }
 
@@ -722,15 +848,14 @@ export async function reviewApplication(
   const [application] = await db
     .select()
     .from(organizationApplications)
-    .where(
-      and(
-        eq(organizationApplications.id, applicationId),
-        eq(organizationApplications.organizationId, organizationId)
-      )
-    )
+    .where(eq(organizationApplications.id, applicationId))
     .limit(1);
 
   if (!application) {
+    return { success: false, message: "Application not found" };
+  }
+
+  if (application.organizationId !== organizationId) {
     return { success: false, message: "Application not found" };
   }
 
@@ -741,16 +866,20 @@ export async function reviewApplication(
       reviewedAt: new Date(),
       reviewedBy,
     })
-    .where(
-      and(
-        eq(organizationApplications.id, applicationId),
-        eq(organizationApplications.organizationId, organizationId)
-      )
-    );
+    .where(eq(organizationApplications.id, applicationId));
 
-  // Note: Approved application no longer adds to local cache
-  // Members are fetched directly from GitHub API
-  // Admin should send GitHub invitation manually
+  // If approved, add user as member
+  if (status === "approved") {
+    try {
+      await db.insert(organizationMembers).values({
+        organizationId,
+        userId: application.userId,
+        role: "member",
+      });
+    } catch (error) {
+      console.error("Failed to add user as member:", error);
+    }
+  }
 
   return { success: true, message: `Application ${status}` };
 }

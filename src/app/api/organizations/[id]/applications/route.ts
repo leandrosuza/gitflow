@@ -13,6 +13,7 @@ export async function POST(
 
   const currentUser = await getCurrentUser();
   if (!currentUser) {
+    console.log(`[${new Date().toISOString()}] [unknown] POST /organizations/[id]/applications - Unauthorized`);
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -20,15 +21,20 @@ export async function POST(
   const dbOrg = await getOrganizationByIdOrSlug(id);
 
   if (!dbOrg) {
+    console.log(`[${new Date().toISOString()}] [${currentUser.username} (${currentUser.id})] POST /organizations/[id]/applications - Org not found: ${id}`);
     return NextResponse.json({ error: "Organization not found" }, { status: 404 });
   }
+
+  console.log(`[${new Date().toISOString()}] [${currentUser.username} (${currentUser.id})] POST /organizations/[id]/applications - Org: ${dbOrg.slug}`);
 
   const result = await createApplication(dbOrg.id, currentUser.id);
 
   if (!result.success) {
+    console.log(`[${new Date().toISOString()}] [${currentUser.username} (${currentUser.id})] POST /organizations/[id]/applications - Failed: ${result.message}`);
     return NextResponse.json({ error: result.message }, { status: 400 });
   }
 
+  console.log(`[${new Date().toISOString()}] [${currentUser.username} (${currentUser.id})] POST /organizations/[id]/applications - Success: ${result.message}`);
   return NextResponse.json(
     { success: true, message: result.message },
     { headers: { "Cache-Control": "no-store" } },
@@ -36,11 +42,12 @@ export async function POST(
 }
 
 export async function GET(
-  _request: NextRequest,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const currentUser = await getCurrentUser();
   if (!currentUser) {
+    console.log(`[${new Date().toISOString()}] [unknown] GET /organizations/[id]/applications - Unauthorized`);
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -48,8 +55,11 @@ export async function GET(
   const dbOrg = await getOrganizationByIdOrSlug(id);
 
   if (!dbOrg) {
+    console.log(`[${new Date().toISOString()}] [${currentUser.username} (${currentUser.id})] GET /organizations/[id]/applications - Org not found: ${id}`);
     return NextResponse.json({ error: "Organization not found" }, { status: 404 });
   }
+
+  console.log(`[${new Date().toISOString()}] [${currentUser.username} (${currentUser.id})] GET /organizations/[id]/applications - Org: ${dbOrg.slug}`);
 
   const application = await getUserApplicationStatus(dbOrg.id, currentUser.id);
 
